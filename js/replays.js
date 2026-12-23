@@ -65,7 +65,7 @@
   function positionItemTip() {
     if (!tipTarget) return;
     const r = tipTarget.getBoundingClientRect();
-    const panel = tipTarget.closest("#equipment, #backpack")?.getBoundingClientRect();
+    const panel = tipTarget.closest("#equipment, #backpack, .pickup-list")?.getBoundingClientRect();
     if (
       r.bottom <= Math.max(0, panel?.top ?? 0) ||
       r.top >= Math.min(innerHeight, panel?.bottom ?? innerHeight)
@@ -199,6 +199,7 @@
   let lastHP,
     lastGear,
     lastBag,
+    highlightedPickup,
     lastLog,
     playerView = true;
   function setPanel(id) {
@@ -300,6 +301,10 @@
       lastBag = bag;
       showItems(bag?.rows, false);
       $("bagCount").textContent = bag?.rows?.length ?? "";
+    }
+    if (highlightedPickup && (position !== bag?.time || !highlightedPickup.isConnected)) {
+      highlightedPickup.classList.remove("picked-up");
+      highlightedPickup = null;
     }
     if (lastGear === null || gear?.rows !== lastGear?.rows) {
       lastGear = gear;
@@ -1006,6 +1011,107 @@
     update();
   }
 
+  let pickupsOpen = false;
+  function viewPickup(time, item) {
+    position = time;
+    openView(false);
+    const bag = $("backpack");
+    const index = lastAt(clip.bags, time)?.rows.indexOf(item);
+    const target = bag.children[index];
+    // A log-only pickup may have no corresponding inventory snapshot.
+    setPanel(target ? "backpack" : "combat");
+    $("seek").focus({ preventScroll: true });
+    highlightedPickup?.classList.remove("picked-up");
+    highlightedPickup = target;
+    if (target) {
+      target.classList.add("picked-up");
+      target.scrollIntoView({ block: "nearest" });
+    } else {
+      drawLog(true);
+    }
+    $("deck").scrollIntoView({ block: "nearest" });
+  }
+
+  function pickupList(run, letter) {
+    const section = node("section", null, "pickup-section");
+    const rows = run.metrics.itemPickups;
+    if (letter) section.append(node("h3", letter + " · " + run.filename));
+    if (!rows.length) {
+      section.append(node("p", run.scoped ? "No linked pickups" : "No item pickups"));
+      return section;
+    }
+    const list = node("ol", null, "pickup-list");
+    list.setAttribute("aria-label", letter ? "Item pickups " + letter : "Item pickups");
+    const more = node("button", "Show more", "pickup-more");
+    let shown = 0;
+    function showMore() {
+      // Keep the initial expansion small even for a long recording.
+      const end = Math.min(shown + 50, rows.length);
+      for (; shown < end; shown++) {
+        const { time, item, drop, qty } = rows[shown];
+        const entry = node("li");
+        const when = node(letter === "B" ? "span" : "button", stamp(time).slice(0, -2), "pickup-time");
+        if (letter !== "B") {
+          when.type = "button";
+          when.title = "Jump to " + stamp(time);
+          when.setAttribute("aria-label", "View " + item.name + " at " + stamp(time));
+          when.onclick = () => viewPickup(time, item);
+        }
+        const icon = node(item.img ? "img" : "span", null, "pickup-icon");
+        if (item.img) {
+          icon.alt = "";
+          icon.loading = "lazy";
+          icon.src = item.img;
+        }
+        const details = node("div");
+        const rarity = item.rolls && item.rarity ? rarityNames[item.rarity] : null;
+        const label = [rarity, item.name, qty > 1 ? "× " + fmt(qty) : ""].filter(Boolean).join(" ");
+        const name = node(item.rolls ? "button" : "span", label, "gear-name");
+        if (item.rolls) {
+          name.dataset.tier = item.rarity;
+          attachItemTip(name, item);
+        }
+        const source = drop?.source ? "Likely from " + drop.source : drop ? "Ground + backpack" : "Log only";
+        details.append(name, node("small", [item.imbuement, source].filter(Boolean).join(" · ")));
+        entry.append(when, icon, details);
+        list.append(entry);
+      }
+      more.hidden = shown === rows.length;
+    }
+    more.onclick = showMore;
+    showMore();
+    section.append(list, more);
+    return section;
+  }
+
+  function addPickupDetails(row, runs) {
+    if (!runs.some((run) => run.metrics.items)) return;
+    const button = node("button", "Item pickups", "pickup-toggle");
+    button.type = "button";
+    button.setAttribute("aria-controls", "pickup-details");
+    row.cells[0].replaceChildren(button);
+    row.className = "pickup-row";
+    const detail = row.parentElement.insertRow(row.sectionRowIndex + 1);
+    detail.id = "pickup-details";
+    const cell = detail.insertCell();
+    cell.colSpan = row.cells.length;
+    function update() {
+      button.setAttribute("aria-expanded", String(pickupsOpen));
+      detail.hidden = !pickupsOpen;
+      if (pickupsOpen && !cell.childElementCount) {
+        const lists = node("div", null, "pickup-lists");
+        runs.forEach((run, i) => lists.append(pickupList(run, comparison ? ["A", "B"][i] : "")));
+        cell.append(lists);
+      }
+    }
+    row.onclick = () => {
+      hideItemTip();
+      pickupsOpen = !pickupsOpen;
+      update();
+    };
+    update();
+  }
+
   function renderAnalysis(keepFilters = false) {
     hideItemTip();
     const recordings = comparison ? [clip, comparison] : [clip];
@@ -1032,6 +1138,8 @@
       }),
     );
     const headlines = node("div", null, "headlines");
+    const goldPerHour = (r) => Math.round(r.metrics.goldRate);
+    const rateLabel = scoped ? "Est. gold / hour" : "Gold / hour";
     box.replaceChildren();
     if (scoped) {
       const scope = node(
@@ -1050,8 +1158,8 @@
       ["Critical rate", (r) => pct(r.metrics.critRate), "Critical hits as a share of landed hits"],
       ["Enemy miss rate", (r) => pct(r.metrics.missRate), "Misses as a share of incoming attacks"],
       [
-        scoped ? "Est. gold / hour" : "Gold / hour",
-        (r) => fmt(Math.round(r.metrics.goldRate)),
+        rateLabel,
+        (r) => fmt(goldPerHour(r)),
         "Gold pickups projected over an hour at this pace",
       ],
     ]) {
@@ -1098,9 +1206,10 @@
       area.append(t);
       if (note) area.append(node("p", note));
       grid.append(area);
+      return body;
     }
     function stats(title, fields, note, wide = false) {
-      table(
+      return table(
         title,
         ["", ...(comparison ? letters : ["Total"])],
         fields.map(([key, get]) => [
@@ -1146,12 +1255,13 @@
       (scoped ? "" : "HP recovered counts increases between health snapshots.") +
         (unpaired ? " Some hits could not be paired with a snapshot." : ""),
     );
-    stats(scoped ? "Likely loot" : "Loot", [
+    const loot = stats(scoped ? "Likely loot" : "Loot", [
       ["Gold collected", (r) => r.gold],
-      ["Item pickups", (_, m) => m.items],
-      ["Items / hour", (_, m) => Math.round(m.itemRate)],
+      [rateLabel, goldPerHour],
       ...(scoped ? [] : [["Backpack slots used", (r) => r.bags.at(-1)?.rows.length ?? "—"]]),
+      ["Item pickups", (_, m) => m.items],
     ]);
+    addPickupDetails(loot.lastElementChild, runs);
     const effects = new Set(runs.flatMap((r) => [...r.metrics.heals.keys()]));
     if (effects.size) {
       stats(
@@ -1217,10 +1327,11 @@
 
   function resetState() {
     hideItemTip();
+    pickupsOpen = false;
     selection.clear();
     actors.clear();
     nearbyKey = null;
-    actorPart = lastHP = lastGear = lastBag = lastLog = lastPoint = clip = comparison = null;
+    actorPart = lastHP = lastGear = lastBag = highlightedPickup = lastLog = lastPoint = clip = comparison = null;
     actorCursor = -1;
     $("hint").hidden = true;
     for (const id of [

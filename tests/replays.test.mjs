@@ -124,6 +124,8 @@ test("combat totals exclude duplicate events and pair logged damage with HP and 
   assert.equal(clip.hurtSum, 30);
   assert.equal(clip.gold, 1050);
   assert.equal(stats.items, 1);
+  assert.equal(stats.itemPickups[0].item.name, "Boots");
+  assert.equal(stats.itemPickups[0].drop, undefined);
   assert.equal(clip.kills.length, 0);
   assert.equal(stats.dps, 30);
   assert.equal(stats.critRate, 100);
@@ -304,6 +306,48 @@ test("planner handoff carries only numeric equipment and rejects partial or inva
   for (const set of invalid) assert.throws(() => reader.plannerEquipment(set), reader.ReplayError);
 });
 
+test("item history reconciles batched logs, stack gains and distinct rolls without counting gear moves", async () => {
+  function item(type, family, id, qty, perk = 0, rarity = 0) {
+    const row = Buffer.alloc(72);
+    for (const [offset, value] of [[10, id], [12, family], [14, type], [24, qty], [32, rarity], [46, perk]])
+      row.writeUInt16LE(value, offset);
+    return row;
+  }
+  const bag = (...rows) => record(16, Buffer.concat([Buffer.from([rows.length, 72]), ...rows]));
+  function ground(id, row) {
+    const data = Buffer.alloc(row ? 76 : 6);
+    data.writeUInt16BE(row ? 0x0c01 : 0x0c0b, 2);
+    if (row) row.copy(data, 4);
+    data.writeUInt16LE(id, row ? 12 : 4);
+    return record(3, data);
+  }
+  const sword = item(1, 1, 10, 1);
+  const rare = item(1, 1, 10, 1, 513, 4);
+  const alchemist = item(3, 20, 75, 10, 12);
+  const frost = (qty) => item(3, 20, 75, qty, 22);
+  const spear = item(1, 4, 3, 1);
+  const run = await reader.parse(recording([
+    state(), bag(sword, alchemist, frost(25)), ground(1, rare), ground(2, frost(4)), ground(3, spear),
+    time(50), ground(3), // A disappearing item with no gain.
+    time(100), ground(1), bag(sword, alchemist, frost(25), rare),
+    time(400), ground(2), bag(sword, alchemist, frost(25), rare), bag(sword, alchemist, frost(29), rare),
+    time(800), bag(sword, alchemist, frost(29), rare, spear), // Backpack change alone.
+    time(1530), log(0, "+ Tattered Imbuement"), log(0, "+ Ascendant Broad Sword"),
+    time(1600), ground(4, sword), time(1700), ground(4), bag(sword, alchemist, frost(29), rare, spear, sword),
+    time(1800), log(0, "+ Broad Sword"), log(0, "+ Broad Sword"), log(0, "+ 15 Gold"),
+    time(2000), record(9),
+  ]));
+  const { items, itemPickups, goldRate } = reader.summarize(run);
+  assert.equal(items, 4);
+  assert.deepEqual(Array.from(itemPickups, (p) => p.time), [100, 400, 1700, 1800]);
+  assert.equal(itemPickups[0].item.additional, "Lifesteal (Tier 3)");
+  assert.equal(itemPickups[1].item.imbuement, "Frozen Heart (Tier 1)");
+  assert.equal(itemPickups[1].qty, 4);
+  assert.equal(itemPickups[2].item.rarity, 0);
+  assert.equal(itemPickups[3].drop, undefined);
+  assert.equal(goldRate, 27000);
+});
+
 test("gold follows unique ground removals and bag changes, including recycled IDs and pooled logs", async () => {
   function bag(qty) {
     const data = Buffer.alloc(74);
@@ -357,6 +401,7 @@ test("gold follows unique ground removals and bag changes, including recycled ID
   );
   assert.equal(clip.pickups.length, 2);
   assert.equal(clip.gold, 326);
+  assert.equal(reader.summarize(clip).itemPickups.length, 0);
 });
 
 test("multi-select scopes combat, matched healing and likely drops without changing the overall report", () => {
@@ -370,11 +415,15 @@ test("multi-select scopes combat, matched healing and likely drops without chang
   assert.equal(orc.metrics.recovered, null);
   assert.equal(orc.metrics.heals.get("Lifesteal").amount, 12);
   assert.equal(orc.gold, 90);
+  assert.equal(orc.metrics.goldRate, 10800);
   assert.equal(orc.metrics.items, 0);
   assert.equal(orc.pickups[0].drop.gold, 90);
   const warrior = reader.selectOpponents(run, new Set(["Orc Warrior"]));
   assert.equal(warrior.metrics.absorbed, 20);
   assert.equal(warrior.metrics.items, 1);
+  assert.equal(warrior.metrics.itemPickups[0].item.name, "Broad Sword");
+  assert.equal(warrior.metrics.itemPickups[0].drop.source, "Orc Warrior");
+  assert.equal(warrior.metrics.itemPickups[0].time, 24500);
   assert.equal(warrior.gold, 0);
   const both = reader.selectOpponents(run, new Set(["Orc", "Orc Warrior"]));
   assert.equal(both.hitSum, 370);

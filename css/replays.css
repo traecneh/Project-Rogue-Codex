@@ -755,6 +755,12 @@
 #side button.item:is(:hover, :focus-visible) {
   background: #253444;
 }
+#backpack .item.picked-up {
+  background: #302b20;
+  box-shadow: inset 3px 0 var(--gold);
+  border-radius: 4px;
+  padding-left: 8px;
+}
 #analysis button.gear-name:hover {
   text-decoration: underline dotted;
 }
@@ -1049,6 +1055,120 @@
 }
 .report tbody tr:hover {
   background: #1f2d3a;
+}
+.report .pickup-row {
+  cursor: pointer;
+}
+#analysis .pickup-toggle,
+#analysis .pickup-time {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  padding: 0;
+  font: inherit;
+}
+#analysis .pickup-toggle {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pickup-toggle::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.pickup-toggle[aria-expanded="true"]::after {
+  transform: translateY(-2px) rotate(45deg);
+}
+#pickup-details > td {
+  padding: 0;
+  background: #101821;
+  text-align: left;
+}
+.pickup-lists {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+}
+.pickup-section {
+  min-width: 0;
+  padding: 4px 10px;
+}
+.pickup-section h3 {
+  margin: 4px 0;
+  font-size: 12px;
+  color: #acd9ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pickup-section + .pickup-section {
+  border: solid var(--edge-line);
+  border-width: 1px 0 0;
+}
+.pickup-section + .pickup-section h3 {
+  color: var(--gold);
+}
+@container (min-width:540px) {
+  .pickup-section + .pickup-section { border-width: 0 0 0 1px; }
+}
+.pickup-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 270px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #475f76 transparent;
+  overscroll-behavior: contain;
+}
+.pickup-list li {
+  display: grid;
+  grid-template-columns: auto 26px minmax(0, 1fr);
+  gap: 9px;
+  align-items: center;
+  padding: 5px 2px;
+  line-height: 1.3;
+}
+.pickup-list li + li {
+  border-top: 1px solid #263340;
+}
+.pickup-list small {
+  display: block;
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+#analysis .pickup-time {
+  padding: 6px 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#analysis span.pickup-time {
+  color: var(--text-muted);
+}
+#analysis button.pickup-time:hover {
+  text-decoration: underline;
+}
+.pickup-icon {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#analysis .pickup-list .gear-name {
+  text-align: left;
+  font-weight: 600;
+}
+#analysis .pickup-list .gear-name:not([data-tier="4"], [data-tier="2"]) {
+  color: var(--text-main);
+}
+#analysis .pickup-more {
+  width: 100%;
+  margin: 4px 0;
 }
 .report p,
 .replay .explain {

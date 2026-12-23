@@ -138,24 +138,70 @@
   function matchPickups(bags, removed) {
     const pickups = [];
     let previous;
-    for (const bag of bags) {
+    for (const [i, bag] of bags.entries()) {
+      // Only the final snapshot at a timestamp shows the full change.
+      if (bags[i + 1]?.time === bag.time) continue;
       const counts = new Map();
       for (const row of bag.rows) {
-        const qty = row.key === goldKey ? row.qty : 1;
-        counts.set(row.key, (counts.get(row.key) || 0) + qty);
+        const qty = row.rolls ? 1 : row.qty;
+        const entry = counts.get(row.key) || { total: 0, variants: new Map() };
+        // Separate copies with different rolls and stacks with different imbuements.
+        const variant = row.imbuement || [row.rarity, row.rolls, row.additionalCode].join("/");
+        const stack = entry.variants.get(variant) || { row, qty: 0 };
+        stack.qty += qty;
+        entry.variants.set(variant, stack);
+        entry.total += qty;
+        counts.set(row.key, entry);
       }
-      if (previous && previous.time !== bag.time) {
-        for (const [key, count] of counts) {
+      if (previous) {
+        for (const [key, entry] of counts) {
           const drop = removed.get(bag.time + "/" + key);
-          const gain = count - (previous.counts.get(key) || 0);
-          if (!drop || gain <= 0 || (key !== goldKey && gain !== 1)) continue;
+          const before = previous.get(key);
+          const gain = entry.total - (before?.total || 0);
+          if (!drop || gain <= 0) continue;
+          const added = [...entry.variants].filter(([id, stack]) =>
+            stack.qty > (before?.variants.get(id)?.qty || 0),
+          );
+          if (added.length !== 1) continue;
+          const [id, stack] = added[0];
+          if (stack.qty - (before?.variants.get(id)?.qty || 0) !== gain || (stack.row.rolls && gain !== 1))
+            continue;
           if (key === goldKey) drop.gold = gain;
-          pickups.push({ time: bag.time, drop });
+          pickups.push({ time: bag.time, drop, item: stack.row, qty: gain });
         }
       }
-      previous = { counts, time: bag.time };
+      previous = counts;
     }
     return pickups;
+  }
+
+  function itemHistory(pickups, logs) {
+    const items = pickups.filter((p) => p.drop.key !== goldKey);
+    if (!logs) return items;
+    // Loot messages can be batched and reordered (up to 1.43s after the bag
+    // change in the combat sample). Match each by name once, never by list index.
+    const queues = new Map();
+    for (const pickup of items) {
+      const name = pickup.item.name.toLowerCase();
+      if (!queues.has(name)) queues.set(name, { times: [], next: 0 });
+      queues.get(name).times.push(pickup.time);
+    }
+    for (const e of logs) {
+      if (!e.isLoot || e.goldPickup) continue;
+      const name = e.txt.slice(2).trim();
+      const plain = name.toLowerCase();
+      const queue = queues.get(plain) || queues.get(plain.replace(/^(?:common|rare|epic|mythical|ascendant) /, ""));
+      if (queue) {
+        while (queue.next < queue.times.length && queue.times[queue.next] < e.time - 2000) queue.next++;
+        if (queue.next < queue.times.length && queue.times[queue.next] <= e.time) {
+          queue.next++;
+          continue;
+        }
+      }
+      // A pickup message is useful even without a visible drop or starting bag.
+      items.push({ time: e.time, item: { name } });
+    }
+    return items.sort((a, b) => a.time - b.time);
   }
 
   function analyze(data, parts, start, duration) {
@@ -174,7 +220,8 @@
       const { time, code, txt } = line;
       const amount = txt.match(/^(.+?):\s*([\d,]{1,15}|Miss)(?:\s*\((.+)\))?$/);
       const isLoot = code === 0 && txt.startsWith("+ ");
-      if (isLoot && /^\+ [\d,]{1,15} Gold$/.test(txt)) gold += Number(txt.replace(/[^\d]/g, ""));
+      const goldPickup = isLoot && /^\+ [\d,]{1,15} Gold$/.test(txt);
+      if (goldPickup) gold += Number(txt.replace(/[^\d]/g, ""));
       const prev = logs.at(-1);
       if (!isLoot && code < 2 && prev && prev.time === time && prev.attack) {
         if (prev.code === 2 && !prev.miss && txt.startsWith("Critical:") && !prev.crit) {
@@ -195,6 +242,7 @@
         attack,
         miss,
         isLoot,
+        goldPickup,
         value,
         extra: [],
         who: attack ? amount[1] : "",
@@ -366,14 +414,13 @@
     const incoming = run.attacks.filter((e) => e.code === 5);
     const seconds = run.duration / 1000;
     const enemies = new Map(),
-      heals = new Map();
+      heals = new Map(),
+      itemPickups = itemHistory(run.pickups, run.scoped ? null : run.logs);
     let absorbed = 0,
       matched = 0,
       hpDamage = 0,
-      recovered = run.scoped ? null : 0,
-      items = run.scoped ? run.pickups.filter((p) => p.drop.key !== goldKey).length : 0;
+      recovered = run.scoped ? null : 0;
     for (const e of run.logs) {
-      if (e.isLoot && !/^\+ [\d,]+ Gold$/.test(e.txt)) items++;
       if (!e.attack) continue;
       const group = enemies.get(e.who) || { hits: 0, damage: 0, taken: 0, kills: 0 };
       if (e.code === 2 && !e.miss) {
@@ -410,7 +457,8 @@
     return {
       enemies,
       heals,
-      items,
+      itemPickups,
+      items: itemPickups.length,
       recovered,
       absorbed,
       hpDamage,
@@ -420,7 +468,6 @@
       received: incoming.length - misses,
       dps: run.hitSum / seconds,
       goldRate: (run.gold * 3600) / seconds,
-      itemRate: (items * 3600) / seconds,
       critRate: outgoing.length ? (run.critN * 100) / outgoing.length : null,
       missRate: incoming.length ? (misses * 100) / incoming.length : null,
     };
