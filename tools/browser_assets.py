@@ -69,6 +69,7 @@ def build(root=ROOT):
     # Give materials a route back to every visible item without fetching two gear catalogs.
     equipment = {}
     public_urls = {entry['url'] for entry in entries}
+    replay_items = {}
     for page, (dataset,folder,query,category) in CATALOGS.items():
         descriptor = descriptors[page]
         descriptor.update(dataset=dataset,imageFolder=folder,queryKey=query)
@@ -104,10 +105,30 @@ def build(root=ROOT):
         rows.sort(key=(lambda row:row.get('name','')) if dataset not in (WEAPONS,ARMORS,MONSTERS) else rank, reverse=dataset in (WEAPONS,ARMORS,MONSTERS))
         images = json.loads((root/f'images/{folder}/manifest.json').read_text(encoding='utf-8'))
         by_name = {Path(image).stem.lower():image for image in images}
+        # Replay item IDs are local to a family. The Codex uses blocks of 200.
+        if folder in ('weapons', 'armors', 'collectables', 'useables'):
+            for row in rows:
+                family, item_id = divmod(row['id'], 200)
+                if folder == 'weapons':
+                    key = f'1/{family}/{item_id}'
+                elif folder == 'armors':
+                    key = f'2/{family + 11}/{item_id}'
+                elif folder == 'useables':
+                    key = f"4/21/{row['id']}"
+                else:
+                    key = f"3/20/{row['id']}"
+                name = row['name']
+                image = by_name.get(f"{name}-{row['id']}".lower()) or by_name.get(name.lower())
+                replay_items[key] = [name, image]
+                if folder in ('weapons', 'armors'):
+                    # The second effect comes from the recorded roll, not the
+                    # catalog's default corruption for this item.
+                    replay_items[key].append(row['fields'].get('perk', 0))
         descriptor['images'] = list(dict.fromkeys(by_name.get(f"{row['name']}-{row['id']}".lower()) or by_name.get(row['name'].lower()) for row in rows[:6]))
         descriptor['images'] = [image for image in descriptor['images'] if image]
     descriptors['pages/General/build-planner.html']['data'] = [WEAPONS,ARMORS,PERKS,ALLOWLISTS]
     descriptors['pages/General/quests.html']['data'] = ['pages/General/quests_data.json']
+    descriptors['pages/General/replays.html']['data'] = ['data/replay-world.json','data/replay-items.json']
     descriptors['pages/systems/perks.html']['data'] = [PERKS,WEAPONS,ARMORS,MONSTERS,ALLOWLISTS]
     for page in ['pages/stats/level.html','pages/stats/skills.html']:
         descriptors[page]['data'] = ['data/player_tables.json']
@@ -117,11 +138,12 @@ def build(root=ROOT):
     for group in equipment.values():
         group.sort(key=lambda entry: (entry['quantity'], entry['name']))
     materials = (json.dumps(equipment, sort_keys=True, separators=(',', ':'))+'\n').encode('utf-8')
-    files = {'data/search-index.json':digest(index), MATERIALS:digest(materials)}
+    replay_data = (json.dumps(replay_items, sort_keys=True, separators=(',', ':'))+'\n').encode('utf-8')
+    files = {'data/search-index.json':digest(index), MATERIALS:digest(materials), 'data/replay-items.json':digest(replay_data)}
     for folder in ('pages','data'):
         for path in sorted((root/folder).rglob('*.json')):
             relative = path.relative_to(root).as_posix()
-            if relative in ('data/browser-release.json','data/search-index.json',MATERIALS): continue
+            if relative == 'data/browser-release.json' or relative in files: continue
             files[relative] = digest(path.read_text(encoding='utf-8').replace('\r\n','\n').encode('utf-8'))
     for path in sorted((root/'images').glob('*/manifest.json')):
         files[path.relative_to(root).as_posix()] = digest(path.read_text(encoding='utf-8').encode('utf-8'))
@@ -130,7 +152,8 @@ def build(root=ROOT):
         'schema': 1, 'clientRelease': inventory.get('client_release'),
         'files': dict(sorted(files.items())), 'pages': descriptors,
     },separators=(',',':'))+'\n'
-    outputs = {'data/search-index.json':index,'data/browser-release.json':manifest.encode('utf-8'), MATERIALS: materials}
+    outputs = {'data/search-index.json':index,'data/browser-release.json':manifest.encode('utf-8'), MATERIALS: materials,
+               'data/replay-items.json':replay_data}
     for n in (1,2):
         with Image.open(root/f'images/logo-{n}.png') as image:
             for size in (128,256):

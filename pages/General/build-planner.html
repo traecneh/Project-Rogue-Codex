@@ -13,24 +13,25 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-build" />
-    <link rel="stylesheet" href="css/build-planner.css?v=codex-2026-12-23-build" />
-    <script src="js/utils.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/items-page-utils.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/build-planner.js?v=codex-2026-12-23-build" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-build" />
-    <script src="js/refresh.js?v=codex-2026-12-23-build" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-help" />
+    <link rel="stylesheet" href="css/build-planner.css?v=codex-2026-12-23-help" />
+    <script src="js/utils.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/items-page-utils.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/replay-reader.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/build-planner.js?v=codex-2026-12-23-help" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-help" />
+    <script src="js/refresh.js?v=codex-2026-12-23-help" defer></script>
   </head>
-  <body>
+  <body data-local-replay>
     <div class="layout">
       <div id="sidebar-root"></div>
       <main class="main-content">
@@ -107,6 +108,9 @@
                 aria-label="Search suggestions"
               ></div>
             </div>
+            <input id="replay-file" type="file" hidden accept=".rpl" aria-label="Choose a local replay" />
+            <button type="button" id="import-replay" class="share-button" disabled
+              title="Choose a local .rpl file and preview its equipment">Import Replay</button>
             <button type="button" id="share-build" class="share-button">Share Build</button>
             <button type="button" id="reset-build" class="share-button share-button--secondary">Reset</button>
             <div id="planner-status" class="planner-status" role="status" aria-live="polite">
@@ -538,5 +542,15 @@
       </main>
     </div>
 
+    <dialog id="gear-import" aria-labelledby="gear-import-title" aria-describedby="gear-import-note">
+      <h2 id="gear-import-title">Import equipment</h2>
+      <select class="select-input" id="gear-moment" aria-label="Equipment at replay time" hidden></select>
+      <div id="gear-preview"></div>
+      <p id="gear-import-note" role="status"></p>
+      <div class="gear-import-actions">
+        <button type="button" class="share-button share-button--secondary" id="cancel-gear">Cancel</button>
+        <button type="button" class="share-button" id="apply-gear">Import equipment</button>
+      </div>
+    </dialog>
   </body>
 </html>

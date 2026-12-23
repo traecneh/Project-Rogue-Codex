@@ -13,20 +13,20 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-build" />
-    <link rel="stylesheet" href="css/play-the-game.css?v=codex-2026-12-23-build" />
-    <script src="js/utils.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-23-build" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-build" />
-    <script src="js/refresh.js?v=codex-2026-12-23-build" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-help" />
+    <link rel="stylesheet" href="css/play-the-game.css?v=codex-2026-12-23-help" />
+    <script src="js/utils.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-23-help" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-help" />
+    <script src="js/refresh.js?v=codex-2026-12-23-help" defer></script>
   </head>
   <body>
     <div class="layout">
@@ -57,18 +57,72 @@
               <li class="play-step-card"><span class="play-step-number" aria-hidden="true">03</span><h3>Log in and play</h3><p>Run ProjectRogueUpdater.exe, let it update, then select Play and sign in.</p></li>
             </ol>
           </section>
-          <details class="play-shortcuts">
+          <details class="play-shortcuts" id="controls">
             <summary>Quick controls</summary>
             <dl>
-              <dt>Ctrl + click</dt><dd>Inspect a monster, player, NPC or item.</dd>
-              <dt>Right-click</dt><dd>Pick up an item or hold to walk.</dd>
-              <dt>Tab</dt><dd>Target the nearest monster in attack mode.</dd>
-              <dt>1–0</dt><dd>Use an item or skill from your quick slots.</dd>
-              <dt>C</dt><dd>Pin a tooltip. Select [?] for perk and keystone details. Stolen items are marked here and in More Details.</dd>
-              <dt>Y</dt><dd>Start auto-run while walking. Press again to stop.</dd>
-              <dt>F1</dt><dd>Open Help or the Monster Kill Tracker. Hover to highlight a name and click to remove it.</dd>
+              <dt>F1</dt><dd>Open the Game Menu. Choose Help, then a category and topic. Scroll with the wheel, scrollbar or Page Up / Page Down. Esc closes Help.</dd>
+              <dt>Change keys</dt><dd>In F1 &rarr; Settings, select an action and press a new key. You can include Shift or Alt. The shortcuts here may differ if you’ve rebound them.</dd>
+              <dt>W A S D</dt><dd>Walk up, left, down or right. Hold two directions to move diagonally, or hold the right mouse button to walk toward the pointer.</dd>
+              <dt>Y</dt><dd>While walking, press once to auto-run in that direction. Press again to stop.</dd>
+              <dt>Left-click</dt><dd>Open or drag items. To talk to an NPC, stand nearby and click in peace mode. Press Q to switch modes.</dd>
+              <dt>Ctrl + left-click</dt><dd>Inspect a monster, NPC, player or item. Check a monster near town before your first fight.</dd>
+              <dt>T / E</dt><dd>Press T to type in <a href="pages/systems/chat.html">chat</a>. Tab changes channels, Enter sends and Esc cancels. Hold E to expand chat.</dd>
+              <dt>G / Shift+P</dt><dd>Press G to choose Party A, B or C in your <a href="pages/systems/guild.html">guild</a>. Shift+P shows your party.</dd>
+            </dl>
+          </details>
+          <details class="play-shortcuts" id="combat">
+            <summary>Combat and targeting</summary>
+            <dl>
+              <dt>Q</dt><dd>Switch between peace and attack mode. In attack mode, left-click a target or hold Shift and hover over it. Click empty ground to clear it.</dd>
+              <dt>Tab</dt><dd>Target the nearest monster in attack mode. You attack automatically at your weapon’s speed. Stand next to the target for melee.</dd>
+              <dt>Ranged</dt><dd>Help lists <strong>2–10 tiles</strong> and a clear line of sight for bows, crossbows and thrown weapons. Stand still for <strong>0.3 seconds</strong> after moving. Use arrows with bows and bolts with crossbows.</dd>
+              <dt>F4</dt><dd>Toggle target protection to avoid targeting NPCs such as town guards. A message confirms the setting.</dd>
+              <dt>V</dt><dd>Reset the attack timer. Your next attack comes one full weapon delay after the reset.</dd>
+              <dt>P / F2</dt><dd>Press P for damage dealt and taken in the Combat Tracker. F2 opens the Bestiary for monsters you’ve met.</dd>
+              <dt>Kill Tracker</dt><dd>Open the Monster Kill Tracker from F1. Hover to highlight a name and click to remove it.</dd>
               <dt>Misses</dt><dd>Toggle incoming and outgoing misses under Settings &rarr; Combat &rarr; Misses. Replay logs also show misses.</dd>
-              <dt>Space</dt><dd>Recover your items while standing beside your body.</dd>
+            </dl>
+          </details>
+          <details class="play-shortcuts" id="items">
+            <summary>Items, trading and banking</summary>
+            <dl>
+              <dt>Right-click</dt><dd>Pick up an item on the ground or use an equipped item. Left-click and drag to move items.</dd>
+              <dt>1–0</dt><dd>Drag an item or skill to a quick slot, then press its number to use it.</dd>
+              <dt>C</dt><dd>Hover over an item and press C to pin its tooltip. Select [?] for perk and keystone details. Stolen items are marked here and in More Details.</dd>
+              <dt>K</dt><dd>Press K and click a player to offer a trade. Press K to accept an offer. Add your items and check the exchange. Both players must agree.</dd>
+              <dt>H</dt><dd>Browse the Auction House anywhere. Filter by currency, including boss materials. Stand beside an auctioneer to buy, sell, cancel a listing or collect earnings.</dd>
+              <dt>Bank</dt><dd>Talk to a banker to open your bank. The July 22, 2026 patch listed 75 backpack slots, 250 bank slots and up to 20 items per world container.</dd>
+              <dt>Global Wares</dt><dd>Look in any shop for rarity-eligible items other players sold to vendors.</dd>
+              <dt>Space</dt><dd>Stand beside your body to <a href="pages/systems/pvp-system.html#death">recover your items</a>. Once it starts to rot, Space opens it for manual looting.</dd>
+            </dl>
+          </details>
+          <details class="play-shortcuts" id="character">
+            <summary>Character and Tinker Tools</summary>
+            <dl>
+              <dt>F</dt><dd>Open Player Statistics. Click the XP or reputation bar to see your progress. Right-click a stat orb to spend a point.</dd>
+              <dt>Stat points</dt><dd>Start with 10 at level 1 and gain 2 per level. Check your total on the <a href="pages/stats/level.html">Level chart</a>.</dd>
+              <dt>Reset stats</dt><dd>Unequip everything and talk to the Spectral Assessor to get all your spent points back.</dd>
+              <dt>J</dt><dd>Talk to NPCs in peace mode to accept <a href="pages/General/quests.html">quests</a>. Open the Quest Log with J to check objectives or abandon a quest.</dd>
+              <dt>R</dt><dd>Open Tinker Tools. Select an action below for its guide.</dd>
+            </dl>
+            <dl class="play-tools">
+              <dt><a href="pages/systems/deconstruct.html">Decon</a></dt><dd>Break gear into shards.</dd>
+              <dt><a href="pages/systems/ascend.html">Ascend</a></dt><dd>Upgrade gear with shards.</dd>
+              <dt><a href="pages/systems/imbuements.html">Imbue</a></dt><dd>Add a perk to gear.</dd>
+              <dt><a href="pages/systems/purge.html">Purge</a></dt><dd>Remove an applied perk.</dd>
+              <dt><a href="pages/systems/re-roll.html">Reforge</a></dt><dd>Reroll stats on Epic or higher gear.</dd>
+              <dt><a href="pages/systems/craft.html">Craft</a></dt><dd>Exchange materials for items.</dd>
+              <dt><a href="pages/systems/mastery.html">Mastery</a></dt><dd>Choose a keystone.</dd>
+            </dl>
+          </details>
+          <details class="play-shortcuts" id="maps">
+            <summary>Maps and windows</summary>
+            <dl>
+              <dt>M / Shift+M</dt><dd>Press M to enlarge the minimap. Shift+M opens the world map.</dd>
+              <dt>Windows</dt><dd>Drag the title bar to move a window. Scroll lists with the mouse wheel. Click X or press Esc to close.</dd>
+              <dt>F10 / F11</dt><dd>F10 toggles full screen. F11 changes the window size.</dd>
+              <dt>F12</dt><dd>Save a screenshot.</dd>
+              <dt>Travel</dt><dd>The September 1, 2026 patch added a northern exit from Frostwatch and a harder final floor in Abyss Keep.</dd>
             </dl>
           </details>
           <details class="play-shortcuts" id="replays">
@@ -76,23 +130,19 @@
             <dl>
               <dt>Record</dt><dd>Press F9 to start or stop, or use F1 &rarr; Replays &rarr; Record. The key can be rebound. Each recording lasts up to 30 minutes.</dd>
               <dt>Watch</dt><dd>Open Replays from F1 or the title screen. Select a recording and choose Watch. <strong>Playback logs you out first.</strong></dd>
+              <dt>In the Codex</dt><dd>Open a recording in the <a href="pages/General/replays.html">Replay Viewer &amp; Combat Analyzer</a> without leaving the game.</dd>
               <dt>Playback</dt><dd>Space pauses, 1–5 changes speed, the timeline jumps to a point and Esc exits.</dd>
               <dt>Trim</dt><dd>Choose Start here and End here during playback, then Save part.</dd>
               <dt>Share</dt><dd>Send the .rpl file from <code>Client/Replays</code>. The recipient puts it in the same folder on their computer.</dd>
               <dt>Source</dt><dd>Acry · Discord #updates · December 22, 2026</dd>
             </dl>
           </details>
-          <details class="play-shortcuts">
-            <summary>In-game reference</summary>
+          <details class="play-shortcuts" id="logout">
+            <summary>Logging out and idle timeout</summary>
             <dl>
-              <dt>Reset stats</dt><dd>Unequip everything and talk to the Spectral Assessor to get your spent points back.</dd>
-              <dt>Auction House</dt><dd>Press H to browse anywhere. Filter by currency, including boss materials. Stand beside an auctioneer to buy, sell, cancel or collect gold.</dd>
-              <dt>Global Wares</dt><dd>Look in any shop for rarity-eligible items other players sold to vendors.</dd>
-              <dt>Storage</dt><dd>July 22, 2026 listed 75 backpack slots, 250 bank slots and up to 20 items per world container.</dd>
-              <dt>Logging out</dt><dd>F1 &rarr; Return to Character Selection uses the logout timer. Allow 10 seconds, or 90 seconds in areas like Hell and the Isle of Dread.</dd>
+              <dt>F1</dt><dd>Choose Return to Character Selection or Exit Game. You stay in the world for 10 seconds, or 90 seconds in endgame areas such as Hell and the Isle of Dread.</dd>
               <dt>Cancel logout</dt><dd>Combat or movement cancels logout. Help still lists Esc, but the December 15, 2026 patch says client input alone no longer cancels it.</dd>
-              <dt>Idle timeout</dt><dd>After 15 minutes without input, logout to character selection begins.</dd>
-              <dt>Travel</dt><dd>The September 1, 2026 patch added a northern exit from Frostwatch and a harder final floor in Abyss Keep.</dd>
+              <dt>Idle timeout</dt><dd>After 15 minutes without keyboard or mouse input, logout to character selection begins.</dd>
             </dl>
           </details>
         </article>

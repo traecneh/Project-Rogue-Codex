@@ -1,0 +1,403 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { runInNewContext } from "node:vm";
+import { deflateSync } from "node:zlib";
+
+const window = {};
+const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+runInNewContext(read("js/replay-reader.js"), { window, TextDecoder, DecompressionStream });
+const reader = window.ReplayReader;
+const world = JSON.parse(read("data/replay-world.json"));
+reader.setCatalog({ ...world, items: JSON.parse(read("data/replay-items.json")) });
+
+test("sprite references cover both client ID spaces and fit the bundled 16px sheet", () => {
+  const png = readFileSync(new URL("../images/replay-sprites.png", import.meta.url));
+  const width = png.readUInt32BE(16),
+    height = png.readUInt32BE(20);
+  assert.equal(width % 16, 0);
+  assert.equal(height % 16, 0);
+  for (const group of ["monsters", "npcs", "players", "overrides"]) {
+    if (world[group]) assert.deepEqual(Object.keys(world.sprites[group]), Object.keys(world[group]));
+    for (const sequence of Object.values(world.sprites[group])) {
+      assert.ok(sequence.length > 0);
+      assert.ok(
+        sequence.every((frame) => Number.isInteger(frame) && frame >= 0 && frame < (width * height) / 256),
+      );
+    }
+  }
+  assert.notDeepEqual(world.sprites.monsters[109], world.sprites.npcs[109]);
+  assert.equal(Object.keys(world.sprites.players).length, 16);
+  assert.equal(world.overrideNames[57], "Rune Warrior");
+  assert.equal(world.overrideNames[73], "Hells Warden");
+  assert.equal(world.types.Orc, "Humanoid");
+  assert.equal(world.types.Venomdrake, "Poison Beast");
+});
+
+// All binary fixtures are generated here. No player files are needed.
+function record(kind, bytes = Buffer.alloc(0)) {
+  const header = Buffer.alloc(5);
+  header[0] = kind;
+  header.writeUInt32LE(bytes.length, 1);
+  return Buffer.concat([header, bytes]);
+}
+function time(t) {
+  const data = Buffer.alloc(4);
+  data.writeUInt32LE(t);
+  return record(1, data);
+}
+function state(hp = 200, shield = 0, x = 30, y = 60, override = 0, type = 0x0301, max = 200, base = 4) {
+  const data = Buffer.alloc(52);
+  data.writeUInt16BE(type, 2);
+  data.writeUInt16LE(1, 34);
+  data[36] = override;
+  data[37] = 8;
+  data.writeUInt16LE(base, 38);
+  data.writeUInt16LE(x, 40);
+  data.writeUInt16LE(y, 42);
+  data.writeUInt16LE(max, 46);
+  data.writeUInt16LE(hp, 48);
+  data.writeUInt16LE(shield, 50);
+  return record(3, data);
+}
+function log(code, text) {
+  return record(15, Buffer.concat([Buffer.from([code]), Buffer.from(text)]));
+}
+function recording(records, version = 2, size) {
+  const body = Buffer.concat(records);
+  const header = Buffer.alloc(12);
+  header.write("PRRP");
+  header.writeUInt32LE(version, 4);
+  header.writeUInt32LE(size ?? body.length, 8);
+  return new Blob([header, deflateSync(body)]);
+}
+
+test("portal jumps split the route and noncombat rates have no denominator", async () => {
+  const { entry, exit, from, to } = world.portals[0];
+  const step = Buffer.alloc(10);
+  step.writeUInt16BE(0x0303, 2);
+  step.writeUInt16LE(exit.x, 4);
+  step.writeUInt16LE(exit.y, 6);
+  step.writeUInt16LE(1, 8);
+  const clip = await reader.parse(
+    recording([
+      state(200, 0, entry.x, entry.y),
+      record(99),
+      time(200),
+      record(3, step),
+      time(1000),
+      record(9),
+    ]),
+  );
+  assert.equal(clip.parts.length, 2);
+  assert.equal(reader.lastAt(clip.parts, 199).name, from);
+  assert.equal(reader.lastAt(clip.parts, 200).name, to);
+  assert.equal(reader.summarize(clip).critRate, null);
+  assert.equal(reader.summarize(clip).missRate, null);
+});
+
+test("combat totals exclude duplicate events and pair logged damage with HP and shield changes", async () => {
+  const clip = await reader.parse(
+    recording([
+      state(200, 10),
+      time(100),
+      log(5, "Orc: Miss"),
+      time(200),
+      log(5, "Orc: 30"),
+      time(220),
+      state(180),
+      time(500),
+      record(14, Buffer.from("Orc: 60")),
+      log(2, "@13Orc: 60 (Cold)"),
+      log(0, "Critical: +12"),
+      log(0, "Lifesteal: +15"),
+      time(520),
+      state(190),
+      log(0, "+ 1,050 Gold"),
+      log(0, "+ Boots"),
+      time(2000),
+      record(9),
+    ]),
+  );
+  const stats = reader.summarize(clip);
+  assert.equal(clip.hitSum, 60);
+  assert.equal(clip.hurtSum, 30);
+  assert.equal(clip.gold, 1050);
+  assert.equal(stats.items, 1);
+  assert.equal(clip.kills.length, 0);
+  assert.equal(stats.dps, 30);
+  assert.equal(stats.critRate, 100);
+  assert.equal(stats.missRate, 50);
+  assert.equal(stats.absorbed, 10);
+  assert.equal(stats.hpDamage, 20);
+  assert.equal(stats.heals.get("Lifesteal").amount, 15);
+  assert.equal(stats.recovered, 10);
+  assert.equal(clip.low.time, 220);
+  assert.equal(reader.lastAt(clip.logs, 520).txt, "+ Boots");
+});
+
+test("bag quantities and equipped items follow the latest snapshot at the playhead", async () => {
+  function bag(qty) {
+    const data = Buffer.alloc(74);
+    data.set([1, 72]);
+    data.writeUInt16LE(5, 12);
+    data.writeUInt16LE(20, 14);
+    data.writeUInt16LE(3, 16);
+    data.writeUInt16LE(qty, 26);
+    return record(16, data);
+  }
+  function weapon(id) {
+    const data = Buffer.alloc(77);
+    data.set([0, 0, 1, 72, 0]);
+    data.writeUInt16LE(id, 15);
+    data.writeUInt16LE(id === 35 ? 3 : 1, 17);
+    data.writeUInt16LE(1, 19);
+    return record(10, data);
+  }
+  const clip = await reader.parse(
+    recording([state(), bag(257), weapon(10), time(900), bag(256), weapon(35), record(9)]),
+  );
+  assert.equal(reader.lastAt(clip.bags, 899).rows[0].qty, 257);
+  assert.equal(reader.lastAt(clip.bags, 900).rows[0].qty, 256);
+  assert.equal(clip.bags[0].rows[0].name, "Magical Healing Potion");
+  assert.equal(reader.lastAt(clip.gears, 900).rows[0].name, "Cosmic Flail");
+  assert.equal(reader.lastAt(clip.gears, 0).rows[0].name, "Broad Sword");
+});
+
+test("a pouch and stacked imbuements resolve by template and effect, independently of quantity", async () => {
+  const rows = [
+    [4, 21, 8, 1, 0, null],
+    [3, 20, 75, 710, 12, "Alchemist (Tier 1)"],
+    [3, 20, 75, 25, 22, "Frozen Heart (Tier 1)"],
+    [3, 20, 75, 30, 13, "Knowledge (Tier 1)"],
+    [3, 20, 75, 805, 41, "Demonsbane (Tier 1)"],
+    [3, 20, 75, 150, 3, "Rejuvenation (Tier 1)"],
+    [3, 20, 75, 710, 258, "Bloodthirster (Tier 2)"],
+    [3, 20, 75, 25, 65535, "Unknown perk (65535)"],
+  ];
+  const bag = Buffer.alloc(2 + 72 * rows.length);
+  bag.set([rows.length, 72]);
+  rows.forEach(([type, family, id, qty, effect], i) => {
+    const start = 2 + i * 72;
+    bag.writeUInt16LE(id, start + 10);
+    bag.writeUInt16LE(family, start + 12);
+    bag.writeUInt16LE(type, start + 14);
+    bag.writeUInt16LE(qty, start + 24);
+    bag.writeUInt16LE(effect, start + 46);
+  });
+  const run = await reader.parse(recording([state(), record(16, bag), time(500), record(9)]));
+  const items = run.bags[0].rows;
+  assert.equal(items[0].name, "Collector's Pouch");
+  assert.ok(items[0].img);
+  rows.forEach((row, i) => {
+    assert.equal(items[i].qty, row[3]);
+    assert.equal(items[i].imbuement ?? null, row[5]);
+  });
+});
+
+test("the fictional example pairs kills with nearby removals and drops", () => {
+  const clip = reader.sample();
+  const stats = reader.summarize(clip);
+  assert.equal(clip.kills.length, 2);
+  assert.equal(clip.hitSum, 370);
+  assert.equal(stats.enemies.get("Orc Warrior").kills, 1);
+  assert.equal(stats.hpDamage, 50);
+  assert.equal(stats.absorbed, 20);
+  assert.equal(stats.recovered, 28);
+  assert.equal(stats.goldRate, 10800);
+});
+
+test("appearance transitions are independent of walks, health caps and duplicate notifications", async () => {
+  const clip = await reader.parse(
+    recording([
+      state(200, 0, 632, 1010, 73),
+      time(100),
+      state(200, 0, 632, 1010, 0, 0x0306),
+      state(200, 0, 632, 1010, 0, 0x0301, 176),
+      time(120),
+      state(176, 0, 632, 1010, 0, 0x0301, 176),
+      time(200),
+      state(176, 0, 632, 1010, 73),
+      time(300),
+      state(170, 0, 632, 1010, 73, 0x0301, 170),
+      time(400),
+      state(170, 0, 632, 1010, 255),
+      record(9),
+    ]),
+  );
+  assert.equal(clip.appearances.length, 4);
+  assert.equal(reader.lastAt(clip.appearances, 399).name, "Hells Warden");
+  assert.equal(reader.lastAt(clip.appearances, 100).name, "Dark Elf Male");
+  assert.equal(reader.lastAt(clip.appearances, 99).override, 73);
+  assert.equal(reader.lastAt(clip.appearances, 400).frames, undefined);
+  assert.equal(reader.lastAt(clip.health, 100).hp, 176);
+  assert.equal(clip.chapters[0].name, "Parian");
+  assert.equal(reader.locationAt({ x: 1355, y: 1902 }), "Garnea");
+  assert.equal(reader.locationAt({ x: 655, y: 981 }), "Parian");
+  assert.equal(reader.locationAt({ x: 656, y: 981 }), null);
+});
+
+test("race and gender follow the base portrait even during transformations", async () => {
+  for (const [base, race, gender] of [
+    [4, "Dark Elf", "Male"],
+    [5, "Dark Elf", "Female"],
+    [6, "Komodan", "Male"],
+    [8, "Orc", "Male"],
+    [255, undefined, undefined],
+  ]) {
+    const player = (appearance) => state(200, 0, 30, 60, appearance, 0x0301, 200, base);
+    const run = await reader.parse(
+      recording([player(57), time(50), player(30), time(100), player(0), record(9)]),
+    );
+    assert.equal(run.appearances[0].name, "Rune Warrior");
+    assert.equal(run.appearances[1].name, "Male Warrior");
+    for (const appearance of run.appearances) {
+      assert.equal(appearance.race, race);
+      assert.equal(appearance.gender, gender);
+    }
+  }
+});
+
+test("equipment shows catalog innate effects and the recorded additional perk and rolls", async () => {
+  function gear(effect) {
+    const data = Buffer.alloc(77);
+    data.set([0, 0, 1, 72, 13]);
+    data.writeUInt16LE(32, 15);
+    data.writeUInt16LE(13, 17);
+    data.writeUInt16LE(2, 19);
+    data.writeUInt16LE(8, 39);
+    data.writeUInt16LE(2, 41);
+    data.writeUInt16LE(9, 43);
+    data.writeUInt16LE(effect, 51);
+    return record(10, data);
+  }
+  const clip = await reader.parse(
+    recording([state(), gear(513), time(100), gear(513), time(200), gear(258), record(9)]),
+  );
+  const shield = clip.gears[0].rows[0];
+  assert.equal(shield.name, "Ethereal Shield");
+  assert.deepEqual([...shield.rolls], [8, 2, 9]);
+  assert.equal(shield.innate, "Vitality (Tier 3)");
+  assert.equal(shield.additional, "Lifesteal (Tier 3)");
+  assert.equal(clip.gears[2].rows[0].additional, "Bloodthirster (Tier 2)");
+  assert.equal(clip.changes.length, 1);
+  assert.equal(clip.changes[0].time, 200);
+});
+
+test("planner handoff carries only numeric equipment and rejects partial or invalid sets", () => {
+  const payload = reader.gearPayload(reader.sample().gears[0].rows);
+  assert.ok(payload.every((row) => row.length === 9 && row.every(Number.isInteger)));
+  const [weapon, shield] = reader.plannerEquipment(JSON.parse(JSON.stringify(payload)));
+  assert.equal(weapon.id, 635);
+  assert.equal(weapon.kind, "weapon");
+  assert.equal(shield.id, 432);
+  assert.equal(shield.kind, "armor");
+  assert.equal(shield.name, "Ethereal Shield");
+  assert.equal(shield.extraPerkName, "Lifesteal");
+  assert.equal(shield.extraPerkTier, 1);
+  assert.deepEqual([shield.bonusStr, shield.bonusDex, shield.bonusCon], [1, 1, 4]);
+  const invalid = [
+    [], [payload[0], payload[0]], [payload[0], [13, 2, 13, 32]],
+    [[11, 2, 13, 32, 2, 2, 3, 4, 1]], [[0, 1, 3, 35, 4, 2, 3, 4, 65535]],
+    [[0, 1, 3, 35, 4, 2, 3, "4", 1]], [[0, 3, 20, 75, 4, 2, 3, 4, 1]],
+  ];
+  for (const set of invalid) assert.throws(() => reader.plannerEquipment(set), reader.ReplayError);
+});
+
+test("gold follows unique ground removals and bag changes, including recycled IDs and pooled logs", async () => {
+  function bag(qty) {
+    const data = Buffer.alloc(74);
+    data.set([1, 72]);
+    data.writeUInt16LE(20, 14);
+    data.writeUInt16LE(3, 16);
+    data.writeUInt16LE(qty, 26);
+    return record(16, data);
+  }
+  function pile(id, remove = false) {
+    const data = Buffer.alloc(remove ? 6 : 76);
+    data.writeUInt16BE(remove ? 0x0c0b : 0x0c01, 2);
+    data.writeUInt16LE(id, remove ? 4 : 12);
+    if (!remove) {
+      data.writeUInt16LE(20, 16);
+      data.writeUInt16LE(3, 18);
+      data.writeUInt16LE(1, 28);
+    }
+    return record(3, data);
+  }
+  const clip = await reader.parse(
+    recording([
+      state(),
+      bag(50),
+      pile(1),
+      pile(2),
+      time(100),
+      pile(1, true),
+      bag(227),
+      time(200),
+      bag(376),
+      pile(2, true),
+      time(300),
+      log(0, "+ 326 Gold"),
+      time(400),
+      pile(1),
+      pile(3),
+      time(500),
+      pile(1, true),
+      pile(3, true),
+      bag(776),
+      time(600),
+      pile(4),
+      record(9),
+    ]),
+  );
+  const piles = clip.parts[0].events.filter((e) => e.fields?.ground);
+  assert.deepEqual(
+    Array.from(piles, (e) => e.fields.gold),
+    [177, 149, undefined, undefined, undefined],
+  );
+  assert.equal(clip.pickups.length, 2);
+  assert.equal(clip.gold, 326);
+});
+
+test("multi-select scopes combat, matched healing and likely drops without changing the overall report", () => {
+  const run = reader.sample();
+  const orc = reader.selectOpponents(run, new Set(["Orc"]));
+  assert.equal(orc.hitSum, 130);
+  assert.equal(orc.hurtSum, 25);
+  assert.equal(orc.metrics.dps, 130 / 30);
+  assert.equal(orc.metrics.critRate, 100);
+  assert.equal(orc.metrics.hpDamage, 25);
+  assert.equal(orc.metrics.recovered, null);
+  assert.equal(orc.metrics.heals.get("Lifesteal").amount, 12);
+  assert.equal(orc.gold, 90);
+  assert.equal(orc.metrics.items, 0);
+  assert.equal(orc.pickups[0].drop.gold, 90);
+  const warrior = reader.selectOpponents(run, new Set(["Orc Warrior"]));
+  assert.equal(warrior.metrics.absorbed, 20);
+  assert.equal(warrior.metrics.items, 1);
+  assert.equal(warrior.gold, 0);
+  const both = reader.selectOpponents(run, new Set(["Orc", "Orc Warrior"]));
+  assert.equal(both.hitSum, 370);
+  assert.equal(both.kills.length, 2);
+  assert.equal(reader.selectOpponents(run, new Set()), run);
+  assert.equal(reader.selectOpponents(run, new Set(["Absent"])).metrics.critRate, null);
+});
+
+test("unsupported, oversized, truncated, nonmonotonic or corrupt files fail safely", async () => {
+  const ok = [state(), time(100), record(9)];
+  for (const file of [
+    new Blob(["this is unrelated text"]),
+    recording(ok, 3),
+    recording(ok, 2, 16777217),
+    recording(ok, 2, 1),
+    recording(ok, 2, 123),
+    recording(ok).slice(0, -2),
+    recording([state(), time(100)]),
+    recording([state(), time(100), time(50), record(9)]),
+    recording([time(100), record(9)]),
+    recording([state(), record(9)]),
+    recording([state(100, 0, 8192), time(100), record(9)]),
+    recording([...ok, time(900)]),
+  ])
+    await assert.rejects(reader.parse(file));
+});

@@ -19,11 +19,60 @@ const SITE_SEARCH_INDEX = [
     url: "pages/General/play-the-game.html",
     category: "General",
     description: "How to download the client, connect, and start playing.",
-    keywords: ["download", "install", "client", "setup", "login", "launcher", "updater", "controls", "respec", "auction", "logout", "afk", "auto-run", "tracker", "misses", "global wares"],
+    keywords: ["download", "install", "client", "setup", "login", "launcher", "updater"],
     featured: true,
   },
   {
-    title: "Replays",
+    title: "Quick controls",
+    url: "pages/General/play-the-game.html#controls",
+    category: "General",
+    description: "Open F1 Help, move, auto-run or change keys.",
+    keywords: ["help", "f1", "settings", "hotkeys", "keyboard", "key bindings", "keybinds", "change keys", "shortcuts", "wasd", "mouse", "movement", "auto-run", "autorun", "peace mode", "inspect"],
+  },
+  {
+    title: "Combat and targeting",
+    url: "pages/General/play-the-game.html#combat",
+    category: "General",
+    description: "Ranged attacks, target protection and the attack timer.",
+    keywords: ["attack mode", "target protection", "f4", "reset attack timer", "bestiary", "f2", "combat tracker", "kill tracker", "misses", "melee", "ranged", "line of sight", "ammunition"],
+  },
+  {
+    title: "Items, trading and banking",
+    url: "pages/General/play-the-game.html#items",
+    category: "General",
+    description: "Pin tooltips, use quick slots, trade and access the bank or Auction House.",
+    keywords: ["trade", "auction house", "bank", "backpack", "storage", "global wares", "pin tooltip", "stolen", "quick slots", "pick up"],
+  },
+  {
+    title: "Character and Tinker Tools",
+    url: "pages/General/play-the-game.html#character",
+    category: "General",
+    description: "Spend or reset stat points and find gear upgrades.",
+    keywords: ["player statistics", "respec", "reset stats", "spectral assessor", "stat orb", "tinker tools", "quest log"],
+  },
+  {
+    title: "Maps and windows",
+    url: "pages/General/play-the-game.html#maps",
+    category: "General",
+    description: "Minimap, world map, screen size and screenshots.",
+    keywords: ["minimap", "shift+m", "fullscreen", "full screen", "window size", "screenshot", "f10", "f11", "f12", "frostwatch", "abyss keep"],
+  },
+  {
+    title: "Logging out and idle timeout",
+    url: "pages/General/play-the-game.html#logout",
+    category: "General",
+    description: "Logout timers, character selection and AFK rules.",
+    keywords: ["logout", "log out", "afk", "exit game", "character selection"],
+  },
+  {
+    title: "Replay Viewer & Combat Analyzer",
+    url: "pages/General/replays.html",
+    category: "General",
+    description: "Watch .rpl files, review combat and compare runs.",
+    keywords: ["replays", "rpl", "combat log", "analyzer", "dps", "loot", "playback", "compare"],
+  },
+  {
+    title: "Recording replays",
     url: "pages/General/play-the-game.html#replays",
     category: "General",
     description: "Record with F9, watch, trim and share .rpl files.",
@@ -41,7 +90,7 @@ const SITE_SEARCH_INDEX = [
     url: "pages/General/quests.html",
     category: "General",
     description: "Quest requirements, staged objectives, NPCs, and rewards.",
-    keywords: ["quests", "silvest", "objectives", "rewards", "npc"],
+    keywords: ["quests", "silvest", "objectives", "rewards", "npc", "quest log", "abandon quest"],
     featured: true,
   },
   {
@@ -105,8 +154,8 @@ const SITE_SEARCH_INDEX = [
     title: "Level",
     url: "pages/stats/level.html",
     category: "Stats",
-    description: "Level curve, XP gains, and milestones.",
-    keywords: ["leveling", "xp", "progression"],
+    description: "XP requirements and base stat points by level.",
+    keywords: ["leveling", "xp", "progression", "stat points"],
   },
   {
     title: "Races",
@@ -183,21 +232,21 @@ const SITE_SEARCH_INDEX = [
     url: "pages/systems/chat.html",
     category: "Systems",
     description: "Chat commands and communication features.",
-    keywords: ["chat", "commands", "comms"],
+    keywords: ["chat", "commands", "comms", "whisper", "item links", "linking an item", "/gleave", "spoken too recently"],
   },
   {
     title: "PVP System",
     url: "pages/systems/pvp-system.html",
     category: "Systems",
     description: "PvP rules, timers, and flagging.",
-    keywords: ["pvp", "combat", "rules", "jail", "death", "crime", "recovery", "scourge", "alignment lock"],
+    keywords: ["pvp", "combat", "rules", "jail", "death", "crime", "recovery", "scourge", "alignment lock", "spawn gate", "respawn", "rock crusher"],
   },
   {
     title: "Guild",
     url: "pages/systems/guild.html",
     category: "Systems",
     description: "Guild creation, ranks, and permissions.",
-    keywords: ["guild", "clan", "ranks", "permissions", "party", "guild bank", "ascension to command"],
+    keywords: ["guild", "clan", "ranks", "permissions", "party", "shift+p", "guild bank", "ascension to command", "disband", "retag", "rename", "gleave"],
   },
   {
     title: "Perks",
@@ -641,7 +690,7 @@ function initializeSiteSearch() {
     const pendingFetches = SEARCH_INDEX_READY ? [] : [loadSearchIndex()];
     if (pendingFetches.length && query) {
       Promise.allSettled(pendingFetches).then(() => {
-        if (input.value.trim() !== query) return;
+        if (input.value.trim() !== query || !container.classList.contains("is-open")) return;
         currentResults = injectPerkResults(runSiteSearch(query), query);
         activeIndex = -1;
         renderResults(currentResults, terms);
@@ -670,15 +719,27 @@ function initializeSiteSearch() {
       setActiveResult(nextIndex);
     } else if (event.key === "Enter") {
       if (!currentResults.length) return;
-      const target = activeIndex >= 0 ? currentResults[activeIndex] : currentResults[0];
-      if (target && target.url) {
-        window.location.href = target.url;
+      const target = resultsEl.querySelectorAll(".nav-search-result")[Math.max(0, activeIndex)];
+      if (target) {
         event.preventDefault();
+        target.click();
       }
     } else if (event.key === "Escape") {
       setOpen(false);
       setActiveResult(-1);
       resultsEl.innerHTML = "";
+    }
+  });
+
+  resultsEl.addEventListener("click", (event) => {
+    const link = event.target.closest("a.nav-search-result");
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    setOpen(false);
+    setActiveResult(-1);
+    // Selecting the same section again won't fire hashchange after it was closed.
+    if (link.href === location.href && link.hash) {
+      const section = document.getElementById(link.hash.slice(1));
+      if (section?.matches("details.play-shortcuts, details.system-disclosure")) section.open = true;
     }
   });
 

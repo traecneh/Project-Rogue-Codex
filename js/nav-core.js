@@ -23,7 +23,7 @@ function initializeGoogleAnalytics() {
   window.gtag("config", id);
 }
 
-initializeGoogleAnalytics();
+if (!document.body.hasAttribute("data-local-replay")) initializeGoogleAnalytics();
 
 function setRandomLogo() {
   const logo = document.querySelector(".site-logo-image");

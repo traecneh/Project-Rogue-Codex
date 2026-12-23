@@ -13,22 +13,22 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-build" />
-    <link rel="stylesheet" href="css/pvp.css?v=codex-2026-12-23-build" />
-    <script src="js/utils.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-23-build" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-build" />
-    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-23-build" />
-    <script src="js/systems.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/refresh.js?v=codex-2026-12-23-build" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-help" />
+    <link rel="stylesheet" href="css/pvp.css?v=codex-2026-12-23-help" />
+    <script src="js/utils.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-23-help" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-help" />
+    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-23-help" />
+    <script src="js/systems.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/refresh.js?v=codex-2026-12-23-help" defer></script>
   </head>
   <body class="systems-page">
     <div class="layout">
@@ -83,7 +83,7 @@
                 <h3>5 minutes</h3>
                 <ul>
                   <li>Attacking a non-criminal player or NPC flags you.</li>
-                  <li>Looting a non-criminal player also flags you. Scourge bodies are exempt.</li>
+                  <li>Looting a non-criminal player also flags you. The game warns you first. Scourge bodies are exempt.</li>
                   <li>Guards attack you while the flag is active.</li>
                 </ul>
               </section>
@@ -97,21 +97,21 @@
             <p class="system-note">Discord #updates · August 4 and September 1 patches · Alignment Lock clarified by Acry on December 22, 2026</p>
           </section>
 
-          <section class="pvp-flow-section">
+          <section class="pvp-flow-section" id="death">
             <h2>Death and Loot Flow</h2>
             <ol class="pvp-flow">
               <li>
                 <span>1</span>
                 <div>
                   <h3>Respawn</h3>
-                  <p>Return to your last spawn gate with 75% HP. Criminals return to the nearest criminal gate and lose their flag.</p>
+                  <p>Click a spawn gate to set your return point. You respawn with 75% HP. Criminals return to the nearest criminal gate and lose their flag.</p>
                 </div>
               </li>
               <li>
                 <span>2</span>
                 <div>
                   <h3>Find your body</h3>
-                  <p>Follow the minimap marker. Your body lasts <strong>2 minutes</strong> according to in-game Help. In the Arena, you keep everything.</p>
+                  <p>Follow the minimap marker. Help lists a <strong>2-minute</strong> window to recover your items. Other players can loot your body. In the Arena, you leave no body and keep everything.</p>
                 </div>
               </li>
               <li>
@@ -129,6 +129,7 @@
                 </div>
               </li>
             </ol>
+            <p class="system-note">To send a Global message after death, wait one minute and stand in a safe zone.</p>
           </section>
 
           <section class="pvp-consequence-section">
@@ -137,7 +138,7 @@
               <section class="pvp-consequence-card" role="listitem">
                 <p class="stat-label">Kills</p>
                 <h3>2 counts</h3>
-                <p>Killing a non-criminal player adds two crime counts. Counts persist after the flag expires.</p>
+                <p>Killing a non-criminal player adds two crime counts. The flag expires after five minutes, but counts never decay over time.</p>
               </section>
 
               <section class="pvp-consequence-card" role="listitem">
@@ -161,7 +162,7 @@
               <section class="pvp-consequence-card" role="listitem">
                 <p class="stat-label">Rock crusher</p>
                 <h3>5 counts per rock</h3>
-                <p>Carry one rock at a time to the crusher. Each rock takes 100 seconds off the sentence.</p>
+                <p>Pick up one rock at a time and use it at the crusher. Each rock removes five counts, reducing your sentence by 100 seconds.</p>
               </section>
 
               <section class="pvp-consequence-card" role="listitem">

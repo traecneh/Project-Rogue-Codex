@@ -1,0 +1,1392 @@
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const atlas = new Image();
+  const sprites = new Image();
+  const lootImages = new Map();
+  const viewRadius = 14;
+  const viewTiles = viewRadius * 2 + 1;
+  const spriteSize = 16;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let replayCatalog, monsterRoles, comparison;
+  const { ReplayReader } = window;
+  const { lastAt, indexAt } = ReplayReader;
+  const mobName = (id) => replayCatalog.monsters[id] || "Monster " + id;
+  const fmt = (v) => v.toLocaleString("en-US");
+  const actors = new Map();
+  const selection = new Set();
+  let actorPart = null,
+    actorCursor = -1;
+  const labels = {
+    0: "Weapon",
+    11: "Armor",
+    12: "Helm",
+    13: "Shield",
+    14: "Legs",
+    15: "Gauntlets",
+    16: "Trinket",
+  };
+
+  const rarityNames = ["Common", "Rare", "Epic", "Mythical", "Ascendant"];
+  const localDate = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  const npcRole = (id) =>
+    typeof id === "string" ? id.replace("Monster|", "") : replayCatalog.npcs[id] || "NPC " + id;
+  const npcColor = (role) =>
+    role === "Loot"
+      ? "#e8bd72"
+      : monsterRoles.has(role)
+        ? "#ff8d79"
+        : role.includes("Guard")
+          ? "#95c9f4"
+          : role === "Banker"
+            ? "#83e3b3"
+            : role === "Auctioneer"
+              ? "#f5a1cb"
+              : "#d6def0";
+  const itemTip = node("div");
+  itemTip.id = "replayItemTip";
+  itemTip.setAttribute("role", "tooltip");
+  itemTip.hidden = true;
+  document.body.append(itemTip);
+  let tipTarget;
+  function hideItemTip() {
+    itemTip.hidden = true;
+    tipTarget?.removeAttribute("aria-describedby");
+    tipTarget = null;
+  }
+  function positionItemTip() {
+    if (!tipTarget) return;
+    const r = tipTarget.getBoundingClientRect();
+    const panel = tipTarget.closest("#equipment, #backpack")?.getBoundingClientRect();
+    if (
+      r.bottom <= Math.max(0, panel?.top ?? 0) ||
+      r.top >= Math.min(innerHeight, panel?.bottom ?? innerHeight)
+    ) {
+      hideItemTip();
+      return;
+    }
+    const x = r.left + (r.width - itemTip.offsetWidth) / 2;
+    const y = r.top - itemTip.offsetHeight - 8;
+    itemTip.style.left = Math.max(8, Math.min(x, innerWidth - itemTip.offsetWidth - 8)) + "px";
+    itemTip.style.top =
+      Math.max(8, Math.min(y >= 8 ? y : r.bottom + 8, innerHeight - itemTip.offsetHeight - 8)) + "px";
+  }
+  function attachTip(el, populate) {
+    el.type = "button";
+    function show() {
+      if (tipTarget === el) return;
+      hideItemTip();
+      tipTarget = el;
+      populate();
+      itemTip.hidden = false;
+      el.setAttribute("aria-describedby", itemTip.id);
+      positionItemTip();
+    }
+    el.onfocus = el.onclick = show;
+    // Touch browsers synthesize a mouseleave immediately after a tap.
+    el.onpointerenter = (event) => {
+      if (event.pointerType === "mouse") show();
+    };
+    el.onpointerleave = el.onblur = (event) => {
+      if (event.type === "pointerleave" && event.pointerType !== "mouse") return;
+      if (el === tipTarget) hideItemTip();
+    };
+  }
+  function attachItemTip(el, row) {
+    attachTip(el, () => {
+      const heading = node("strong", row.name);
+      heading.dataset.tier = row.rarity;
+      const stats = node("div", null, "rolled-stats");
+      for (const [i, label] of ["STR", "DEX", "CON"].entries()) {
+        const stat = node("span", label + " ");
+        stat.append(node("b", "+" + fmt(row.rolls[i])));
+        stats.append(stat);
+      }
+      itemTip.replaceChildren(heading, stats);
+      for (const [key, perk] of [
+        ["Innate", row.innate],
+        ["Additional", row.additional],
+      ]) {
+        const line = node("div");
+        line.append(node("span", key), node("b", perk));
+        itemTip.append(line);
+      }
+    });
+  }
+  function populateAppearanceTip() {
+    const player = lastAt(clip.appearances, position);
+    const portrait = replayCatalog.sprites?.players?.[player?.base];
+    function row(frames, fields) {
+      const group = node("section", null, "appearance-row");
+      if (frames && sprites.naturalWidth) group.append(spriteIcon(frames[0]));
+      for (const [label, value] of fields) {
+        const field = node("div");
+        field.append(node("span", label), node("b", value || "Unknown"));
+        group.append(field);
+      }
+      return group;
+    }
+    itemTip.replaceChildren(
+      row(portrait, [
+        ["Race", player?.race],
+        ["Gender", player?.gender],
+      ]),
+      row(player?.frames, [["Active appearance", player?.name]]),
+    );
+  }
+  attachTip($("appearance"), populateAppearanceTip);
+  window.addEventListener("scroll", positionItemTip, true);
+  window.addEventListener("resize", positionItemTip);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hideItemTip();
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (tipTarget && !tipTarget.contains(e.target)) hideItemTip();
+  });
+
+  function showItems(list, gear) {
+    const panel = $(gear ? "equipment" : "backpack");
+    if (tipTarget && panel.contains(tipTarget)) hideItemTip();
+    panel.replaceChildren();
+    if (!list?.length) {
+      const empty = document.createElement("p");
+      empty.textContent = list ? "Empty" : "No starting data found.";
+      panel.append(empty);
+      return;
+    }
+    for (const row of list) {
+      const el = document.createElement(row.rolls ? "button" : "div"),
+        img = document.createElement(row.img ? "img" : "span");
+      el.className = "item";
+      if (row.rolls) attachItemTip(el, row);
+      if (row.img) {
+        img.alt = "";
+        img.src = row.img;
+      } else img.className = "blank";
+      const details = document.createElement("span"),
+        name = document.createElement("b");
+      details.className = "details";
+      name.textContent = row.name;
+      if (gear) {
+        const label = document.createElement("small");
+        label.textContent = labels[row.slot] || "Slot " + row.slot;
+        details.append(label);
+      }
+      details.append(name);
+      if (row.imbuement) details.append(node("small", row.imbuement, "imbuement"));
+      el.append(img, details);
+      const value = document.createElement("span");
+      if (gear) {
+        value.className = "tier";
+        value.dataset.tier = row.rarity;
+        value.textContent = rarityNames[row.rarity] || "Unknown";
+      } else {
+        value.className = "qty";
+        value.textContent = row.qty ? "× " + row.qty.toLocaleString("en-US") : "—";
+      }
+      el.append(value);
+      panel.append(el);
+    }
+  }
+  let lastHP,
+    lastGear,
+    lastBag,
+    lastLog,
+    playerView = true;
+  function setPanel(id) {
+    hideItemTip();
+    for (const button of $("tabs").children) {
+      const active = button.dataset.panel === id;
+      button.setAttribute("aria-pressed", String(active));
+      $(button.dataset.panel).hidden = !active;
+    }
+  }
+  function setCamera(next) {
+    playerView = next;
+    $("deck").classList.toggle("player-view", next);
+    $("trailToggle").hidden = !next;
+    $("map").setAttribute(
+      "aria-label",
+      next
+        ? "Player View, 29 by 29 tiles, player in the center"
+        : "Route View with the player's 29 by 29 area outlined",
+    );
+    $("hint").hidden = true;
+    $("follow").setAttribute("aria-pressed", String(next));
+    $("overview").setAttribute("aria-pressed", String(!next));
+  }
+  function drawLog(force) {
+    const visible = $("misses").checked ? clip.logs : clip.visible;
+    const latest = indexAt(visible, position);
+    if (latest === lastLog && !force) return;
+    // Keep the rolling event log bounded even during longer recordings.
+    lastLog = latest;
+    const items = [];
+    for (let i = latest; i >= 0 && items.length < 250; i--) {
+      const e = visible[i],
+        button = document.createElement("button"),
+        when = document.createElement("time"),
+        label = document.createElement("b");
+      when.textContent = shortTime(e.time);
+      button.title = "Jump to " + stamp(e.time);
+      let name = e.txt,
+        color = "#e0e8f3";
+      if (e.isLoot) color = "#edc789";
+      if (e.attack) {
+        const outgoing = e.code === 2;
+        color = e.miss ? "#a3b1c3" : outgoing ? "#97d0ff" : "#ff9d8e";
+        name = e.miss
+          ? outgoing
+            ? "Missed " + e.who
+            : e.who + " missed"
+          : (outgoing ? "Dealt " : "Took ") +
+            fmt(e.value) +
+            (e.element ? " " + e.element : "") +
+            (outgoing ? " to " : " from ") +
+            e.who;
+        if (e.kill) name += " · Likely kill";
+      }
+      button.style.setProperty("--ink", color);
+      label.textContent = name;
+      button.append(when, label);
+      if (e.extra.length) {
+        const desc = document.createElement("small");
+        desc.textContent = e.extra.map((x) => x.replace(": ", " ")).join(" · ");
+        button.append(desc);
+      }
+      button.onclick = () => {
+        pause();
+        jump(e.seek ?? e.time);
+      };
+      items.push(button);
+    }
+    if (!items.length) {
+      const p = document.createElement(visible.length ? "button" : "p");
+      p.textContent = visible.length
+        ? "Jump to first event · " + shortTime(visible[0].time)
+        : clip.logs.length
+          ? "Turn on Misses to see these events."
+          : "No combat or pickups in this clip.";
+      if (visible.length)
+        p.onclick = () => {
+          pause();
+          jump(visible[0].seek ?? visible[0].time);
+        };
+      items.push(p);
+    }
+    $("log").replaceChildren(...items);
+    $("log").scrollTop = 0;
+  }
+  function showFrame() {
+    const hp = lastAt(clip.health, position),
+      bag = lastAt(clip.bags, position),
+      gear = lastAt(clip.gears, position);
+    if (hp !== lastHP) {
+      lastHP = hp;
+      $("health").textContent = hp ? fmt(hp.hp) + " / " + fmt(hp.max) + " HP" : "HP unknown";
+      $("meter").hidden = !hp;
+      if (hp) $("meter").firstElementChild.style.width = (100 * hp.hp) / hp.max + "%";
+      $("shield").textContent = hp ? fmt(hp.shield) : "—";
+    }
+    if (bag !== lastBag) {
+      lastBag = bag;
+      showItems(bag?.rows, false);
+      $("bagCount").textContent = bag?.rows?.length ?? "";
+    }
+    if (lastGear === null || gear?.rows !== lastGear?.rows) {
+      lastGear = gear;
+      showItems(gear?.rows, true);
+      const info = document.createElement("div");
+      info.id = "gearInfo";
+      if (clip.changes.length) {
+        const previous = node("button", "‹"),
+          next = node("button", "›");
+        const i = indexAt(clip.changes, position);
+        const prevChange = i >= 0 ? clip.changes[i - 1] || { time: 0 } : null;
+        const nextChange = clip.changes[i + 1];
+        for (const [button, change, label] of [
+          [previous, prevChange, "Previous"],
+          [next, nextChange, "Next"],
+        ]) {
+          button.disabled = !change;
+          button.setAttribute("aria-label", label + " gear change");
+          if (!change) continue;
+          button.title =
+            shortTime(change.time) +
+            " · " +
+            (change.name || "Starting equipment") +
+            " " +
+            (change.item || "");
+          button.onclick = () => {
+            pause();
+            jump(change.time);
+            const target =
+              $("gearInfo").querySelector('[aria-label="' + label + ' gear change"]:enabled') ||
+              $("gearInfo").querySelector("button:enabled");
+            target?.focus({ preventScroll: true });
+          };
+        }
+        const change = clip.changes[i];
+        const text = change ? change.name + " " + (change.item || "") : "Starting equipment";
+        info.append(previous, node("span", text), next);
+      } else if (gear) info.textContent = "Starting equipment";
+      if (gear?.rows.length) {
+        const link = node("a", "Open in Planner ↗");
+        const payload = ReplayReader.gearPayload(gear.rows);
+        link.href = "pages/General/build-planner.html#gear=" + encodeURIComponent(JSON.stringify(payload));
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.title = "Open the equipment at this moment in a new Build Planner tab";
+        link.addEventListener("click", pause);
+        info.append(link);
+      }
+      $("equipment").prepend(info);
+    }
+    drawLog(false);
+  }
+  function preparePanels() {
+    $("totals").replaceChildren();
+    for (const [value, label, color] of [
+      [clip.hitSum, "dealt", "#95c9f4"],
+      [clip.hurtSum, "incoming", "#ff9d8e"],
+      [clip.kills.length, "likely kills", "#e5ebf1"],
+      [clip.gold, "gold looted", "#edc789"],
+    ]) {
+      const el = document.createElement("span"),
+        b = document.createElement("b");
+      b.textContent = fmt(value);
+      el.style.setProperty("--color", color);
+      el.append(b, " " + label);
+      $("totals").append(el);
+    }
+    setPanel(clip.lines.length ? "combat" : "equipment");
+    $("misses").checked = false;
+    setCamera(true);
+  }
+  $("misses").onchange = () => drawLog(true);
+  for (const b of $("tabs").children) b.onclick = () => setPanel(b.dataset.panel);
+  $("follow").onclick = () => {
+    setCamera(true);
+    render(true);
+  };
+  $("overview").onclick = () => {
+    setCamera(false);
+    render(true);
+  };
+  $("trail").onchange = () => render(true);
+  reducedMotion.addEventListener("change", () => render(true));
+  let nearbyKey;
+  function showNPCs(markers) {
+    const near = $("near"),
+      zone = $("hotspots"),
+      tip = $("hint");
+    const counts = new Map(),
+      wanted = new Set();
+    const current = new Map([...zone.children].map((el) => [el.dataset.key, el]));
+    function hide() {
+      tip.hidden = true;
+    }
+    function show(btn) {
+      const entry = btn.info;
+      const a = document.createElement("small");
+      a.textContent = entry.extra;
+      tip.replaceChildren(entry.name, a);
+      if (entry.sprite != null) {
+        if (tip.sprite !== entry.sprite) {
+          tip.sprite = entry.sprite;
+          tip.icon = spriteIcon(entry.sprite);
+        }
+        tip.prepend(tip.icon);
+      }
+      tip.hidden = false;
+      const x = entry.x,
+        y = entry.y;
+      tip.style.left =
+        Math.max(4, Math.min(zone.clientWidth - tip.offsetWidth - 4, x - tip.offsetWidth / 2)) + "px";
+      const gap = btn.offsetHeight / 2 + 5;
+      tip.style.top = (y < tip.offsetHeight + gap ? y + gap : y - tip.offsetHeight - gap) + "px";
+    }
+    for (const m of markers) {
+      const role = npcRole(m.kind);
+      if (!counts.has(role)) counts.set(role, { count: 0, sprite: m.sprite });
+      counts.get(role).count++;
+      const key = m.id + "-" + m.kind;
+      wanted.add(key);
+      let btn = current.get(key);
+      if (!btn) {
+        btn = document.createElement("button");
+        btn.dataset.key = key;
+        btn.onfocus = btn.onclick = () => show(btn);
+        btn.onpointerenter = (e) => {
+          if (e.pointerType === "mouse") show(btn);
+        };
+        btn.onpointerleave = (e) => {
+          if (e.pointerType === "mouse") hide();
+        };
+        btn.onblur = hide;
+        btn.onkeydown = (e) => {
+          if (e.key === "Escape") hide();
+        };
+        zone.append(btn);
+      }
+      const name = m.name || role;
+      const extra = (name === role || name.startsWith(role + " · ") ? "" : role + " · ") + m.x + ", " + m.y;
+      btn.info = { name, extra, x: m.left, y: m.top, sprite: m.sprite };
+      btn.setAttribute("aria-label", name + " · " + extra);
+      btn.style.left = m.left + "px";
+      btn.style.top = m.top + "px";
+    }
+    for (const [key, btn] of current)
+      if (!wanted.has(key)) {
+        btn.remove();
+        hide();
+      }
+    const active = zone.querySelector("button:hover, button:focus");
+    if (active && !tip.hidden) show(active);
+    // Movement changes coordinates much more often than the nearby roster.
+    const key = JSON.stringify([...counts]);
+    if (nearbyKey === key) return;
+    nearbyKey = key;
+    const title = document.createElement("strong");
+    title.id = "near-title";
+    title.textContent = "Nearby";
+    near.replaceChildren(title);
+    for (const [role, group] of [...counts].sort(
+      (a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0]),
+    )) {
+      const span = document.createElement("span"),
+        b = document.createElement("b");
+      span.style.setProperty("--ink", npcColor(role));
+      const icon = spriteIcon(group.sprite);
+      if (icon) span.append(icon);
+      b.textContent = " × " + group.count;
+      span.append(role, b);
+      near.append(span);
+    }
+    if (!counts.size) near.append("—");
+  }
+
+  const canvas = $("map"),
+    ctx = canvas.getContext("2d");
+  let clip,
+    position = 0,
+    playing = false,
+    last,
+    raf,
+    pending = 0,
+    lastPoint;
+  const shortTime = (t) => stamp(t).split(".")[0];
+  function stamp(t) {
+    t = Math.floor(t);
+    return (
+      String(Math.floor(t / 60000)).padStart(2, "0") + ":" + ((t % 60000) / 1000).toFixed(3).padStart(6, "0")
+    );
+  }
+  function paintCell(target, index, left, top, size) {
+    const columns = sprites.naturalWidth / spriteSize;
+    target.drawImage(
+      sprites,
+      (index % columns) * spriteSize,
+      Math.floor(index / columns) * spriteSize,
+      spriteSize,
+      spriteSize,
+      left,
+      top,
+      size,
+      size,
+    );
+  }
+  function spriteIcon(index) {
+    if (index == null) return null;
+    const icon = document.createElement("canvas");
+    icon.width = icon.height = spriteSize;
+    icon.setAttribute("aria-hidden", "true");
+    paintCell(icon.getContext("2d"), index, 0, 0, spriteSize);
+    return icon;
+  }
+  // Animation is reconstructed at the Codex's approximate 200 ms sprite cadence.
+  // Using the playhead keeps pause, speed changes and backward jumps deterministic.
+  function drawSprite(actor, id, tick, x, y, size) {
+    const frames = replayCatalog.sprites?.[actor.mob ? "monsters" : "npcs"]?.[actor.kind];
+    if (!playerView || !sprites.naturalWidth || !frames?.length) return null;
+    const phase = typeof id === "number" ? id : Number(id.slice(1));
+    const index = frames[(tick + phase) % frames.length];
+    paintCell(ctx, index, x - size / 2, y - size / 2, size);
+    return frames[0];
+  }
+
+  function lootIcon(src) {
+    if (!src || !playerView) return null;
+    if (!lootImages.has(src)) {
+      const img = new Image();
+      img.onload = () => render(true);
+      img.src = src;
+      lootImages.set(src, img);
+    }
+    return lootImages.get(src);
+  }
+
+  function render(force = false) {
+    if (!clip || $("deck").hidden) return;
+    const index = indexAt(clip.parts, position);
+    const part = clip.parts[index],
+      points = part.points;
+    const current = lastAt(points, position);
+    $("clock").textContent = stamp(position).slice(0, -2) + " / " + stamp(clip.duration).slice(0, -2);
+    $("seek").setAttribute("aria-valuetext", $("clock").textContent);
+    $("seek").value = position;
+    const epoch = clip.snapshot.start;
+    const clockSec = epoch ? Math.floor((epoch + position) / 1000) : 0;
+    if ($("date").dataset.second !== String(clockSec)) {
+      $("date").textContent = epoch ? localDate.format(new Date(clockSec * 1000)) + " local" : "";
+      $("date").dataset.second = clockSec;
+    }
+    showFrame();
+    const chapter = lastAt(clip.chapters, position);
+    for (const [i, btn] of [...$("chapters").children].entries()) {
+      const active = String(clip.chapters[i] === chapter);
+      if (btn.getAttribute("aria-current") !== active) btn.setAttribute("aria-current", active);
+    }
+    const eventIndex = indexAt(part.events, position);
+    const frame = playerView && !reducedMotion.matches ? Math.floor(position / 200) : 0;
+    const player = lastAt(clip.appearances, position);
+    const changed =
+      force ||
+      lastPoint?.current !== current ||
+      lastPoint.eventIndex !== eventIndex ||
+      lastPoint.player !== player;
+    if (!changed && lastPoint.frame === frame) return;
+    if (force || lastPoint?.player !== player) {
+      const label = $("appearance");
+      label.replaceChildren(player?.name || "Player");
+      if (player?.frames && sprites.naturalWidth) label.prepend(spriteIcon(player.frames[0]));
+      if (tipTarget === label) {
+        populateAppearanceTip();
+        positionItemTip();
+      }
+    }
+    lastPoint = { current, eventIndex, frame, player };
+    const area = ReplayReader.locationAt(current);
+    const route = part.name.startsWith("Section ") ? null : part.name;
+    $("place").textContent = area || route || "Wilderness";
+    $("place").title = area ? "Map location" : route ? "Portal route" : "Outside a named map area";
+    $("xy").textContent = current.x + ", " + current.y;
+
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight,
+      dpr = Math.min(2, devicePixelRatio || 1);
+    if (!w || !h) return;
+    // Use a whole number of backing pixels per tile, even at fractional browser zoom.
+    const resolution = Math.max(spriteSize, Math.round((w * dpr) / viewTiles)) * viewTiles;
+    const width = playerView ? resolution : Math.round(w * dpr);
+    const height = playerView ? resolution : Math.round(h * dpr);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    ctx.setTransform(width / w, 0, 0, height / h, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    const [l, r, top, bottom] = part.bounds;
+    const scale = playerView
+      ? w / viewTiles
+      : Math.min(18, w / (r - l + viewTiles + 2), h / (bottom - top + viewTiles + 2));
+    const originX = playerView ? current.x - viewRadius : (r + l + 1 - w / scale) / 2;
+    const originY = playerView ? current.y - viewRadius : (bottom + top + 1 - h / scale) / 2;
+    const X = (x) => (x - originX + 0.5) * scale,
+      Y = (y) => (y - originY + 0.5) * scale;
+    const inView = (a) =>
+      !playerView || (Math.abs(a.x - current.x) <= viewRadius && Math.abs(a.y - current.y) <= viewRadius);
+    if (changed) $("hotspots").style.setProperty("--hit-size", (playerView ? scale : 19) + "px");
+    ctx.fillStyle = "#101a23";
+    ctx.fillRect(0, 0, w, h);
+    if (atlas.naturalWidth) {
+      ctx.globalAlpha = playerView ? 0.82 : 0.64;
+      ctx.drawImage(
+        atlas,
+        originX,
+        originY,
+        playerView ? viewTiles : w / scale,
+        playerView ? viewTiles : h / scale,
+        0,
+        0,
+        w,
+        h,
+      );
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#07132255";
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.beginPath();
+    const step = playerView ? scale : scale * (scale < 7 ? 8 : 4);
+    for (let x = playerView ? step : (-originX * scale) % step; x < w; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+    }
+    for (let y = playerView ? step : (-originY * scale) % step; y < h; y += step) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+    }
+    ctx.strokeStyle = playerView ? "#a5c9dc10" : "#abdbff16";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    function path(until, color, width, dash) {
+      ctx.beginPath();
+      ctx.setLineDash(dash);
+      for (const pt of points) {
+        if (pt.time > until) break;
+        ctx.lineTo(X(pt.x), Y(pt.y));
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (!playerView) {
+      const side = viewTiles * scale;
+      const left = X(current.x) - side / 2,
+        y = Y(current.y) - side / 2;
+      ctx.fillStyle = "#a9cce211";
+      ctx.fillRect(left, y, side, side);
+      ctx.strokeStyle = "#b4dcffbb";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(left, y, side, side);
+      path(Infinity, "#0c111bc0", 5, []);
+      path(Infinity, "#f9efd9c4", 2, [3, 6]);
+    }
+    if (!playerView || $("trail").checked) {
+      path(position, "#141217b0", playerView ? 4 : 7, []);
+      path(position, "#f5c985", playerView ? 2 : 3.5, []);
+    }
+    if (part !== actorPart || eventIndex < actorCursor) {
+      actors.clear();
+      actorCursor = -1;
+      actorPart = part;
+    }
+    for (let i = actorCursor + 1; i <= eventIndex; i++) {
+      const { id, fields } = part.events[i];
+      if (!fields) actors.delete(id);
+      else if (Object.hasOwn(fields, "name") && "x" in fields) actors.set(id, fields);
+      else if (actors.has(id) || fields.portal) actors.set(id, { ...actors.get(id), ...fields });
+    }
+    actorCursor = eventIndex;
+    function dot(x, y, r, fill, border = "#07131d", line = 2) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, 2 * Math.PI);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = border;
+      ctx.lineWidth = line;
+      ctx.stroke();
+    }
+    const marks = [],
+      nearby = [],
+      piles = new Map();
+    for (const a of actors.values()) {
+      if (!a.ground || !inView(a)) continue;
+      const key = a.x + "," + a.y;
+      if (!piles.has(key)) piles.set(key, { x: a.x, y: a.y, items: [] });
+      const pile = piles.get(key);
+      pile.items.push(a);
+      if (a.img && (!pile.img || a.name !== "Gold")) pile.img = a.img;
+    }
+    // Bound interactive markers for unusually crowded or malformed recordings.
+    const maxMarkers = 512;
+    for (const [id, a] of piles) {
+      if (nearby.length >= maxMarkers) break;
+      const offset = playerView ? 0 : Math.min(11, scale * 0.4);
+      const left = X(a.x) + offset,
+        top = Y(a.y) + offset;
+      if (left < 0 || top < 0 || left > w || top > h) continue;
+      const icon = lootIcon(a.img);
+      if (icon?.naturalWidth) {
+        ctx.drawImage(icon, left - scale / 2, top - scale / 2, scale, scale);
+      } else {
+        ctx.fillStyle = "#e8bd72";
+        ctx.strokeStyle = "#191714";
+        ctx.lineWidth = 2;
+        ctx.fillRect(left - 4, top - 4, 8, 8);
+        ctx.strokeRect(left - 4, top - 4, 8, 8);
+      }
+      const contents = a.items
+        .filter((item) => item.name === "Gold")
+        .map((item) => (item.gold ? "Gold × " + fmt(item.gold) : "Gold (unknown amount)"));
+      for (const item of a.items) if (item.name !== "Gold") contents.push(item.name);
+      nearby.push({
+        id: "L" + id,
+        kind: "Loot",
+        name: contents.slice(0, 14).join(", ") + (contents.length > 14 ? "…" : ""),
+        x: a.x,
+        y: a.y,
+        left,
+        top,
+      });
+    }
+    for (const [id, a] of actors) {
+      if (nearby.length >= maxMarkers) break;
+      if (a.ground || !inView(a)) continue;
+      if (a.mob) {
+        const left = X(a.x),
+          top = Y(a.y);
+        if (left < 0 || top < 0 || left > w || top > h) continue;
+        const role = mobName(a.kind);
+        const sprite = drawSprite(a, id, frame, left, top, scale);
+        if (sprite == null) dot(left, top, 5.5, "#ff8d79");
+        const info = a.max > 1 ? role + " · " + fmt(a.hp) + " / " + fmt(a.max) + " HP" : "";
+        nearby.push({ id, kind: "Monster|" + role, name: info, x: a.x, y: a.y, left, top, sprite });
+        if (a.max > 1) {
+          if (sprite != null) {
+            ctx.strokeStyle = "#ffb09a";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(left - scale / 2, top - scale / 2, scale, scale, 3);
+            ctx.stroke();
+          } else dot(left, top, 8.5, "transparent", "#f7c9b6", 1.5);
+          marks.push({ ...a, name: role + " · " + fmt(a.hp) + " HP" });
+        }
+      } else if (a.portal) {
+        const x = X(a.x + 0.5),
+          y = Y(a.y + 0.5),
+          radius = Math.max(10, scale * 1.22);
+        ctx.beginPath();
+        ctx.moveTo(x, y - radius);
+        ctx.lineTo(x + radius, y);
+        ctx.lineTo(x, y + radius);
+        ctx.lineTo(x - radius, y);
+        ctx.closePath();
+        ctx.fillStyle = "#49215ac7";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#deb5ff";
+        ctx.stroke();
+      } else {
+        const left = X(a.x),
+          top = Y(a.y);
+        if (left < 0 || top < 0 || left > w || top > h) continue;
+        const sprite = drawSprite(a, id, frame, left, top, scale);
+        if (sprite == null) dot(left, top, a.name ? 5.5 : 4.5, npcColor(npcRole(a.kind)));
+        nearby.push({ id, ...a, left, top, sprite });
+        if (a.name) marks.push(a);
+      }
+    }
+    if (changed) showNPCs(nearby);
+    ctx.font = '600 12px "Segoe UI", sans-serif';
+    const labels = [];
+    const gap = playerView ? scale / 2 : 7;
+    const obstacles = [...nearby, { left: X(current.x), top: Y(current.y) }];
+    for (const a of marks.slice(0, 60)) {
+      const x = X(a.x),
+        y = Y(a.y);
+      if (x < 0 || y < 0 || x > w || y > h) continue;
+      const label = ctx.measureText(a.name).width + 16;
+      const left = Math.max(2, Math.min(w - label - 2, x - label / 2));
+      const base = (
+        a.mob ? [y - 65, y + 38, y - 88, y + 62] : [y - 26 - gap, y + gap + 4, y - 57, y + 35]
+      ).find(
+        (b) =>
+          b >= 2 &&
+          b + 24 <= h &&
+          !obstacles.some(
+            (m) =>
+              m.left >= left - gap &&
+              m.left <= left + label + gap &&
+              m.top >= b - gap &&
+              m.top <= b + 22 + gap,
+          ) &&
+          !labels.some((l) => left < l.end + 4 && left + label + 4 > l.start && Math.abs(l.y - b) < 25),
+      );
+      if (base === undefined) continue;
+      labels.push({ start: left, end: left + label, y: base });
+      if (a.mob) {
+        ctx.beginPath();
+        ctx.moveTo(x, base > y ? base : base + 22);
+        ctx.lineTo(x, base > y ? y + gap + 3 : y - gap - 3);
+        ctx.lineWidth = 1.25;
+        ctx.strokeStyle = "#ffcec2";
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#0b1826eb";
+      ctx.beginPath();
+      ctx.roundRect(left, base, label, 22, 5);
+      ctx.fill();
+      ctx.fillStyle = "#cae8ff";
+      ctx.fillText(a.name, left + 8, base + 15);
+    }
+    if (playerView && player?.frames?.length && sprites.naturalWidth) {
+      const x = X(current.x),
+        y = Y(current.y);
+      ctx.save();
+      ctx.shadowColor = "#ffca5a";
+      ctx.shadowBlur = scale * 0.35;
+      dot(x, y, scale * 0.58, "#36260db0", "#ffe2a1", 1.5);
+      ctx.restore();
+      // The centered cell always lands on whole backing pixels.
+      const size = width / viewTiles;
+      ctx.resetTransform();
+      paintCell(ctx, player.frames[frame % player.frames.length], viewRadius * size, viewRadius * size, size);
+      return;
+    }
+    const radius = playerView ? Math.min(14, scale * 0.47) : 12;
+    dot(X(current.x), Y(current.y), radius, "#edc78922", "#ffdf9ecc", 1.5);
+    dot(X(current.x), Y(current.y), radius * 0.6, "#ffce80", "#15202b", Math.min(3, radius / 4));
+    dot(X(current.x), Y(current.y), radius * 0.2, "#fff5dd", "#fff5dd", 1);
+  }
+  function pause() {
+    playing = false;
+    cancelAnimationFrame(raf);
+    $("play").textContent = clip && position === clip.duration ? "Replay" : "Play";
+  }
+  function tick(now) {
+    if (!playing) return;
+    position = Math.min(clip.duration, position + Math.max(0, now - last) * Number($("speed").value));
+    last = now;
+    render();
+    if (position >= clip.duration) pause();
+    else raf = requestAnimationFrame(tick);
+  }
+  function toggle() {
+    if (!clip) return;
+    if (playing) return pause();
+    if (position >= clip.duration) position = 0;
+    playing = true;
+    last = performance.now();
+    $("play").textContent = "Pause";
+    raf = requestAnimationFrame(tick);
+  }
+  function jump(t) {
+    position = t;
+    last = performance.now();
+    if (!playing) pause();
+    render();
+  }
+
+  function node(tag, value, cls) {
+    const el = document.createElement(tag);
+    if (value != null) el.textContent = value;
+    if (cls) el.className = cls;
+    return el;
+  }
+
+  // Plot the recorded steps, without inventing smooth changes between snapshots.
+  function healthChart(run, letter) {
+    const area = node("div", null, "hp-trace");
+    const label = node("div", "Health" + (letter ? " · " + letter : ""));
+    const summary = node("span");
+    label.append(summary);
+    const interactive = run === clip;
+    const plot = node(interactive ? "button" : "div", null, "plot");
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 1000 100");
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    let d = "";
+    for (const p of run.health) {
+      const x = Math.round((p.time * 10000) / run.duration) / 10;
+      const y = 98 - (96 * p.hp) / p.max;
+      d += d ? "H" + x + "V" + y.toFixed(1) : "M" + x + " " + y.toFixed(1);
+    }
+    d += "H1000";
+    for (const [path, cls] of [
+      [d + "V100H0Z", "area"],
+      [d, "trace"],
+    ]) {
+      const shape = document.createElementNS(svg.namespaceURI, "path");
+      shape.setAttribute("class", cls);
+      shape.setAttribute("d", path);
+      svg.append(shape);
+    }
+    const indicator = node("span");
+    plot.append(svg, indicator);
+    function point(time) {
+      indicator.style.left = (100 * time) / run.duration + "%";
+      const p = lastAt(run.health, time);
+      summary.textContent =
+        (time === run.low.time ? "Low · " : "") +
+        (p ? fmt(p.hp) + " HP" : "—") +
+        " at " +
+        stamp(time).slice(0, -2);
+    }
+    const timeAt = (e) => {
+      const rect = plot.getBoundingClientRect();
+      return Math.max(
+        0,
+        Math.min(run.duration, Math.round(((e.clientX - rect.left) * run.duration) / rect.width)),
+      );
+    };
+    point(run.low.time);
+    plot.onpointermove = (e) => point(timeAt(e));
+    plot.onpointerleave = () => point(run.low.time);
+    if (interactive) {
+      plot.title = "Click to seek · Enter jumps to lowest HP";
+      plot.setAttribute(
+        "aria-label",
+        "Seek in the replay. Press Enter for lowest health, " +
+          fmt(run.low.hp) +
+          " HP at " +
+          shortTime(run.low.time),
+      );
+      plot.onclick = (e) => {
+        position = e.detail ? timeAt(e) : run.low.time;
+        openView(false);
+        $("seek").focus({ preventScroll: true });
+        $("deck").scrollIntoView({ block: "nearest" });
+      };
+    }
+    const axis = node("div");
+    axis.append(
+      node("span", "00:00"),
+      node("span", interactive ? "Click to seek" : "Comparison"),
+      node("span", shortTime(run.duration)),
+    );
+    area.append(label, plot, axis);
+    return area;
+  }
+
+  function filterOpponents(recordings) {
+    const container = $("opponentFilters");
+    const names = new Set(recordings.flatMap((run) => [...run.metrics.enemies.keys()]));
+    for (const name of selection) if (!names.has(name)) selection.delete(name);
+    container.hidden = !names.size;
+    container.replaceChildren();
+    if (!names.size) return;
+    const groups = new Map();
+    const options = [];
+    function addButton(parent, title, members) {
+      const button = node("button", title);
+      button.type = "button";
+      button.onclick = () => {
+        if (!members.length) selection.clear();
+        else {
+          const clearGroup = members.every((name) => selection.has(name));
+          for (const name of members) {
+            if (clearGroup) selection.delete(name);
+            else selection.add(name);
+          }
+        }
+        update();
+        renderAnalysis(true);
+      };
+      options.push({ button, members });
+      parent.append(button);
+    }
+    function update() {
+      for (const { button, members } of options) {
+        const count = members.filter((name) => selection.has(name)).length;
+        const partial = count > 0 && count < members.length;
+        const active = members.length ? count === members.length : selection.size === 0;
+        button.setAttribute("aria-pressed", partial ? "mixed" : String(active));
+      }
+    }
+    const opponents = node("div");
+    opponents.append(node("span", "Opponents"));
+    addButton(opponents, "All", []);
+    for (const name of [...names].sort((a, b) => a.localeCompare(b))) {
+      addButton(opponents, name, [name]);
+      const type = Object.hasOwn(replayCatalog.types, name) && replayCatalog.types[name];
+      if (!type) continue;
+      if (!groups.has(type)) groups.set(type, []);
+      groups.get(type).push(name);
+    }
+    container.append(opponents);
+    if (groups.size) {
+      const types = node("div");
+      types.append(node("span", "Type"));
+      for (const [type, members] of groups) addButton(types, type, members);
+      container.append(types);
+    }
+    update();
+  }
+
+  function renderAnalysis(keepFilters = false) {
+    hideItemTip();
+    const recordings = comparison ? [clip, comparison] : [clip];
+    if (!keepFilters) filterOpponents(recordings);
+    const scoped = selection.size > 0;
+    const runs = recordings.map((run) => ReplayReader.selectOpponents(run, selection));
+    $("scopeTitle").textContent = scoped
+      ? selection.size === 1
+        ? [...selection][0]
+        : selection.size + " opponents selected"
+      : "Full recording";
+    const letters = ["A", "B"];
+    const box = $("analysisData");
+    const pct = (v) => (v == null ? "—" : v.toFixed(1) + "%");
+    $("removeCompare").hidden = !comparison;
+    $("compare").textContent = comparison ? "Replace comparison" : "Compare replay";
+    $("runNames").hidden = !comparison;
+    $("runNames").replaceChildren(
+      ...runs.map((r, i) => {
+        const n = node("span", r.filename);
+        n.title = r.filename;
+        n.prepend(node("b", letters[i]));
+        return n;
+      }),
+    );
+    const headlines = node("div", null, "headlines");
+    box.replaceChildren();
+    if (scoped) {
+      const scope = node(
+        "p",
+        "Rates use the full recording time. Loot includes only pickups linked to likely kills.",
+        "scope-note",
+      );
+      runs.forEach((r, i) => {
+        if (!r.attacks.length) scope.append(" No matching attacks in " + letters[i] + ".");
+      });
+      box.append(scope);
+    }
+    box.append(headlines);
+    for (const [title, read, hint] of [
+      ["Damage / sec", (r) => fmt(+r.metrics.dps.toFixed(1)), "Logged damage dealt per second of recording"],
+      ["Critical rate", (r) => pct(r.metrics.critRate), "Critical hits as a share of landed hits"],
+      ["Enemy miss rate", (r) => pct(r.metrics.missRate), "Misses as a share of incoming attacks"],
+      [
+        scoped ? "Est. gold / hour" : "Gold / hour",
+        (r) => fmt(Math.round(r.metrics.goldRate)),
+        "Gold pickups projected over an hour at this pace",
+      ],
+    ]) {
+      const tile = node("div");
+      tile.title = hint;
+      tile.append(node("span", title));
+      runs.forEach((r, i) => {
+        const value = node("strong", scoped && !r.attacks.length ? "—" : read(r));
+        if (comparison) value.prepend(node("small", letters[i]));
+        tile.append(value);
+      });
+      headlines.append(tile);
+    }
+    const charts = node("div", null, "charts");
+    runs.forEach((r, i) => {
+      if (!scoped && r.health.length > 1) charts.append(healthChart(r, comparison ? letters[i] : ""));
+    });
+    if (charts.childElementCount) box.append(charts);
+    const grid = node("div", null, "analysis-grid");
+    box.append(grid);
+    function table(title, columns, rows, note, wide = false) {
+      const area = node("div", null, wide ? "report wide" : "report");
+      const t = node("table"),
+        cap = node("caption", title),
+        header = t.createTHead().insertRow();
+      t.prepend(cap);
+      for (const col of columns) {
+        const th = node("th", col);
+        th.scope = "col";
+        header.append(th);
+      }
+      const body = t.createTBody();
+      for (const [label, ...values] of rows) {
+        const tr = body.insertRow(),
+          th = node("th", label);
+        th.scope = "row";
+        tr.append(th);
+        for (const v of values) {
+          const cell = node("td");
+          cell.append(typeof v === "number" ? fmt(v) : v);
+          tr.append(cell);
+        }
+      }
+      area.append(t);
+      if (note) area.append(node("p", note));
+      grid.append(area);
+    }
+    function stats(title, fields, note, wide = false) {
+      table(
+        title,
+        ["", ...(comparison ? letters : ["Total"])],
+        fields.map(([key, get]) => [
+          key,
+          ...runs.map((r) => (scoped && !r.attacks.length ? "—" : get(r, r.metrics))),
+        ]),
+        note,
+        wide,
+      );
+    }
+    const incomingRows = [
+      ["Incoming hits", (_, m) => m.received],
+      ["Incoming misses", (_, m) => m.misses],
+    ];
+    stats("Combat", [
+      [scoped ? "Recording length" : "Duration", (r) => stamp(r.duration).slice(0, -2)],
+      ["Damage dealt", (r) => r.hitSum],
+      ["Hits landed", (_, m) => m.landed],
+      ["Critical hits", (r) => r.critN],
+      ["Largest hit", (r) => r.attacks.reduce((v, e) => (e.code === 2 ? Math.max(v, e.value) : v), 0)],
+      ["Likely kills", (r) => r.kills.length],
+      ...(scoped ? [] : incomingRows),
+    ]);
+    const unpaired = runs.some((r) => r.metrics.received !== r.metrics.matched);
+    const hpValue = (r, field) => (r.health.length ? fmt(r.metrics[field]) : "—");
+    stats(
+      "Survival",
+      [
+        ["Incoming damage", (r) => r.hurtSum],
+        ...(scoped ? incomingRows : []),
+        ["Absorbed by shield", (r) => hpValue(r, "absorbed")],
+        ["Damage to HP", (r) => hpValue(r, "hpDamage")],
+        ...(unpaired ? [["Unmatched damage", (r, m) => r.hurtSum - m.absorbed - m.hpDamage]] : []),
+        ...(scoped
+          ? []
+          : [
+              ["HP recovered", (r) => hpValue(r, "recovered")],
+              ["Lowest HP", (r) => (r.low ? fmt(r.low.hp) : "—")],
+              ["Low point", (r) => (r.low ? shortTime(r.low.time) : "—")],
+              ["Final HP", (r) => (r.health.length ? fmt(r.health.at(-1).hp) : "—")],
+            ]),
+      ],
+      (scoped ? "" : "HP recovered counts increases between health snapshots.") +
+        (unpaired ? " Some hits could not be paired with a snapshot." : ""),
+    );
+    stats(scoped ? "Likely loot" : "Loot", [
+      ["Gold collected", (r) => r.gold],
+      ["Item pickups", (_, m) => m.items],
+      ["Items / hour", (_, m) => Math.round(m.itemRate)],
+      ...(scoped ? [] : [["Backpack slots used", (r) => r.bags.at(-1)?.rows.length ?? "—"]]),
+    ]);
+    const effects = new Set(runs.flatMap((r) => [...r.metrics.heals.keys()]));
+    if (effects.size) {
+      stats(
+        "Healing effects",
+        [...effects].map((name) => [
+          name,
+          (_, m) => {
+            const h = m.heals.get(name);
+            return h ? fmt(h.amount) + " HP · " + h.count + "×" : "—";
+          },
+        ]),
+        "Logged healing can include overheal.",
+      );
+    }
+    runs.forEach((r, i) => {
+      if (!r.metrics.enemies.size) return;
+      const rows = [...r.metrics.enemies]
+        .sort((a, b) => b[1].damage - a[1].damage)
+        .map(([name, m]) => [name, m.hits, m.damage, m.taken, m.kills]);
+      table(
+        "Opponents" + (comparison ? " · " + letters[i] : ""),
+        ["Name", "Hits", "Dealt", "Taken", "Kills*"],
+        rows,
+        "* Likely kills",
+        !comparison,
+      );
+    });
+    if (scoped) return;
+    const slots = new Set(runs.flatMap((r) => r.gears.at(-1)?.rows.map((e) => e.slot) || []));
+    if (slots.size) {
+      const fields = [...slots].map((slot) => [
+        labels[slot] || "Slot " + slot,
+        (r) => {
+          const item = r.gears.at(-1)?.rows.find((e) => e.slot === slot);
+          if (!item) return "—";
+          const title = [rarityNames[item.rarity], item.name].filter(Boolean).join(" ");
+          if (!item.rolls) return title;
+          const button = node("button", title, "gear-name");
+          attachItemTip(button, item);
+          return button;
+        },
+      ]);
+      table(
+        "Final equipment",
+        ["Slot", ...(comparison ? letters : ["Item"])],
+        fields.map(([key, get]) => [key, ...runs.map((r) => get(r))]),
+        null,
+        true,
+      );
+    }
+  }
+
+  function openView(analysis) {
+    hideItemTip();
+    pause();
+    $("deck").hidden = analysis;
+    $("analysis").hidden = !analysis;
+    $("watch").setAttribute("aria-pressed", String(!analysis));
+    $("analyze").setAttribute("aria-pressed", String(analysis));
+    if (analysis) renderAnalysis();
+    else render(true);
+  }
+
+  function resetState() {
+    hideItemTip();
+    selection.clear();
+    actors.clear();
+    nearbyKey = null;
+    actorPart = lastHP = lastGear = lastBag = lastLog = lastPoint = clip = comparison = null;
+    actorCursor = -1;
+    $("hint").hidden = true;
+    for (const id of [
+      "analysisData",
+      "opponentFilters",
+      "appearance",
+      "runNames",
+      "equipment",
+      "backpack",
+      "log",
+      "chapters",
+      "hotspots",
+      "hint",
+      "near",
+      "filename",
+      "stats",
+      "totals",
+      "place",
+      "xy",
+      "date",
+      "health",
+      "clock",
+      "shield",
+      "bagCount",
+    ]) {
+      $(id).replaceChildren();
+    }
+    delete $("date").dataset.second;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function displayRun(result, isSample) {
+    resetState();
+    clip = result;
+    position = isSample ? 9010 : 0;
+    $("filename").textContent = clip.filename;
+    $("activeHeader").hidden = $("switcher").hidden = false;
+    $("empty").hidden = true;
+    $("seek").max = clip.duration;
+    $("stats").textContent = clip.lines.length
+      ? clip.lines.length +
+        " log lines · " +
+        clip.critN +
+        " critical hit" +
+        (clip.critN === 1 ? "" : "s") +
+        " · " +
+        clip.missN +
+        (clip.missN === 1 ? " miss" : " misses")
+      : clip.count + " positions · " + clip.parts.filter((p) => p.linked).length + " matched portals";
+    $("chapters").replaceChildren(
+      ...clip.chapters.map((part) => {
+        const btn = node("button");
+        const label = labels[part.slot] ? part.name + " " + labels[part.slot].toLowerCase() : part.name;
+        btn.append(node("small", shortTime(part.time)), node("b", label));
+        if (part.item) btn.title = part.item;
+        btn.onclick = () => jump(part.time);
+        return btn;
+      }),
+    );
+    preparePanels();
+    openView(false);
+    if (!atlas.naturalWidth) atlas.src = "images/replay-map.png";
+    if (!sprites.naturalWidth)
+      sprites.src =
+        "images/replay-sprites.png?v=" +
+        encodeURIComponent(replayCatalog.spriteRevision || replayCatalog.clientRelease);
+  }
+
+  async function loadFile(file, compare = false, isSample = false) {
+    if (!file && !isSample) return;
+    const id = ++pending;
+    pause();
+    $("status").textContent = "Reading replay…";
+    try {
+      if (!replayCatalog) {
+        const catalog = await ReplayReader.loadCatalog();
+        if (id !== pending) return;
+        replayCatalog = catalog;
+        monsterRoles = new Set(Object.values(catalog.monsters));
+      }
+      const result = isSample ? ReplayReader.sample() : await ReplayReader.parse(file);
+      if (id !== pending) return;
+      result.filename = isSample ? "Sample · Garnea" : file.name;
+      result.metrics = ReplayReader.summarize(result);
+      $("status").textContent = "";
+      if (compare && clip) {
+        comparison = result;
+        openView(true);
+      } else displayRun(result, isSample);
+    } catch (e) {
+      if (id === pending)
+        $("status").textContent =
+          e instanceof ReplayReader.ReplayError
+            ? e.message
+            : "Could not read this file. Try an original Project Rogue v2 recording.";
+    }
+  }
+
+  $("close").onclick = () => {
+    ++pending;
+    pause();
+    resetState();
+    $("status").textContent = "";
+    $("switcher").hidden = $("deck").hidden = $("analysis").hidden = $("activeHeader").hidden = true;
+    $("empty").hidden = false;
+    $("pick").focus();
+  };
+  $("demo").onclick = () => loadFile(null, false, true);
+  $("pick").onclick = $("replace").onclick = () => $("file").click();
+  $("compare").onclick = () => $("second").click();
+  $("watch").onclick = () => openView(false);
+  $("analyze").onclick = () => openView(true);
+  $("removeCompare").onclick = () => {
+    ++pending;
+    comparison = null;
+    $("status").textContent = "";
+    renderAnalysis();
+  };
+  for (const id of ["file", "second"]) {
+    $(id).onchange = (e) => {
+      loadFile(e.target.files[0], id === "second");
+      e.target.value = "";
+    };
+  }
+  const surface = document.querySelector(".replay");
+  window.addEventListener("dragover", (e) => {
+    if (!e.dataTransfer.types.includes("Files")) return;
+    e.preventDefault();
+    surface.classList.add("dragging");
+  });
+  window.addEventListener("dragleave", (e) => {
+    if (!e.relatedTarget) surface.classList.remove("dragging");
+  });
+  window.addEventListener("drop", (e) => {
+    e.preventDefault();
+    surface.classList.remove("dragging");
+    loadFile(e.dataTransfer.files[0], !$("analysis").hidden);
+  });
+  $("play").onclick = toggle;
+  $("seek").oninput = (e) => jump(Number(e.target.value));
+  window.addEventListener("keydown", (e) => {
+    if (
+      !clip ||
+      $("deck").hidden ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.target.closest("button,a,select,input:not(#seek),textarea,[contenteditable]")
+    )
+      return;
+    if (e.code === "Space") {
+      e.preventDefault();
+      if (!e.repeat) toggle();
+    }
+    if (e.code === "ArrowRight" || e.code === "ArrowLeft") {
+      e.preventDefault();
+      jump(Math.max(0, Math.min(clip.duration, position + (e.code === "ArrowRight" ? 1000 : -1000))));
+    }
+  });
+  new ResizeObserver(() => render(true)).observe(canvas);
+  atlas.onload = () => render(true);
+  sprites.onload = () => render(true);
+  sprites.onerror = () => {
+    if (clip) $("status").textContent = "Sprite images unavailable. Showing character markers.";
+  };
+  atlas.onerror = () => {
+    if (clip) $("status").textContent = "Map unavailable. Showing the route on a grid.";
+  };
+})();

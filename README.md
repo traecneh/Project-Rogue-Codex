@@ -11,6 +11,20 @@ Static reference site for Project Rogue game data, including weapons, armors, mo
 - `css/`: shared styling.
 - `images/`: item, monster, race, and UI assets.
 
+## Replay Viewer and Combat Analyzer
+
+Open `pages/General/replays.html` from a local HTTP server. **Try sample** uses a fictional encounter. The viewer reads PRRP v2 files in memory using the browser's Deflate decoder. There is no upload endpoint or replay store. The page requests the map, reference data and matching item icons from the site. Analytics are disabled on this page.
+
+- `js/replay-reader.js` parses the observed December 2026 format. Combat totals use the primary log entries. Likely kills require a recent hit, disappearance and loot on the same tile. These estimates cannot establish kill credit. Timing and item fields may change with the game.
+- `python -m tools.browser_assets` rebuilds the item lookup. `data/replay-world.json` is a separate snapshot of client NPC and monster template names and portal endpoints. Check its client release when refreshing game data. The two map images are local copies of the Project Rogue Map project's `img/Map_Combined.png` and `img/Map_Combined-preview.webp` named `images/replay-map.png` and `images/replay-overview.webp`.
+- Player View shows 14 tiles on each side of the player. Route View outlines the same 29 × 29 square. Both use the simplified world map. Actor animation uses an estimated 200 ms per frame and follows the replay clock. Reduced motion keeps the sprites still. A gold marker covers missing artwork and the zoomed-out route. Location names come from the current 16-tile chunk, then the matched portal route. Wilderness marks an unnamed area.
+- The observed 52-byte player records (`0301`, `0306`) store the active appearance override at byte 36 and the inferred base sprite at 38. Equipment tooltips use the catalog innate effect and the recorded item's bonus STR/DEX/CON at 34/36/38 and additional effect at 46. Treat these offsets as build-specific.
+- **Gear → Open in Planner** opens a new tab with the equipment at the playhead. The temporary URL fragment carries only numeric gear fields. **Build Planner → Import Replay** previews the starting set and subsequent changes, then replaces equipment on confirmation. Empty slots clear and character settings stay unchanged. Both pages keep replay files in memory and disable analytics. The usual build link saves the gear, including its recorded perk in place of the default corruption.
+- The replay catalog includes useables such as Collector's Pouch (`4/21/8`). Tattered Imbuements (`3/20/75`) use the effect at byte 46 for perk and tier. The stack quantity is independent.
+- Ground gold amounts are inferred from a single stack disappearing at the same timestamp as a backpack increase. Unresolved stacks stay unknown. Opponent filters use attack names and unambiguous monster types. Filtered loot requires a matching drop from a likely kill and a matching pickup. Overall loot uses the pickup log, so the sums can differ. All rates use the full recording duration.
+- To refresh the sprites after a game update, run `python -m tools.replay_sprites RAW_JSON_DIRECTORY GRAPHICS_JSON_DIRECTORY` with matching client exports of `npcs.json`, `monsters.json`, `armors.json`, `locales.json` and `avatars.json`. Add `--locales ../project-rogue-map/data/locales.json` to refresh locale names from Project Rogue Map. The script updates `data/replay-world.json` and packs `images/replay-sprites.png`. Rebuild the browser assets afterward.
+- Run `node --test tests/replays.test.mjs` for synthetic recordings and the regular site smoke checks for playback. Keep player files outside the site.
+
 ## Codex Data Pipeline
 
 Codex-only validation and export tooling lives in `tools/codex_pipeline/`. Extractor scripts are repo-owned under `tools/codex_pipeline/extractors/`; configured game client data remains an external input. Current clients can be read from the packed `Data\ClientPack\rogue_data.vpack` source, with `PROJECT_ROGUE_CLIENT_ROOT` available when the install path differs from the default.

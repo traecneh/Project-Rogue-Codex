@@ -123,6 +123,7 @@
     const curve = root.getElementById("level-xp-curve");
     const tooltip = root.querySelector("[data-level-curve-tooltip]");
     const levelValue = root.querySelector("[data-level-curve-level]");
+    const pointsValue = root.querySelector("[data-level-curve-points]");
     const totalValue = root.querySelector("[data-level-curve-total]");
     const nextTotalValue = root.querySelector("[data-level-curve-next-total]");
     const deltaValue = root.querySelector("[data-level-curve-delta]");
@@ -135,6 +136,7 @@
       !curve.getContext ||
       !tooltip ||
       !levelValue ||
+      !pointsValue ||
       !totalValue ||
       !nextTotalValue ||
       !deltaValue ||
@@ -169,6 +171,7 @@
     const selectLevel = (level, showTooltip = false) => {
       selectedLevel = clampLevel(level);
       const total = getLevelTotal(selectedLevel);
+      const points = window.RogueCodexUtils.getBaseStatLimit(selectedLevel);
       const nextTotal = getNextLevelTotal(selectedLevel);
       const nextXp = getNextLevelXp(selectedLevel);
       const nextDescription =
@@ -176,6 +179,7 @@
           ? `Maximum XP is ${formatNumber(nextTotal)}, requiring ${formatNumber(nextXp)} additional XP`
           : `Level ${selectedLevel + 1} starts at ${formatNumber(nextTotal)} XP, requiring ${formatNumber(nextXp)} additional XP`;
       levelValue.textContent = `Level ${selectedLevel}`;
+      pointsValue.textContent = String(points);
       totalValue.textContent = formatNumber(total);
       nextTotalValue.textContent = formatNumber(nextTotal);
       deltaValue.textContent = `(+${formatNumber(nextXp)})`;
@@ -191,7 +195,7 @@
       curve.setAttribute("aria-valuenow", String(selectedLevel));
       curve.setAttribute(
         "aria-valuetext",
-        `Level ${selectedLevel}, ${formatNumber(total)} XP to reach, ${nextDescription}`
+        `Level ${selectedLevel}, ${points} base stat points, ${formatNumber(total)} XP to reach, ${nextDescription}`
       );
       drawLevelCurve(curve, selectedLevel);
       if (showTooltip) positionTooltip(selectedLevel);

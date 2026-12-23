@@ -444,6 +444,10 @@
     return Number.isFinite(num) ? num : null;
   }
 
+  function getBaseStatLimit(level) {
+    return 10 + 2 * (Number(level) - 1);
+  }
+
   function titleCaseWords(text) {
     return String(text || "")
       .replace(/([a-z])([A-Z])/g, "$1 $2")
@@ -673,6 +677,7 @@
     isCodexHidden,
     isRecordHidden,
     toNumber,
+    getBaseStatLimit,
     titleCaseWords,
     getElementColor,
     getResistanceColor,

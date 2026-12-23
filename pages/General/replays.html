@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Replay Viewer &amp; Combat Analyzer - Project Rogue Codex</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <base href="../../" />
+    <link rel="icon" type="image/x-icon" href="images/project-rogue-favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="images/project-rogue-favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
+    <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-help" />
+
+    <script src="js/utils.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/replay-reader.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/replays.js?v=codex-2026-12-23-help" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-help" />
+    <script src="js/refresh.js?v=codex-2026-12-23-help" defer></script>
+    <link rel="stylesheet" href="css/replays.css?v=codex-2026-12-23-help" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+  </head>
+
+  <body data-local-replay>
+    <div class="layout replay-page">
+      <div id="sidebar-root"></div>
+      <main class="main-content">
+        <header class="content-header">
+          <h1 class="content-title">Replay Viewer <span>&amp; Combat Analyzer</span></h1>
+          <div id="switcher" hidden>
+            <div role="group" aria-label="Replay views" class="segmented">
+              <button id="watch" aria-pressed="true">Viewer</button>
+              <button id="analyze" aria-pressed="false">Analysis</button>
+            </div>
+            <button id="replace">Open .rpl</button>
+          </div>
+        </header>
+        <div class="replay">
+          <input id="file" type="file" hidden accept=".rpl" aria-label="Open replay" />
+          <input id="second" type="file" hidden accept=".rpl" aria-label="Choose comparison replay" />
+          <div id="status" role="status"></div>
+          <section id="empty" aria-labelledby="drop-title">
+            <svg class="route-art" viewBox="0 0 470 340" fill="none" aria-hidden="true">
+              <path
+                d="M57 258H146L186 218V170L227 129H272L319 82H398"
+                stroke="#0a1017"
+                stroke-opacity=".6"
+                stroke-width="9"
+              />
+              <path d="M57 258H146L186 218V170L227 129H272L319 82H398" stroke="#edc789" stroke-width="3.2" />
+              <circle cx="57" cy="258" r="8" stroke="#edc789" stroke-width="3" fill="#131d27" />
+              <path d="M186 158l12 12-12 12-12-12z" fill="#28394c" stroke="#aed7fa" stroke-width="3" />
+              <circle
+                cx="398"
+                cy="82"
+                r="27"
+                fill="#edc789"
+                fill-opacity=".11"
+                stroke="#edc789"
+                stroke-opacity=".55"
+              />
+              <circle cx="398" cy="82" r="16" fill="#171e26" stroke="#edc789" stroke-width="2.4" />
+              <path d="M394 75l11 7-11 7z" fill="#edc789" />
+            </svg>
+            <div class="drop-copy">
+              <h2 id="drop-title">Drop a replay here</h2>
+              <p>Find your <strong>.rpl</strong> files in <code>Client/Replays</code>.</p>
+              <div class="actions">
+                <button class="primary" id="pick">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 19V5h7l2 3h9v3M3 19l3-8h16l-3 8z" stroke-linejoin="round" /></svg
+                  >Open replay
+                </button>
+                <button id="demo">Try sample</button>
+              </div>
+            </div>
+          </section>
+          <div id="activeHeader" hidden>
+            <strong id="filename"></strong><span id="stats"></span>
+            <time id="date" title="Recording time in your local time zone"></time>
+            <button id="close">Clear</button>
+          </div>
+          <section id="deck" hidden aria-label="Route playback">
+            <div id="view">
+              <div class="subhead">
+                <div><span id="place"></span><span id="xy"></span></div>
+                <label id="trailToggle" title="Show the path traveled so far">
+                  <input id="trail" type="checkbox" /> Trail
+                </label>
+                <div class="segmented" id="toggles" role="group" aria-label="Map view">
+                  <button id="follow" aria-pressed="true" title="29 × 29 tiles, centered on the player">
+                    Player View
+                  </button>
+                  <button
+                    id="overview"
+                    aria-pressed="false"
+                    title="Full route with the player’s visible area outlined"
+                  >
+                    Route View
+                  </button>
+                </div>
+              </div>
+              <div id="mapwrap">
+                <canvas id="map" aria-label="Player View, 29 by 29 tiles"></canvas>
+                <div id="hotspots" aria-label="Nearby characters"></div>
+                <div id="hint" role="tooltip" hidden></div>
+              </div>
+              <div id="near" aria-live="off"></div>
+              <div class="controls">
+                <button class="primary" id="play" title="Play or pause (Space)">Play</button>
+                <input
+                  type="range"
+                  min="0"
+                  step="1"
+                  id="seek"
+                  aria-label="Replay time"
+                  title="Seek (← or → for one second)"
+                />
+                <output id="clock" aria-live="off"></output>
+                <select id="speed" aria-label="Speed">
+                  <option value=".5">0.5×</option>
+                  <option value="1" selected>1×</option>
+                  <option value="2">2×</option>
+                  <option value="4">4×</option>
+                  <option value="8">8×</option>
+                </select>
+              </div>
+              <nav id="chapters" aria-label="Recorded segments"></nav>
+            </div>
+            <aside id="side">
+              <div class="intro">
+                <h2>Health</h2>
+                <p id="health"></p>
+              </div>
+              <div id="meter"><i></i></div>
+              <div id="vitals">
+                <button type="button" id="appearance"></button>
+                <span id="shieldRow">Overshield <b id="shield"></b></span>
+              </div>
+              <div class="segmented" id="tabs" role="group" aria-label="Replay panels">
+                <button data-panel="combat" aria-pressed="true">Combat</button>
+                <button data-panel="equipment" aria-pressed="false">Gear</button>
+                <button data-panel="backpack" aria-pressed="false">
+                  Backpack <span id="bagCount"></span>
+                </button>
+              </div>
+              <section id="combat">
+                <div class="summaryHead">Full recording</div>
+                <div id="totals"></div>
+                <div class="logHeader">
+                  <b title="Select an event to jump to it. Shows the latest 250 events.">Event log</b
+                  ><label><input type="checkbox" id="misses" /> Misses</label>
+                </div>
+                <div id="log"></div>
+              </section>
+              <div id="equipment" hidden></div>
+              <div id="backpack" hidden></div>
+            </aside>
+          </section>
+
+          <section id="analysis" hidden aria-label="Combat analysis">
+            <div class="section-top">
+              <h2 id="scopeTitle">Full recording</h2>
+              <div class="actions">
+                <button id="removeCompare" hidden>Remove comparison</button
+                ><button id="compare">Compare replay</button>
+              </div>
+            </div>
+            <div id="runNames"></div>
+            <div id="opponentFilters" role="group" aria-label="Filter by opponent" hidden></div>
+            <div id="analysisData"></div>
+            <p class="explain">
+              Rates use the full recording, including travel and downtime. Likely kills pair a hit with a
+              monster disappearing and loot appearing on the same tile.
+            </p>
+          </section>
+          <footer class="replay-foot">
+            <span
+              ><svg
+                aria-hidden="true"
+                width="15"
+                height="15"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                viewBox="0 0 24 24"
+              >
+                <rect x="5" y="10" width="14" height="11" rx="2" />
+                <path d="M8 10V7a4 4 0 018 0v3m-4 4v3" /></svg
+              >Files stay in this browser.</span
+            >
+            <a href="pages/General/play-the-game.html#replays" target="_blank" rel="noopener noreferrer"
+              >How to record with F9 ↗</a
+            >
+          </footer>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

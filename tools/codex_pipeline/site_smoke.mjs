@@ -94,8 +94,9 @@ const standaloneSmokeRuns = [
     run: runBuildPlannerSpec,
     summary: "search, rarity, share reload, reset",
   },
-  { id: "play the game", checkIds: [], run: runPlayTheGameSpec, summary: "Discord invitation, setup steps, mobile navigation" },
+  { id: "play the game", checkIds: [], run: runPlayTheGameSpec, summary: "setup, controls search, Tinker Tools and mobile navigation" },
   { id: "quests", checkIds: [], run: runQuestsSpec, summary: "deep links, objectives, filters, relationships, search" },
+  { id: "replay viewer", checkIds: [], run: runReplaysSpec, summary: "sample playback, inventory, analysis and mobile navigation" },
   { id: "perks", checkIds: ["perk-sources"], run: runPerksSpec, summary: "deep link, search, filters, source links, tooltips" },
   { id: "rarity", checkIds: [], run: runRaritySpec, summary: "reference table, deterministic roll, upgrade preview" },
   { id: "reforge", checkIds: [], run: runRerollSpec, summary: "decision reference, flow, related links" },
@@ -115,7 +116,7 @@ const standaloneSmokeRuns = [
     summary: "scaling reference, calculator, related links",
   },
   { id: "experience", checkIds: [], run: runExperienceSpec, summary: "pool reference, simulator, related links" },
-  { id: "level", checkIds: [], run: runLevelSpec, summary: "summary cards, interactive curve, simplified layout" },
+  { id: "level", checkIds: [], run: runLevelSpec, summary: "summary cards, XP curve and base stat points" },
   { id: "skills", checkIds: [], run: runSkillsSpec, summary: "summary cards, interactive curve, Level 0 start" },
   { id: "races", checkIds: [], run: runRacesSpec, summary: "race bonuses, requirement preview, related links" },
   { id: "strength", checkIds: [], run: runStrengthSpec, summary: "formulas, calculator, benchmarks, related links" },
@@ -127,8 +128,8 @@ const standaloneSmokeRuns = [
     run: runResistancesSpec,
     summary: "player cap preview, monster type matchups, related links",
   },
-  { id: "guild", checkIds: [], run: runGuildSpec, summary: "management reference, party preview, related links" },
-  { id: "chat", checkIds: [], run: runChatSpec, summary: "channel reference, send preview, related links" },
+  { id: "guild", checkIds: [], run: runGuildSpec, summary: "guild actions, party controls and tooltips" },
+  { id: "chat", checkIds: [], run: runChatSpec, summary: "channel reference, send preview, item links and commands" },
   { id: "floor cleanup", checkIds: [], run: runFloorCleanupSpec, summary: "timing reference, preview, related links" },
   { id: "corruption", checkIds: [], run: runCorruptionSpec, summary: "corrupted innates, cleanse flow, related links" },
   { id: "crafting", checkIds: [], run: runCraftingSpec, summary: "armor reference, set preview, materials calculator" },
@@ -953,6 +954,30 @@ async function runPlayTheGameSpec(browser, baseUrl) {
     if (await page.locator('[data-play-escort-wrap], [data-play-monster], [data-play-elite]').count()) throw new Error('Orbiting CTA decoration should be removed');
     if (await page.locator('h2').filter({hasText: /^Related (Pages|Item Pages|Codex Tools)$/}).count()) throw new Error('Related footer should be removed');
 
+    const search = page.locator("#site-search-input");
+    for (const [query, section, text] of [
+      ["auto-run", "controls", "Page Up"],
+      ["reset attack timer", "combat", "0.3 seconds"],
+      ["auction house", "items", "Both players must agree"],
+      ["spectral assessor", "character", "10 at level 1"],
+      ["minimap", "maps", "F12"],
+      ["logout", "logout", "December 15, 2026"],
+    ]) {
+      await search.fill(query);
+      const result = page.locator(`.nav-search-result[href$="play-the-game.html#${section}"]`);
+      await result.waitFor({state: "visible"});
+      if (query === "reset attack timer") await search.press("Enter");
+      else await result.click();
+      await page.locator(`#${section}[open]`).getByText(text, {exact: false}).first().waitFor({state: "visible"});
+      await page.locator(".nav-search-results").waitFor({state: "hidden"});
+      if (section === "character" && await page.locator(".play-tools a").count() !== 7) {
+        throw new Error("Tinker Tools needs all seven guide links");
+      }
+      await page.locator(`#${section} summary`).click();
+    }
+    await search.fill("logout");
+    await search.press("Enter");
+    await page.locator("#logout[open]").waitFor({state: "visible"});
     await page.goto(joinUrl(baseUrl, "/pages/General/play-the-game.html#replays"));
     await page.locator("#replays[open] dd").first().waitFor({ state: "visible" });
     await assertMobilePageFirstNavigation(page, baseUrl, "/pages/General/play-the-game.html");
@@ -1436,6 +1461,102 @@ async function assertMonsterRecommendationEnhancements(page) {
   await page.locator("#monster-details.show").waitFor({ state: "visible" });
 }
 
+async function runReplaysSpec(browser, baseUrl) {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(timeoutMs);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(formatError(error)));
+  try {
+    await page.goto(joinUrl(baseUrl, "/pages/General/replays.html"), { waitUntil: "load" });
+    await page.locator("#demo").click();
+    await page.locator("#deck").waitFor({ state: "visible" });
+    await page.getByRole("button", { name: "Player View", pressed: true }).waitFor();
+    await page.locator("#near canvas").first().waitFor();
+    await page.locator("#appearance canvas").waitFor();
+    await page.locator("#appearance").focus();
+    const appearance = page.locator("#replayItemTip");
+    await appearance.getByText("Dark Elf", {exact: true}).waitFor();
+    await appearance.getByText("Male", {exact: true}).waitFor();
+    await appearance.getByText("Dark Elf Male", {exact: true}).waitFor();
+    await page.keyboard.press("Escape");
+    await appearance.waitFor({state: "hidden"});
+    await page.locator("#place").getByText("Garnea").waitFor();
+    await page.locator('#hotspots button[aria-label*="Gold × 90"]').waitFor();
+    const playerMap = await page.locator("#map").boundingBox();
+    if (Math.abs(playerMap.width - playerMap.height) > 0.5) throw new Error("Expected a square player map");
+    const guard = page.locator('#hotspots button[aria-label^="Elven Guard"]');
+    const marker = await guard.boundingBox();
+    const tile = playerMap.width / 29;
+    // At the sample's first kill the Elven Guard is 11 west, 5 south.
+    if (!marker || Math.abs(marker.x + marker.width / 2 - playerMap.x - 3.5 * tile) > 1 ||
+        Math.abs(marker.y + marker.height / 2 - playerMap.y - 19.5 * tile) > 1) {
+      throw new Error("Guard is outside the expected 29-by-29 player grid");
+    }
+    await guard.focus();
+    await page.locator("#hint canvas").waitFor();
+    await page.locator("#trail").check();
+    await page.getByRole("button", {name: "Route View"}).click();
+    await page.locator("#trail").waitFor({state: "hidden"});
+    await page.getByRole("button", {name: "Player View"}).click();
+    if (!await page.locator("#trail").isChecked() || await page.locator("#seek").inputValue() !== "9010") {
+      throw new Error("Changing maps should preserve playback time and trail preference");
+    }
+    await page.locator("#log").getByText("Dealt 130 Cold to Orc", {exact: false}).waitFor();
+    await page.locator("#chapters").getByText("Last pickup").click();
+    await page.locator('[data-panel="equipment"]').click();
+    await page.locator("#equipment button").filter({ hasText: "Ethereal Shield" }).focus();
+    await page.locator("#replayItemTip").getByText("Vitality (Tier 3)").waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator("#replayItemTip").waitFor({state: "hidden"});
+    const [planner] = await Promise.all([
+      page.waitForEvent("popup"),
+      page.getByRole("link", { name: /Open in Planner/ }).click(),
+    ]);
+    try {
+      await assertBuildPlannerWeapon(planner, "Cosmic Flail");
+      const url = new URL(planner.url());
+      if (url.hash || !url.searchParams.get("b")) throw new Error("Replay gear should become a regular build link");
+      await planner.reload();
+      await assertBuildPlannerWeapon(planner, "Cosmic Flail");
+      const shield = planner.locator('[data-slot="Shield"]');
+      if (await shield.locator("[data-perk-select]").inputValue() !== "Lifesteal" ||
+          (await shield.locator("[data-stat-value]").allTextContents()).join(",") !== "1,1,4" ||
+          (await planner.locator("#sum-perks").innerText()).includes("Tenacity")) {
+        throw new Error("Replay gear lost its recorded effect or rolls on reload");
+      }
+    } finally {
+      await planner.close();
+    }
+    await page.locator('[data-panel="backpack"]').click();
+    await page.locator("#backpack").getByText("Broad Sword").waitFor();
+    await page.locator("#analyze").click();
+    await page.locator("#analysis").getByText("Damage dealt").waitFor();
+    if (!(await page.locator("#analysis").innerText()).includes("370")) throw new Error("Unexpected sample damage");
+    const filters = page.locator("#opponentFilters");
+    await filters.getByRole("button", {name: "Orc", exact: true}).click();
+    await page.locator("#analysisData tr").filter({hasText: "Damage dealt"}).getByText("130").waitFor();
+    await filters.getByRole("button", {name: "Humanoid"}).click();
+    await page.locator("#analysisData tr").filter({hasText: "Damage dealt"}).getByText("370").waitFor();
+    await filters.getByRole("button", {name: "All", exact: true}).click();
+    await page.locator("#watch").click();
+    await page.locator("#backpack").getByText("Broad Sword").waitFor();
+    await page.locator("#analyze").click();
+    await page.locator("#analysis button.plot").press("Enter");
+    await page.locator("#health").getByText("462 / 500 HP").waitFor();
+    await page.locator("#file").setInputFiles({
+      name: "invalid.rpl", mimeType: "application/octet-stream", buffer: Buffer.from("truncated")
+    });
+    await page.locator("#status").getByText("incomplete or damaged", {exact: false}).waitFor();
+    await page.locator("#deck").waitFor({state: "visible"});
+    await page.locator("#close").click();
+    await page.locator("#empty").waitFor({state: "visible"});
+    await assertMobilePageFirstNavigation(page, baseUrl, "/pages/General/replays.html");
+    if (errors.length) throw new Error(errors.join("; "));
+  } finally {
+    await page.close();
+  }
+}
+
 async function runQuestsSpec(browser, baseUrl) {
   const page = await browser.newPage();
   page.setDefaultTimeout(timeoutMs);
@@ -1458,6 +1579,7 @@ async function runQuestsSpec(browser, baseUrl) {
 
     await page.goto(joinUrl(baseUrl, QUESTS_INVESTIGATE_PATH), { waitUntil: "load" });
     await page.locator(".quest-detail-title").waitFor({ state: "visible" });
+    await page.locator(".quest-page-header").getByText("abandon a quest", {exact: false}).waitFor({state: "visible"});
     const title = (await page.locator(".quest-detail-title").textContent()).trim();
     if (title !== "Investigate the Undead") {
       throw new Error(`Quest deep link opened "${title}" instead of "Investigate the Undead"`);
@@ -2626,6 +2748,8 @@ async function runPvpSpec(browser, baseUrl) {
       "5 counts per rock",
       "Press Space",
       "Monster deaths",
+      "Click a spawn gate",
+      "one minute and stand in a safe zone",
       "Criminal Status",
       "5 minutes",
       "2 counts",
@@ -2966,6 +3090,7 @@ async function assertLevelCurve(page) {
   let curveState = await readLevelCurveState(page);
   for (const [key, expected] of Object.entries({
     level: "Level 100",
+    points: "208",
     total: "242,900,000",
     nextTotal: "250,000,000",
     delta: "(+7,100,000)",
@@ -2986,6 +3111,7 @@ async function assertLevelCurve(page) {
   );
   curveState = await readLevelCurveState(page);
   if (
+    curveState.points !== "218" ||
     curveState.total !== "2,500,000,000" ||
     curveState.nextTotal !== "5,000,000,000" ||
     curveState.delta !== "(+2,500,000,000)" ||
@@ -3002,6 +3128,7 @@ async function assertLevelCurve(page) {
   );
   curveState = await readLevelCurveState(page);
   if (
+    curveState.points !== "10" ||
     curveState.total !== "0" ||
     curveState.nextTotal !== "2,000" ||
     curveState.delta !== "(+2,000)" ||
@@ -3016,6 +3143,7 @@ async function assertLevelCurve(page) {
   curveState = await readLevelCurveState(page);
   if (
     curveState.level !== "Level 5" ||
+    curveState.points !== "18" ||
     curveState.total !== "8,000" ||
     curveState.nextTotal !== "10,000" ||
     curveState.delta !== "(+2,000)"
@@ -3036,6 +3164,7 @@ async function assertLevelCurve(page) {
   );
   curveState = await readLevelCurveState(page);
   if (
+    curveState.points !== "158" ||
     curveState.total !== "95,510,000" ||
     curveState.nextTotal !== "99,810,000" ||
     curveState.delta !== "(+4,300,000)" ||
@@ -3053,6 +3182,7 @@ async function readLevelCurveState(page) {
       delta: document.querySelector("[data-level-curve-delta]")?.textContent?.trim() || "",
       deltaLabel: document.querySelector("[data-level-curve-delta-label]")?.textContent?.trim() || "",
       level: document.querySelector("[data-level-curve-level]")?.textContent?.trim() || "",
+      points: document.querySelector("[data-level-curve-points]")?.textContent?.trim() || "",
       nextTotal: document.querySelector("[data-level-curve-next-total]")?.textContent?.trim() || "",
       tooltipVisible: Boolean(tooltip && !tooltip.hidden),
       total: document.querySelector("[data-level-curve-total]")?.textContent?.trim() || "",
@@ -3858,6 +3988,7 @@ async function runGuildSpec(browser, baseUrl) {
       "Promote",
       "Demote",
       "Guild Party", "Ascension to Command", "level 40", "/gleave",
+      "Shift+P", "Retag", "Rename", "Disband", "Leader only",
       "Party A",
       "Party B",
       "Party C",
@@ -3910,6 +4041,7 @@ async function runChatSpec(browser, baseUrl) {
       "Whisper",
       "Safe Zone Only",
       "World Channel", "one item per message", "one minute",
+      "Backspace", "/gleave", "spoken too recently",
       "Nearby Only",
       "visible area",
 

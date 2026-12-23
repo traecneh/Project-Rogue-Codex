@@ -13,23 +13,23 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-build" />
-    <link rel="stylesheet" href="css/chat.css?v=codex-2026-12-23-build" />
-    <script src="js/utils.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/chat.js?v=codex-2026-12-23-build" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-build" />
-    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-23-build" />
-    <script src="js/systems.js?v=codex-2026-12-23-build" defer></script>
-    <script src="js/refresh.js?v=codex-2026-12-23-build" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-help" />
+    <link rel="stylesheet" href="css/chat.css?v=codex-2026-12-23-help" />
+    <script src="js/utils.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/chat.js?v=codex-2026-12-23-help" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-help" />
+    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-23-help" />
+    <script src="js/systems.js?v=codex-2026-12-23-help" defer></script>
+    <script src="js/refresh.js?v=codex-2026-12-23-help" defer></script>
   </head>
   <body class="systems-page">
     <div class="layout">
@@ -44,19 +44,19 @@
             <section class="chat-summary-card" role="listitem">
               <p class="stat-label">Open</p>
               <h3>Press T</h3>
-              <p>Opens chat for sending messages. Player names appear brighter than messages as of December 22, 2026.</p>
+              <p>Type your message, then press Enter to send or Esc to cancel. Player names appear brighter than messages as of December 22, 2026.</p>
             </section>
 
             <section class="chat-summary-card" role="listitem">
               <p class="stat-label">Cycle</p>
               <h3>Press Tab</h3>
-              <p>While typing, press Tab to change who receives your message.</p>
+              <p>While typing, press Tab to change channels. The channel name appears beside your text.</p>
             </section>
 
             <section class="chat-summary-card" role="listitem">
               <p class="stat-label">Expand</p>
               <h3>Hold E</h3>
-              <p>Temporarily expands chat to full screen while the key is held.</p>
+              <p>Hold E to see more lines. Release it to return to the smaller chat window.</p>
             </section>
 
             <section class="chat-summary-card" role="listitem">
@@ -78,7 +78,7 @@
               <section class="chat-panel chat-panel-local" role="listitem">
                 <p class="stat-label">Local</p>
                 <h3>Nearby Only</h3>
-                <p>Limits the feed to players in your visible area.</p>
+                <p>Say reaches everyone on screen. Whisper reaches only players standing next to you.</p>
               </section>
 
               <section class="chat-panel chat-panel-global" role="listitem">
@@ -90,7 +90,7 @@
               <section class="chat-panel chat-panel-guild" role="listitem">
                 <p class="stat-label">Guild</p>
                 <h3>Guildmates</h3>
-                <p>Shows only messages from members of your guild.</p>
+                <p>Guild members can talk to one another from anywhere.</p>
               </section>
             </div>
           </section>
@@ -100,7 +100,7 @@
               <div>
                 <h2 data-system-help="Pick a send mode to compare audience, channel, and restrictions.">Send Mode Preview</h2>
               </div>
-              <p class="chat-preview-note">Press Tab while typing to switch channels.</p>
+              <p class="chat-preview-note">T to type · Tab to switch · Enter to send · Esc to cancel</p>
             </div>
 
             <div class="stat-widget chat-mode-preview" data-chat-preview data-current-chat-mode="Say">
@@ -128,9 +128,11 @@
             </div>
           </section>
 
-          <section class="chat-feed-section">
-            <h2>Item Links</h2>
-            <p>While typing, Ctrl + click an item in your backpack, bank or equipment. Other players can hover over the link. Limit one item per message.</p>
+          <section class="chat-feed-section" id="chat-actions">
+            <h2>Item Links and Commands</h2>
+            <p>While typing, Ctrl + left-click an item in your backpack, bank or equipment. Backspace into the [item name] to remove it. Players can hover over the link to inspect it. Limit one item per message.</p>
+            <p><strong>/gleave</strong> &mdash; Type this and press Enter to leave your guild.</p>
+            <p class="system-note">“You have spoken too recently.” Wait a moment before sending another Say, Whisper or Global message.</p>
             <div class="chat-feed-card">
               <p class="stat-label">Project Rogue Feeds</p>
               <h3>global-chat</h3>

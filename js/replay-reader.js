@@ -1,0 +1,699 @@
+// PRRP v2, inferred from the December 2026 client. Unknown records are skipped by size.
+// Items and entities use the game's family and template IDs, not public page IDs.
+(() => {
+  "use strict";
+  const displayOrder = [0, 13, 12, 11, 15, 14, 16];
+  const fmt = (v) => v.toLocaleString("en-US");
+  let replayCatalog;
+  async function loadCatalog() {
+    if (replayCatalog) return replayCatalog;
+    const [world, items] = await Promise.all(
+      ["data/replay-world.json", "data/replay-items.json"].map((path) =>
+        window.RogueCodexUtils.fetchJsonCached(path),
+      ),
+    );
+    requireValid(world?.perks && items, "Could not load replay reference data. Please try again.");
+    replayCatalog = { ...world, items };
+    return replayCatalog;
+  }
+  const mobName = (id) => replayCatalog.monsters[id] || "Monster " + id;
+  const goldKey = "3/20/0";
+  function locationAt(point) {
+    const areas = replayCatalog.locales;
+    const x = Math.floor(point.x / 16);
+    const run = areas?.rows[Math.floor(point.y / 16)]?.find(([lo, hi]) => lo <= x && x < hi);
+    return run ? areas.names[run[2]] : null;
+  }
+
+  function playerAppearance(override, base) {
+    // A zero override restores the base sprite. The adjacent byte at +37
+    // has not been confirmed as a race ID, so don't use it to guess a race.
+    const frames = override
+      ? replayCatalog.sprites?.overrides?.[override]
+      : replayCatalog.sprites?.players?.[base];
+    // The base portrait stays the same when gear replaces the visible sprite.
+    const baseName = replayCatalog.baseNames?.[base];
+    const [, race, gender] = baseName?.match(/^(.+) (Male|Female)$/) || [];
+    const name = override
+      ? replayCatalog.overrideNames?.[override] || "Avatar " + override
+      : baseName || "Player";
+    return { override, base, frames, name, race, gender };
+  }
+
+  function inventoryItem(key, qty, slot, rarity, rolls, additional) {
+    const [name, img, innate] = replayCatalog.items[key] || ["Unknown item " + key, null];
+    const item = { key, name, img, qty, slot, rarity };
+    // Tattered Imbuements store the effect in the same field as an equipment roll.
+    if (key === "3/20/75" && additional) {
+      item.imbuement = replayCatalog.perks?.[additional] || "Unknown perk (" + additional + ")";
+    }
+    if (innate != null) {
+      const perk = (code) => (code ? replayCatalog.perks?.[code] || "Unknown (" + code + ")" : "None");
+      item.rolls = rolls;
+      item.innate = perk(innate);
+      item.additionalCode = additional;
+      item.additional = perk(additional);
+    }
+    return item;
+  }
+
+  // Only equipment numbers cross tabs. Keep the replay, player and inventory in the viewer.
+  function gearPayload(rows) {
+    return rows.map((row) => [
+      row.slot, ...row.key.split("/").map(Number), row.rarity, ...(row.rolls || []), row.additionalCode,
+    ]);
+  }
+
+  function plannerEquipment(payload) {
+    const invalid = "This equipment set contains an unsupported item or slot.";
+    requireValid(Array.isArray(payload) && payload.length > 0, "No equipped items at this point.");
+    requireValid(payload.length <= displayOrder.length, invalid);
+    const slots = new Set();
+    return payload.map((values) => {
+      requireValid(Array.isArray(values) && values.length === 9 &&
+        values.every((v) => Number.isInteger(v) && v >= 0 && v <= 65535), invalid);
+      const [slot, type, family, localId, rarityIndex, bonusStr, bonusDex, bonusCon, effect] = values;
+      const weapon = slot === 0;
+      requireValid(displayOrder.includes(slot) && !slots.has(slot) && localId < 200 &&
+        (weapon ? type === 1 : type === 2 && family === slot), invalid);
+      slots.add(slot);
+      const key = [type, family, localId].join("/");
+      const name = replayCatalog.items[key]?.[0];
+      requireValid(name, invalid);
+      const perk = effect && replayCatalog.perks[effect]?.match(/^(.+) \(Tier ([123])\)$/);
+      requireValid(!effect || perk, "Unrecognized perk on " + name + ".");
+      return {
+        kind: weapon ? "weapon" : "armor",
+        id: (weapon ? family : family - 11) * 200 + localId,
+        name, rarityIndex, bonusStr, bonusDex, bonusCon,
+        extraPerkName: perk ? perk[1] : null,
+        extraPerkTier: perk ? Number(perk[2]) : null,
+        recorded: true,
+      };
+    });
+  }
+  function readItems(view, start, length, gear) {
+    const h = gear ? 4 : 2;
+    if (length < h) return null;
+    const count = view.getUint8(start + h - 2),
+      width = view.getUint8(start + h - 1);
+    if (width !== 72 || length !== h + (width + Number(gear)) * count) return null;
+    const rows = [];
+    for (let i = 0; i < count; i++) {
+      const first = start + h + i * (width + Number(gear)),
+        p = first + Number(gear);
+      const word = (offset) => view.getUint16(p + offset, true);
+      const key = [word(14), word(12), word(10)].join("/");
+      rows.push(
+        inventoryItem(
+          key,
+          word(24),
+          gear ? view.getUint8(first) : null,
+          word(32),
+          [word(34), word(36), word(38)],
+          word(46),
+        ),
+      );
+    }
+    const rank = (slot) => (displayOrder.includes(slot) ? displayOrder.indexOf(slot) : 99);
+    if (gear) rows.sort((a, b) => rank(a.slot) - rank(b.slot));
+    return rows;
+  }
+
+  const indexAt = (list, t) => {
+    let l = 0,
+      r = list.length;
+    while (l < r) {
+      const mid = (l + r) >> 1;
+      if (list[mid].time <= t) l = mid + 1;
+      else r = mid;
+    }
+    return l - 1;
+  };
+  const lastAt = (list, t) => list[indexAt(list, t)];
+
+  // A ground record contains a stack count of 1 even for hundreds of coins.
+  // Match a single disappearing stack to a simultaneous backpack increase.
+  // Keep each spawn separate: ground IDs can be reused within a recording.
+  function matchPickups(bags, removed) {
+    const pickups = [];
+    let previous;
+    for (const bag of bags) {
+      const counts = new Map();
+      for (const row of bag.rows) {
+        const qty = row.key === goldKey ? row.qty : 1;
+        counts.set(row.key, (counts.get(row.key) || 0) + qty);
+      }
+      if (previous && previous.time !== bag.time) {
+        for (const [key, count] of counts) {
+          const drop = removed.get(bag.time + "/" + key);
+          const gain = count - (previous.counts.get(key) || 0);
+          if (!drop || gain <= 0 || (key !== goldKey && gain !== 1)) continue;
+          if (key === goldKey) drop.gold = gain;
+          pickups.push({ time: bag.time, drop });
+        }
+      }
+      previous = { counts, time: bag.time };
+    }
+    return pickups;
+  }
+
+  function analyze(data, parts, start, duration) {
+    const attacks = [],
+      removals = [],
+      drops = new Map(),
+      removed = new Map(),
+      kills = [];
+    let gold = 0,
+      hitSum = 0,
+      hurtSum = 0,
+      missN = 0,
+      critN = 0;
+    const logs = [];
+    for (const line of data.lines) {
+      const { time, code, txt } = line;
+      const amount = txt.match(/^(.+?):\s*([\d,]{1,15}|Miss)(?:\s*\((.+)\))?$/);
+      const isLoot = code === 0 && txt.startsWith("+ ");
+      if (isLoot && /^\+ [\d,]{1,15} Gold$/.test(txt)) gold += Number(txt.replace(/[^\d]/g, ""));
+      const prev = logs.at(-1);
+      if (!isLoot && code < 2 && prev && prev.time === time && prev.attack) {
+        if (prev.code === 2 && !prev.miss && txt.startsWith("Critical:") && !prev.crit) {
+          critN++;
+          prev.crit = true;
+        }
+        prev.extra.push(txt);
+        continue;
+      }
+      const attack = !!amount && (code === 2 || code === 5);
+      const miss = attack && amount[2] === "Miss";
+      const value = attack && !miss ? Number(amount[2].replaceAll(",", "")) : 0;
+      if (!Number.isSafeInteger(value)) continue;
+      const e = {
+        time,
+        txt,
+        code,
+        attack,
+        miss,
+        isLoot,
+        value,
+        extra: [],
+        who: attack ? amount[1] : "",
+        element: attack ? amount[3] : null,
+      };
+      if (attack) {
+        if (code === 2) hitSum += value;
+        if (code === 5) hurtSum += value;
+        if (miss) missN++;
+        attacks.push(e);
+      }
+      logs.push(e);
+    }
+    for (const part of parts) {
+      const ids = new Map(),
+        ground = new Map();
+      for (const { id, time, fields } of part.events) {
+        if (fields?.ground) {
+          ground.set(id, fields);
+          const tile = [time, fields.x, fields.y].join("/");
+          if (!drops.has(tile)) drops.set(tile, []);
+          drops.get(tile).push(fields);
+        } else if (!fields && ground.has(id)) {
+          const drop = ground.get(id);
+          const key = time + "/" + drop.key;
+          removed.set(key, removed.has(key) ? null : drop);
+          ground.delete(id);
+        }
+        if (fields?.mob) ids.set(id, fields);
+        else if (ids.has(id)) {
+          if (fields === null) {
+            removals.push({ ...ids.get(id), time });
+            ids.delete(id);
+          } else ids.set(id, { ...ids.get(id), ...fields });
+        }
+      }
+    }
+    const outgoing = attacks.filter((e) => e.code === 2 && !e.miss);
+    // The log precedes related state updates by about one frame in the sample.
+    const refresh = [...data.health, ...data.gears].sort((a, b) => a.time - b.time);
+    const matchedUpdates = new Set();
+    for (const e of attacks) {
+      const after = lastAt(refresh, e.time + 25);
+      e.seek = !e.miss && after?.time >= e.time ? after.time : e.time;
+      if (e.code !== 5 || e.miss) continue;
+      const beforeHit = lastAt(data.health, e.time - 1),
+        afterHit = lastAt(data.health, e.seek);
+      if (!beforeHit || !afterHit || afterHit.time < e.time) continue;
+      const taken = beforeHit.hp - afterHit.hp,
+        absorbed = beforeHit.shield - afterHit.shield;
+      if (taken >= 0 && absorbed >= 0 && taken + absorbed === e.value && !matchedUpdates.has(afterHit)) {
+        matchedUpdates.add(afterHit);
+        e.split = { taken, absorbed };
+        if (absorbed > 0) e.extra.unshift(fmt(absorbed) + " shield · " + fmt(taken) + " HP");
+      }
+    }
+    const tiles = new Set();
+    for (const mob of removals) {
+      const tile = [mob.time, mob.x, mob.y].join("/");
+      if (tiles.has(tile)) drops.delete(tile); // Multiple possible sources.
+      tiles.add(tile);
+    }
+    for (const mob of removals) {
+      const pile = drops.get([mob.time, mob.x, mob.y].join("/"));
+      if (!pile) continue;
+      const e = lastAt(outgoing, mob.time);
+      if (!e || e.kill || mob.time - e.time > 60 || mobName(mob.kind) !== e.who) continue;
+      e.kill = true;
+      for (const drop of pile) drop.source = e.who;
+      kills.push(e);
+    }
+    const pickups = matchPickups(data.bags, removed);
+    // Ignore duplicate gear refreshes during combat. Rolls and extra perks
+    // distinguish two copies of the same item.
+    const changes = [];
+    let previousGear;
+    for (const gear of data.gears) {
+      const signature = JSON.stringify(gear.rows);
+      if (previousGear && signature === previousGear.signature) gear.rows = previousGear.rows;
+      else if (previousGear) {
+        const before = new Map(previousGear.rows.map((r) => [r.slot, r]));
+        const after = new Map(gear.rows.map((r) => [r.slot, r]));
+        const added = gear.rows.find((r) => !before.has(r.slot));
+        const removed = previousGear.rows.find((r) => !after.has(r.slot));
+        const swapped = gear.rows.find((r) => r.key !== before.get(r.slot)?.key);
+        const row = added || removed || swapped;
+        const name = added ? "Equipped" : removed ? "Removed" : swapped ? "Swapped" : "Gear change";
+        changes.push({ time: gear.time, name, slot: row?.slot, item: row?.name });
+      }
+      previousGear = { signature, rows: gear.rows };
+    }
+    const low = data.health.reduce((best, next) => (!best || next.hp < best.hp ? next : best), null);
+    for (const part of parts) {
+      const xs = part.points.map((pt) => pt.x),
+        ys = part.points.map((pt) => pt.y);
+      part.bounds = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    }
+    const chapters = parts.map((s) => ({
+      time: s.time,
+      name: parts.length === 1 ? locationAt(s.points[0]) || "Start" : s.name,
+    }));
+    if (parts.length === 1 && !attacks.length) {
+      chapters.push(...changes.slice(0, 3));
+    }
+    if (parts.length === 1 && attacks.length) {
+      const firstHit = outgoing[0] || attacks.find((e) => !e.miss),
+        firstLoot = logs.find((e) => e.isLoot),
+        lastLoot = logs.findLast((e) => e.isLoot);
+      for (const [mark, name] of [
+        [firstHit || attacks[0], firstHit ? "First hit" : "First miss"],
+        [low, "Lowest HP"],
+        [lastLoot, firstLoot === lastLoot ? "Pickup" : "Last pickup"],
+        [firstLoot, "First pickup"],
+      ]) {
+        const time = mark?.seek ?? mark?.time;
+        if (time != null && chapters.length < 4 && !chapters.some((s) => s.time === time))
+          chapters.push({ time, name });
+      }
+    }
+    chapters.sort((a, b) => a.time - b.time);
+    return {
+      parts,
+      duration,
+      count: data.count,
+      snapshot: { start },
+      ...data,
+      logs,
+      chapters,
+      kills,
+      pickups,
+      changes,
+      hitSum,
+      hurtSum,
+      missN,
+      critN,
+      gold,
+      attacks,
+      low,
+      visible: logs.filter((e) => !e.miss),
+    };
+  }
+
+  // Apply the same selection to both recordings. Damage and heal events
+  // belong to named attacks. Only include loot tied to a likely kill.
+  function selectOpponents(run, names) {
+    if (!names.size) return run;
+    const attacks = run.attacks.filter((e) => names.has(e.who));
+    const pickups = run.pickups.filter((p) => names.has(p.drop.source));
+    const selected = {
+      ...run,
+      scoped: true,
+      attacks,
+      logs: attacks,
+      kills: attacks.filter((e) => e.kill),
+      hitSum: attacks.reduce((n, e) => (e.code === 2 ? n + e.value : n), 0),
+      hurtSum: attacks.reduce((n, e) => (e.code === 5 ? n + e.value : n), 0),
+      critN: attacks.filter((e) => e.crit).length,
+      pickups,
+      gold: pickups.reduce((n, p) => n + (p.drop.gold || 0), 0),
+    };
+    selected.metrics = summarize(selected);
+    return selected;
+  }
+
+  // Damage uses the primary combat line only. Separate modifiers include effects
+  // that can be capped or absorbed before the subsequent health snapshot.
+  function summarize(run) {
+    const outgoing = run.attacks.filter((e) => e.code === 2 && !e.miss);
+    const incoming = run.attacks.filter((e) => e.code === 5);
+    const seconds = run.duration / 1000;
+    const enemies = new Map(),
+      heals = new Map();
+    let absorbed = 0,
+      matched = 0,
+      hpDamage = 0,
+      recovered = run.scoped ? null : 0,
+      items = run.scoped ? run.pickups.filter((p) => p.drop.key !== goldKey).length : 0;
+    for (const e of run.logs) {
+      if (e.isLoot && !/^\+ [\d,]+ Gold$/.test(e.txt)) items++;
+      if (!e.attack) continue;
+      const group = enemies.get(e.who) || { hits: 0, damage: 0, taken: 0, kills: 0 };
+      if (e.code === 2 && !e.miss) {
+        group.hits++;
+        group.damage += e.value;
+        if (e.kill) group.kills++;
+      }
+      if (e.code === 5) {
+        group.taken += e.value;
+        if (e.split) {
+          absorbed += e.split.absorbed;
+          hpDamage += e.split.taken;
+          matched++;
+        }
+      }
+      enemies.set(e.who, group);
+      requireValid(enemies.size <= 1024, limitMessage);
+      for (const detail of e.extra) {
+        const heal = detail.match(
+          /^(Lifesteal|Bloodthirst(?:er)?|Blood Siphon|Crimson Feast|Second Wind|Vampirism|Runic): \+([\d,]{1,15})$/i,
+        );
+        if (!heal) continue;
+        const stat = heals.get(heal[1]) || { count: 0, amount: 0 };
+        stat.count++;
+        stat.amount += Number(heal[2].replaceAll(",", ""));
+        heals.set(heal[1], stat);
+      }
+    }
+    if (!run.scoped) {
+      for (let i = 1; i < run.health.length; i++)
+        recovered += Math.max(0, run.health[i].hp - run.health[i - 1].hp);
+    }
+    const misses = incoming.filter((e) => e.miss).length;
+    return {
+      enemies,
+      heals,
+      items,
+      recovered,
+      absorbed,
+      hpDamage,
+      matched,
+      misses,
+      landed: outgoing.length,
+      received: incoming.length - misses,
+      dps: run.hitSum / seconds,
+      goldRate: (run.gold * 3600) / seconds,
+      itemRate: (items * 3600) / seconds,
+      critRate: outgoing.length ? (run.critN * 100) / outgoing.length : null,
+      missRate: incoming.length ? (misses * 100) / incoming.length : null,
+    };
+  }
+
+  const near = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 2;
+  class ReplayError extends Error {}
+  function requireValid(
+    ok,
+    message = "This recording is incomplete or damaged. Try the original .rpl file.",
+  ) {
+    if (!ok) throw new ReplayError(message);
+  }
+  const limitMessage = "This recording is too large. Trim it in the game and try again.";
+  async function parse(file) {
+    requireValid(
+      typeof DecompressionStream === "function",
+      "Replay playback needs a browser with DecompressionStream support.",
+    );
+    requireValid(file.size <= 8 * 1024 * 1024, limitMessage);
+    requireValid(file.size >= 14);
+    const header = new DataView(await file.slice(0, 12).arrayBuffer());
+    requireValid(header.getUint32(0) === 0x50525250, "Choose a Project Rogue .rpl file.");
+    requireValid(header.getUint32(4, true) === 2, "Only Project Rogue replay format v2 is supported.");
+    const length = header.getUint32(8, true);
+    requireValid(length > 0);
+    requireValid(length <= 16 * 1024 * 1024, limitMessage);
+    const data = new Uint8Array(length);
+    const reader = file.slice(12).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
+    let used = 0;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (used + value.length > length) {
+        await reader.cancel();
+        requireValid(false);
+      }
+      data.set(value, used);
+      used += value.length;
+    }
+    requireValid(used === length);
+    const view = new DataView(data.buffer);
+    const u16 = (i) => view.getUint16(i, true),
+      u32 = (i) => view.getUint32(i, true);
+    let time = 0,
+      ended = false,
+      records = 0,
+      count = 0,
+      track;
+    // Kind 14 duplicates part of the kind 15 log. Count each event only once.
+    const parts = [],
+      snapshot = {},
+      combat = { health: [], gears: [], bags: [], lines: [], appearances: [] };
+    const decoder = new TextDecoder();
+    for (let pos = 0; pos < length; ) {
+      requireValid(pos + 5 <= length && !ended);
+      requireValid(++records <= 180000, limitMessage);
+      const kind = data[pos],
+        n = u32(pos + 1),
+        p = pos + 5;
+      pos = p + n;
+      requireValid(pos <= length);
+      if (kind === 1) {
+        requireValid(n === 4 && u32(p) >= time && u32(p) <= 3600000);
+        time = u32(p);
+      }
+      if (kind === 9) {
+        requireValid(n === 0);
+        ended = true;
+      }
+      if (kind === 8 && n === 8 && time === 0) {
+        const start = Number(view.getBigUint64(p, true));
+        if (start > 0 && start < 8640000000000000 - 3600000) snapshot.start = start;
+      }
+      if (kind === 10 && n >= 4 && u16(p) === 0) {
+        const rows = readItems(view, p, n, true);
+        if (rows) combat.gears.push({ time, rows });
+      }
+      if (kind === 16) {
+        const rows = readItems(view, p, n, false);
+        if (rows) combat.bags.push({ time, rows });
+      }
+      if (kind === 15 && n > 1 && n <= 1024) {
+        const txt = decoder
+          .decode(data.subarray(p + 1, p + n))
+          .replace(/@[0-9a-f]{2}/gi, "")
+          .replace(/[\0-\x1f]/g, "")
+          .trim();
+        if (txt) combat.lines.push({ time, code: data[p], txt });
+      }
+      if (kind !== 3 || n < 4 || u16(p) !== 0) continue;
+      const type = view.getUint16(p + 2);
+      // Appearance can change without movement. In particular, the first
+      // packet after removing an item may still have HP above the new max.
+      if ((type === 0x0301 || type === 0x0306) && n === 52 && u16(p + 34) === 1) {
+        const override = data[p + 36],
+          base = u16(p + 38);
+        const last = combat.appearances.at(-1);
+        if (last?.override !== override || last.base !== base)
+          combat.appearances.push({ time, ...playerAppearance(override, base) });
+      }
+      if (type === 0x0301 && n === 52 && u16(p + 34) === 1) {
+        const max = u16(p + 46),
+          hp = u16(p + 48),
+          previous = combat.health.at(-1);
+        // A max-HP decrease can arrive one tick before the corresponding
+        // current-HP cap. Only bridge this when the prior HP is repeated.
+        if (max && (hp <= max || (previous?.hp === hp && previous.max > max))) {
+          combat.health.push({ time, max, hp: Math.min(hp, max), shield: u16(p + 50) });
+        }
+      }
+      const xy = (offset) => ({ x: u16(p + offset), y: u16(p + offset + 2) });
+      if ((type === 0x0301 && n === 52 && !track) || (type === 0x0303 && n === 10 && u16(p + 8) === 1)) {
+        const point = { ...xy(type === 0x0301 ? 40 : 4), time };
+        requireValid(point.x < 8192 && point.y < 4096);
+        requireValid(++count <= 20000, limitMessage);
+        const prev = track?.points.at(-1);
+        if (!prev || Math.max(Math.abs(point.x - prev.x), Math.abs(point.y - prev.y)) > 1) {
+          const link =
+            prev && replayCatalog.portals.find((port) => near(prev, port.entry) && near(point, port.exit));
+          if (link) track.name = link.from;
+          requireValid(parts.length < 150, limitMessage);
+          track = {
+            name: link?.to || "Section " + (parts.length + 1),
+            time,
+            points: [],
+            events: [],
+            linked: !!link,
+          };
+          parts.push(track);
+        }
+        track.points.push(point);
+      } else if (track) {
+        const event = (id, fields) => track.events.push({ time, id, fields });
+        if (type === 0x0401 && n === 24)
+          event("M" + u16(p + 4), {
+            ...xy(6),
+            mob: true,
+            kind: u16(p + 20),
+            hp: u32(p + 12),
+            max: u32(p + 16),
+            name: "",
+          });
+        if (type === 0x0402 && n === 6) event("M" + u16(p + 4), null);
+        if (type === 0x0403 && n === 10) event("M" + u16(p + 8), xy(4));
+        if (type === 0x0c01 && n === 76) {
+          const key = [u16(p + 18), u16(p + 16), u16(p + 14)].join("/");
+          event("L" + u16(p + 12), {
+            ...xy(22),
+            ground: true,
+            key,
+            name: replayCatalog.items[key]?.[0] || "Item",
+            img: replayCatalog.items[key]?.[1],
+          });
+        }
+        if (type === 0x0c0b && n === 6) event("L" + u16(p + 4), null);
+        if (type === 0x0501 && n === 16) event(u16(p + 12), { ...xy(4), kind: u16(p + 14), name: "" });
+        if (type === 0x0502 && n === 10) event(u16(p + 8), xy(4));
+        if (type === 0x0503 && n === 6) event(u16(p + 4), null);
+        if (type === 0x0505 && n === 44) {
+          const name = decoder.decode(data.subarray(p + 7, p + 32)).split("\0")[0];
+          if (/^[a-zA-Z0-9 .'-]{1,25}$/.test(name)) event(u16(p + 4), { name });
+        }
+        if (type === 0x0701 && n === 16 && [24, 26, 28].includes(u16(p + 8)))
+          event("P" + u16(p + 4), { ...xy(10), portal: true });
+        if (type === 0x0702 && n === 8) event("P" + u16(p + 4), null);
+      }
+    }
+    requireValid(ended && time > 0 && parts.length > 0 && parts[0].time === 0);
+    combat.count = count;
+    return analyze(combat, parts, snapshot.start, time);
+  }
+
+  // A small fictional encounter. No player recordings are bundled with the site.
+  function sample() {
+    const time = 30000;
+    const points = [
+      [0, 0],
+      [2, 0],
+      [4, -2],
+      [6, -2],
+      [8, -4],
+      [10, -4],
+      [11, -5],
+      [13, -5],
+      [15, -7],
+    ];
+    const route = points.map(([x, y], i) => ({ time: i * 980, x: 1354 + x, y: 1903 + y }));
+    route.push(
+      { time: 14500, x: 1370, y: 1896 },
+      { time: 15800, x: 1371, y: 1895 },
+      { time: 21400, x: 1372, y: 1895 },
+      { time: 23200, x: 1372, y: 1894 },
+      { time: 24500, x: 1372, y: 1893 },
+    );
+    const part = { time: 0, points: route, name: "Garnea", events: [] };
+    const act = (time, id, fields) => part.events.push({ time, id, fields });
+    act(0, 1, { x: 1358, y: 1901, kind: 75, name: "" });
+    act(2100, "M1", { x: 1371, y: 1894, mob: true, kind: 109, hp: 130, max: 130, name: "" });
+    act(4800, "M2", { x: 1375, y: 1892, mob: true, kind: 112, hp: 240, max: 240, name: "" });
+    act(6420, "M1", { x: 1370, y: 1895 });
+    act(9010, "M1", null);
+    act(9010, "L1", {
+      x: 1370,
+      y: 1895,
+      name: "Gold",
+      key: goldKey,
+      img: replayCatalog.items["3/20/0"]?.[1],
+      ground: true,
+    });
+    act(11500, "M2", { x: 1373, y: 1893 });
+    act(15800, "L1", null);
+    act(17310, "M2", { x: 1373, y: 1893, hp: 112 });
+    act(20810, "M2", null);
+    act(20810, "L2", {
+      x: 1373,
+      y: 1893,
+      name: "Broad Sword",
+      key: "1/1/10",
+      img: replayCatalog.items["1/1/10"]?.[1],
+      ground: true,
+    });
+    act(24500, "L2", null);
+    const lines = [
+      [7100, 5, "Orc: Miss"],
+      [8200, 5, "Orc: 25"],
+      [9000, 2, "Orc: 130 (Cold)"],
+      [9000, 0, "Critical: +35"],
+      [9000, 0, "Lifesteal: +12"],
+      [9000, 0, "Overshield: +20"],
+      [14300, 5, "Orc Warrior: 45"],
+      [15800, 0, "+ 90 Gold"],
+      [17300, 2, "Orc Warrior: 128 (Cold)"],
+      [17300, 0, "Lifesteal: +8"],
+      [19300, 5, "Orc Warrior: Miss"],
+      [20800, 2, "Orc Warrior: 112 (Cold)"],
+      [20800, 0, "Lifesteal: +8"],
+      [24500, 0, "+ Broad Sword"],
+    ].map(([time, code, txt]) => ({ time, code, txt }));
+    const health = [
+      [0, 500, 0],
+      [8210, 475, 0],
+      [9010, 487, 20],
+      [14310, 462, 0],
+      [17310, 470, 0],
+      [20810, 478, 0],
+    ].map(([time, hp, shield]) => ({ time, hp, max: 500, shield }));
+    const item = (key, qty, slot = null, rolls = [0, 0, 0], effect = 0) =>
+      inventoryItem(key, qty, slot, effect ? 2 : 1, rolls, effect);
+    const gears = [
+      { time: 0, rows: [item("1/3/35", 1, 0, [2, 3, 1], 2), item("2/13/32", 1, 13, [1, 1, 4], 1)] },
+    ];
+    const bags = [{ time: 0, rows: [item("3/20/5", 4)] }];
+    bags.push({ time: 15800, rows: [...bags[0].rows, item("3/20/0", 90)] });
+    bags.push({ time: 24500, rows: [...bags[1].rows, item("1/1/10", 1)] });
+    const appearances = [{ time: 0, ...playerAppearance(0, 4) }];
+    return analyze({ count: route.length, health, gears, bags, lines, appearances }, [part], null, time);
+  }
+
+  window.ReplayReader = {
+    ReplayError,
+    loadCatalog,
+    gearPayload,
+    plannerEquipment,
+    parse,
+    lastAt,
+    indexAt,
+    sample,
+    summarize,
+    selectOpponents,
+    locationAt,
+    setCatalog(data) {
+      replayCatalog = data;
+    },
+  };
+})();

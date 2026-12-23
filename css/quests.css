@@ -822,6 +822,8 @@
 
 /* Compact directory and route details. Maps expand from their coordinates. */
 .quest-page-header { display: block; }
+.quest-controls-note { margin: 6px 0; font-size: .8rem; color: var(--text-muted); }
+.quest-controls-note strong { color: var(--accent); }
 .quest-controls { padding: 0; border: 0; background: transparent; grid-template-columns: minmax(180px, 1fr) repeat(3, minmax(120px, auto)) auto; gap: 6px; }
 .quest-search, .quest-filter { min-height: 34px; padding: 6px 8px; font-size: .8rem; }
 .quest-repeatable-filter { min-height: 34px; font-size: .75rem; }

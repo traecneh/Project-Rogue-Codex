@@ -17,6 +17,7 @@ dist/
 .worktrees/
 .superpowers/
 generated-output/
+*.rpl
 node_modules/
 *.log
 Thumbs.db

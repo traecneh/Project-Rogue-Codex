@@ -83,6 +83,7 @@
   .systems-page .perk-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .systems-page .perk-grid .stat-card { flex-basis: calc((100% - 8px) / 2); }
   .systems-page :is(.system-summary-grid, .monster-dr-result-grid, .guild-roster-grid, .guild-action-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .systems-page .guild-action-card:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 4px); }
   .systems-page .calculator-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {

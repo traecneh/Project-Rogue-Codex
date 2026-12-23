@@ -257,7 +257,7 @@
         const BASE_STAT_MAX = 200;
         const BASE_STAT_IDS = new Set(["char-str", "char-dex", "char-con"]);
         const BASE_STAT_START = BASE_STAT_MIN * BASE_STAT_IDS.size;
-        const getBaseStatLimit = (level) => toNumber(level) * 2 + 8;
+        const { getBaseStatLimit } = window.RogueCodexUtils;
         const clampBaseStatValue = (value) => {
           const num = Number(value);
           if (!Number.isFinite(num)) return BASE_STAT_MIN;
@@ -284,6 +284,13 @@
         };
 
         const gearImages = window.RogueCodexItemPageUtils.createImageLoader();
+
+        const rarityRange = (item) => {
+          const max = item.maxRarityLabel ?? item.max_rarity_label ?? item.max_rarity;
+          const maxRarityIndex = rarityIndexFromLabel(rarityLabelFromValue(max));
+          const minRarityIndex = Math.min(maxRarityIndex, Math.max(0, item.minRarity || 0));
+          return { minRarityIndex, maxRarityIndex };
+        };
 
         const setSlotImage = (slot, item, folder, options = {}) => {
           const restoreState = options && typeof options === "object" ? options.restoreState : null;
@@ -312,13 +319,7 @@
               titleEl.removeAttribute("aria-label");
             }
           }
-          const maxRarityLabel = item.maxRarityLabel || item.max_rarity_label || item.max_rarity;
-          const maxRarityIndex = Math.min(
-            RARITY_TIERS.length - 1,
-            rarityIndexFromLabel(rarityLabelFromValue(maxRarityLabel))
-          );
-
-          const minRarityIndex = Math.min(maxRarityIndex, Math.max(0, item.minRarity || 0));
+          const { minRarityIndex, maxRarityIndex } = rarityRange(item);
           const restoredRarityIndex = Math.trunc(Number(restoreState?.rarityIndex) || 0);
           const rarityIndex = Math.max(minRarityIndex, Math.min(maxRarityIndex, restoredRarityIndex));
           selectedBySlot[slot] = {
@@ -335,6 +336,7 @@
 
           if (restoreState) {
             const data = selectedBySlot[slot];
+            data.recorded = restoreState.recorded === true;
             const restoredExtraPerkName = restoreState.extraPerkName || null;
             data.extraPerkName = restoredExtraPerkName === "Touriquet" ? "Tourniquet" : restoredExtraPerkName;
             data.extraPerkTier = restoreState.extraPerkTier || null;
@@ -359,7 +361,7 @@
           });
         };
 
-        const clearSlot = (slot) => {
+        const clearSlot = (slot, { batch = false } = {}) => {
           const card = slotEls.get(slot);
           if (!card) return;
           const img = card.querySelector(".slot-image");
@@ -383,6 +385,7 @@
           updateSlotPerkUI(slot, true);
           updateSlotRarityUI(slot);
           updateStatAdjustUI(slot);
+          if (batch) return;
           updateTotals();
           updatePlannerStatus();
           schedulePersistState();
@@ -463,6 +466,7 @@
                 toNumber(entry.bonusDex),
                 toNumber(entry.bonusCon),
                 entry.id ?? "",
+                entry.recorded ? 1 : 0,
               ])
             ),
           };
@@ -484,6 +488,7 @@
                 kind: kindCode === 1 ? "weapon" : kindCode === 2 ? "armor" : "",
                 name,
                 id: entry[9] ?? null,
+                recorded: entry[10] === 1,
                 rarityIndex: migrateRarityIndex(entry[3], packed.v),
                 extraPerkName: entry[4] ? String(entry[4]) : null,
                 extraPerkTier: entry[5] ? toNumber(entry[5]) : null,
@@ -512,6 +517,7 @@
             name: item.name,
             id: item.id,
             kind: item.kind,
+            recorded: item.recorded,
             rarityIndex: item.rarityIndex,
             extraPerkName: item.extraPerkName || null,
             extraPerkTier: item.extraPerkTier || null,
@@ -624,18 +630,19 @@
           }
         };
 
+        const findItem = (kind, name, id) => {
+          const list = kind === "weapon" ? dataset.weapons : dataset.armors;
+          // New links use IDs; older shared builds retain name-based lookup.
+          if (id !== null && id !== undefined && id !== "") {
+            return list.find((item) => String(item.id) === String(id));
+          }
+          const lower = String(name || "").toLowerCase();
+          return list.find((item) => String(item.name || "").toLowerCase() === lower);
+        };
+
         const applySavedState = () => {
           const state = decodeState();
           if (!state) return;
-          const findItem = (kind, name, id) => {
-            const list = kind === "weapon" ? dataset.weapons : dataset.armors;
-            // New links use IDs; older shared builds retain name-based lookup.
-            if (id !== null && id !== undefined && id !== "") {
-              return list.find((item) => String(item.id) === String(id));
-            }
-            const lower = String(name || "").toLowerCase();
-            return list.find((item) => String(item.name || "").toLowerCase() === lower);
-          };
           state.slots.forEach((entry) => {
             const item = findItem(entry.kind, entry.name, entry.id);
             if (!item) return;
@@ -907,7 +914,10 @@
           const row = card.querySelector("[data-stat-row]");
           const data = selectedBySlot[slot];
           if (!row || !data || data.rarityIndex < 1) {
-            if (row) row.style.display = "none";
+            if (row) {
+              row.style.display = "none";
+              row.querySelectorAll("[data-stat-value]").forEach((value) => (value.textContent = "0"));
+            }
             return;
           }
           row.style.display = "flex";
@@ -1192,7 +1202,8 @@
               .map((p) => String(p).trim())
           );
           selected.forEach((i) => {
-            if (i.corruptedPerk && String(i.corruptedPerk).trim()) {
+            // Replays supply the actual second effect. Don't also count the catalog default.
+            if (!i.recorded && i.corruptedPerk && String(i.corruptedPerk).trim()) {
               perkSet.add(String(i.corruptedPerk).trim());
             }
             if (i.extraPerkName) {
@@ -1264,7 +1275,9 @@
           if (totals.perks && totals.perks.dataset.perksKey !== perksKey) {
             totals.perks.dataset.perksKey = perksKey;
             if (tooltipTrigger && totals.perks.contains(tooltipTrigger)) hideTooltip();
-            const perksTitle = "Perks from equipped items, corrupted perks, extra perks, and race. This lists available effects; their conditional bonuses are not applied to the calculated stats.";
+            const perksTitle = selected.some((item) => item.recorded)
+              ? "Imported gear uses its innate perk and recorded extra perk. Conditional bonuses are excluded from calculated stats."
+              : "Perks from equipment, corruption, extra perks and race. Conditional bonuses are excluded from calculated stats.";
             if (!perkSet.size) {
               setElementTextAndTitle(totals.perks, "None", perksTitle);
             } else {
@@ -1641,6 +1654,168 @@
             });
         };
 
+        // Validate the entire snapshot before touching any slot. A planner constraint
+        // must never silently trim the player's recorded rolls or discard a perk.
+        const resolveEquipment = (payload) => {
+          const set = new Map();
+          for (const entry of window.ReplayReader.plannerEquipment(payload)) {
+            const item = findItem(entry.kind, entry.name, entry.id);
+            if (!item || item.name !== entry.name || !slotEls.has(item.slot) || set.has(item.slot)) {
+              throw new window.ReplayReader.ReplayError("Cannot match " + entry.name + " to a planner slot.");
+            }
+            const { minRarityIndex, maxRarityIndex } = rarityRange(item);
+            if (entry.rarityIndex < minRarityIndex || entry.rarityIndex > maxRarityIndex ||
+                getBonusStatSum(entry) > getRarityStatCap(entry.rarityIndex) ||
+                (entry.extraPerkName && (entry.rarityIndex < 2 || !perkOptions.includes(entry.extraPerkName)))) {
+              throw new window.ReplayReader.ReplayError("The planner cannot reproduce the recorded rolls on " + entry.name + ".");
+            }
+            set.set(item.slot, { item, entry });
+          }
+          return set;
+        };
+
+        const importEquipment = (set) => {
+          for (const slot of slotEls.keys()) {
+            const gear = set.get(slot);
+            if (gear) {
+              const folder = gear.item.kind === "weapon" ? "weapons" : "armors";
+              setSlotImage(slot, gear.item, folder, { restoreState: gear.entry, skipPersist: true });
+            } else if (selectedBySlot[slot]) {
+              clearSlot(slot, { batch: true });
+            }
+          }
+          searchInput.value = "";
+          closeSuggestions();
+          updateTotals();
+          persistStateNow();
+        };
+
+        const wireReplayImport = () => {
+          const reader = window.ReplayReader;
+          const trigger = document.getElementById("import-replay");
+          const fileInput = document.getElementById("replay-file");
+          const dialog = document.getElementById("gear-import");
+          const moment = document.getElementById("gear-moment");
+          const preview = document.getElementById("gear-preview");
+          const note = document.getElementById("gear-import-note");
+          const apply = document.getElementById("apply-gear");
+          const cancel = document.getElementById("cancel-gear");
+          let choices = [];
+          let pendingSet;
+          let request = 0;
+
+          const showError = (error) => {
+            pendingSet = null;
+            preview.replaceChildren();
+            apply.hidden = true;
+            cancel.textContent = moment.hidden ? "Close" : "Cancel";
+            note.textContent = error instanceof reader.ReplayError
+              ? error.message : "Could not read equipment. Try an original .rpl file.";
+          };
+
+          const showSet = () => {
+            try {
+              pendingSet = resolveEquipment(choices[moment.selectedIndex].payload);
+              preview.replaceChildren();
+              for (const slot of slotEls.keys()) {
+                const gear = pendingSet.get(slot);
+                const line = document.createElement("div");
+                const label = document.createElement("span");
+                const item = document.createElement("strong");
+                label.textContent = slot;
+                line.append(label, item);
+                if (gear) {
+                  const entry = gear.entry;
+                  const rarity = getRarityTier(entry.rarityIndex).label;
+                  item.textContent = rarity + " " + entry.name;
+                  item.style.color = RARITY_COLORS[rarity];
+                  const details = document.createElement("small");
+                  const rolls = [entry.bonusStr + " STR", entry.bonusDex + " DEX", entry.bonusCon + " CON"];
+                  if (entry.extraPerkName) rolls.push(entry.extraPerkName + " T" + entry.extraPerkTier);
+                  details.textContent = rolls.join(" · ");
+                  if (entry.rarityIndex) line.append(details);
+                } else {
+                  item.textContent = selectedBySlot[slot] ? "Will clear" : "Empty";
+                }
+                preview.append(line);
+              }
+              note.textContent = "Replaces equipment only. Your character settings stay the same. The replay stays on this device.";
+              apply.hidden = false;
+            } catch (error) {
+              showError(error);
+            }
+          };
+
+          const open = async (file, fragment) => {
+            const id = ++request;
+            note.textContent = "Reading equipment…";
+            cancel.textContent = "Cancel";
+            apply.hidden = true;
+            dialog.showModal();
+            try {
+              await reader.loadCatalog();
+              if (id !== request) return;
+              if (file) {
+                const run = await reader.parse(file);
+                if (id !== request) return;
+                // The reader shares row arrays across identical combat refreshes.
+                choices = run.gears.filter((g, i) => !i || g.rows !== run.gears[i - 1].rows)
+                  .map((gear, i) => {
+                    const change = run.changes[i - 1];
+                    const label = change ? [change.name, change.item].filter(Boolean).join(" ") : "Starting equipment";
+                    const seconds = Math.floor(gear.time / 1000);
+                    const time = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+                    return { label: time + " · " + label, payload: reader.gearPayload(gear.rows) };
+                  });
+                if (!choices.length) throw new reader.ReplayError("No equipment data found in this replay.");
+              } else {
+                if (fragment.length > 1500) throw new reader.ReplayError("Invalid equipment link.");
+                const payload = JSON.parse(decodeURIComponent(fragment));
+                if (!initialBuildParam && !Object.keys(selectedBySlot).length) {
+                  importEquipment(resolveEquipment(payload));
+                  dialog.close();
+                  return;
+                }
+                choices = [{ label: "Current equipment", payload }];
+              }
+              moment.replaceChildren(...choices.map(({ label }) => new Option(label)));
+              moment.hidden = choices.length < 2;
+              showSet();
+              if (!moment.hidden) moment.focus();
+            } catch (error) {
+              showError(error);
+            }
+          };
+
+          dialog.addEventListener("close", () => {
+            request++;
+            choices = [];
+            pendingSet = null;
+            preview.replaceChildren();
+            moment.replaceChildren();
+            moment.hidden = true;
+          });
+          moment.addEventListener("change", showSet);
+          cancel.addEventListener("click", () => dialog.close());
+          apply.addEventListener("click", () => {
+            if (!pendingSet) return;
+            importEquipment(pendingSet);
+            dialog.close();
+          });
+          trigger.disabled = false;
+          trigger.addEventListener("click", () => fileInput.click());
+          fileInput.addEventListener("change", () => {
+            const file = fileInput.files[0];
+            fileInput.value = "";
+            if (file) open(file);
+          });
+          if (location.hash.startsWith("#gear=")) {
+            const fragment = location.hash.slice(6);
+            history.replaceState(history.state, "", location.pathname + location.search);
+            open(null, fragment);
+          }
+        };
+
         const copyShareLink = async () => {
           try {
             persistStateNow();
@@ -1780,5 +1955,6 @@
           slotEls.forEach((_, slot) => updateSlotRarityUI(slot));
           updateTotals();
           wireCharacterSliders();
+          wireReplayImport();
         });
       })();
