@@ -42,7 +42,6 @@
 .systems-page .system-disclosure { margin-top: 18px; }
 .systems-page .system-disclosure > summary { width: fit-content; color: var(--text-muted); font-size: .85rem; cursor: pointer; padding: 6px 0; }
 .systems-page .system-disclosure > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.systems-page .anti-zerg-reference-grid { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); }
 .systems-page .encounter-variant-heading { justify-content: center; text-align: center; }
 .systems-page .encounter-variant-heading img { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
 .systems-page .corruption-example-card { padding: 10px; }

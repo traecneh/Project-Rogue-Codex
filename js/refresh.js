@@ -1,5 +1,12 @@
 /* Progressive enhancement: native filters remain the data source. */
 (() => {
+  const openLinkedSection = () => {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target?.matches("details.system-disclosure, details.play-shortcuts")) target.open = true;
+  };
+  openLinkedSection();
+  window.addEventListener("hashchange", openLinkedSection);
+
   document.querySelectorAll('.item-filters, .monster-filters').forEach(bar => {
     const selects = [...bar.querySelectorAll('select[multiple]')];
     if (!selects.length) return;

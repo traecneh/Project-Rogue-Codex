@@ -621,6 +621,11 @@
     return dropSourcesPromise;
   }
 
+  // December 15, 2026, patch 2 lists specific tables but names no monsters.
+  // Do not extrapolate from these trinkets' zero item levels.
+  const specificTrinkets = new Set(["Lightforged Pendant", "Shadowforged Pendant", "Prismatic Relic"]);
+  const hasSpecificTrinketDrops = (name) => specificTrinkets.has(name);
+
   function getDropSourceMonsterIdsByItem(dropSources, kind, itemName) {
     const safe = dropSources || createEmptyDropSources();
     const entry = safe[kind]?.[normalizeDropKey(itemName)];
@@ -658,6 +663,7 @@
     buildWeaponDetailUrl,
     buildArmorDetailUrl,
     armorSpecialRequirement,
+    hasSpecificTrinketDrops,
     getDropSourceItemNamesByMonster,
     getDropSourceMonsterIdsByItem,
     loadDropSources,

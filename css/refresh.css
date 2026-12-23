@@ -77,6 +77,9 @@ button, a, input, summary { -webkit-tap-highlight-color: transparent; }
 .perk-table-link:hover { text-decoration: underline; }
 .equipment-material { color: var(--accent); text-underline-offset: 3px; }
 .equipment-material:hover { color: var(--text-main); }
+.refresh-detail .pending-cost-link { display: block; width: fit-content; color: var(--gold); font-size: .75rem; font-weight: 500; margin-top: 4px; text-underline-offset: 3px; }
+.refresh-detail .patch-note { margin: 0; color: var(--text-muted); font-size: .8rem; font-weight: 400; }
+.refresh-detail .patch-note[hidden] { display: none; }
 @container gear-table (min-width: 1180px) {
   .armor-perk-column { display: table-cell; width: 145px; }
 }
@@ -117,6 +120,7 @@ button, a, input, summary { -webkit-tap-highlight-color: transparent; }
 }
 @media (max-width: 800px) {
   .layout { padding: 64px 12px 16px; gap: 16px; }
+  :is(.system-disclosure, .play-shortcuts, #monster-type-matchups):target { scroll-margin-top: 64px; }
   .main-content { padding: 20px 16px; }
   .content-title { font-size: 26px; }
   .items-table-wrapper { max-height: none; }

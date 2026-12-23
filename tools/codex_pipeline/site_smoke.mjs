@@ -704,15 +704,36 @@ async function runSpec(browser, baseUrl, spec) {
     if (stillVisible) throw new Error("close route left detail panel visible");
 
     await assertDuplicateRouteStability(page, baseUrl, spec);
+    if (spec.label === "monsters") {
+      for (const [slug, text] of [["obsidian-ravager", "Bleed"], ["obsidian-leviathan", "summon monsters"]]) {
+        await page.goto(joinUrl(baseUrl, `${spec.listPath}?monster=${slug}`), { waitUntil: "load" });
+        const note = page.locator("#details-monster-note");
+        await note.waitFor({ state: "visible" });
+        if (!(await note.innerText()).includes(text)) throw new Error(`Missing patch note for ${slug}`);
+      }
+    }
+    if (spec.label === "armors") {
+      for (const id of [1042, 1043, 1044]) {
+        await page.goto(joinUrl(baseUrl, `${spec.listPath}?armor=${id}`), { waitUntil: "load" });
+        const panel = page.locator(spec.detailSelector);
+        await panel.getByText(/Specific drop tables/).waitFor({ state: "visible" });
+        if (id === 1043 && !(await panel.innerText()).includes("Patch 2 names Shadowstrike")) {
+          throw new Error("Shadowforged Pendant must flag the conflicting perk label");
+        }
+      }
+    }
     const catalogChecks = {
       weapons: [["426", "Emberash Core × 400", "pages/items/collectables.html?collectable=35"]],
       armors: [
         ["6", "Player Level 6", "pages/items/collectables.html?collectable=55"],
         ["432", "2,500,000", "pages/items/collectables.html?collectable=35"],
+        ["432", "Emberash Core × 400", "pages/systems/crafting.html#pending-costs"],
       ],
       collectables: [
         ["0", "Guild", "pages/systems/guild.html"],
         ["35", "Famine Bringer", "pages/items/weapons.html?weapon=426"],
+        ["37", "Dark Sword", "pages/systems/crafting.html#pending-costs"],
+        ["11", "Cooked food restores health", "pages/systems/crafting.html#cooking"],
       ],
       useables: [["7", "Mastery", "pages/systems/mastery.html"]],
     };
@@ -915,7 +936,7 @@ async function runPlayTheGameSpec(browser, baseUrl) {
     await page.goto(joinUrl(baseUrl, "/pages/General/play-the-game.html"), { waitUntil: "load" });
     await page.locator(".play-discord-panel").waitFor({ state: "visible" });
     const pageText = (await page.locator("#play-basics").textContent()).trim();
-    for (const expected of ["Downloads and account setup are in Discord.", "Join the Discord", "#welcome", "Create your account", "Log in and play", "ProjectRogueUpdater.exe", "Quick controls"]) {
+    for (const expected of ["Downloads and account setup are in Discord.", "Join the Discord", "#welcome", "Create your account", "Log in and play", "ProjectRogueUpdater.exe", "Quick controls", "F9", "30 minutes", "Client/Replays", "December 22, 2026"]) {
       if (!pageText.includes(expected)) throw new Error(`Play setup missing ${expected}`);
     }
     const cta = page.locator('[data-discord-cta]');
@@ -925,6 +946,8 @@ async function runPlayTheGameSpec(browser, baseUrl) {
     if (await page.locator('[data-play-escort-wrap], [data-play-monster], [data-play-elite]').count()) throw new Error('Orbiting CTA decoration should be removed');
     if (await page.locator('h2').filter({hasText: /^Related (Pages|Item Pages|Codex Tools)$/}).count()) throw new Error('Related footer should be removed');
 
+    await page.goto(joinUrl(baseUrl, "/pages/General/play-the-game.html#replays"));
+    await page.locator("#replays[open] dd").first().waitFor({ state: "visible" });
     await assertMobilePageFirstNavigation(page, baseUrl, "/pages/General/play-the-game.html");
 
     if (runtimeErrors.length) {
@@ -2084,6 +2107,18 @@ async function runPerksSpec(browser, baseUrl) {
     await assertPerkSources(page);
     await assertPerkTatterSources(page);
     await assertPerkMathTooltip(page);
+    for (const [name, text] of [
+      ["Second Wind", "[120/90/60] seconds"],
+      ["Desperation", "[6/7/8]%"],
+      ["Finisher", "[25/35/50]% HP"],
+      ["Rampage", "[3/4/5] stacks"],
+      ["Elementalist", "[4/6/8] elements"],
+      ["Nether Shield", "[8/10/12]%"],
+      ["Sanctified Guard", "[8/10/12]%"],
+    ]) {
+      const card = page.locator(`[data-perk-name="${name}"]`);
+      if (!(await card.textContent()).includes(text)) throw new Error(`Missing ${name} tier data: ${text}`);
+    }
     await assertMobilePerkTatterLayout(browser, baseUrl);
 
     await page.locator("#perk-search").fill("lifesteal");
@@ -2452,6 +2487,10 @@ async function runMasterySpec(browser, baseUrl) {
     if (groups.join(",") !== "6,6,3" || !(await page.locator(".mastery").innerText()).includes("permanent")) {
       throw new Error("Mastery is missing keystones or the permanent choice warning");
     }
+    const mastery = await page.locator(".mastery").innerText();
+    for (const text of ["Mastery V", "three offers", "1.35×", "only above 1.00×"]) {
+      if (!mastery.includes(text)) throw new Error(`Mastery missing ${text}`);
+    }
     await assertMobilePageFirstNavigation(page, baseUrl, "/pages/systems/mastery.html");
   } finally {
     await page.close();
@@ -2629,19 +2668,14 @@ async function runAntiZergSpec(browser, baseUrl) {
       "Moderation Rules",
       "Warfront Mode",
       "Open-World Mode",
-      "3-Minute High-Water",
-      "128x128 Tiles",
-      "10+ direct attacks",
-      "66%",
-      "5-Minute Activity",
-      "10.0 EFFECTIVE",
-      "750 to 1500",
-      "10 chunks (160 tiles)",
-      "180 seconds",
-      "20%",
+      "Every 10 seconds",
+      "2-minute peak",
+      "5-minute window",
+      "at least 66%",
+      "4–8%",
       "30%",
-      "27.27%",
-      "Self-Heal Mirror",
+      "18.75%",
+      "December 14, 2026",
     ]) {
       if (!pageText.includes(expected)) {
         throw new Error(`Anti-Zerg page missing "${expected}": "${pageText}"`);
@@ -2650,12 +2684,31 @@ async function runAntiZergSpec(browser, baseUrl) {
 
 
 
-    await assertAntiZergCalculator(page, 3, 8, "30%", "My guild receives the max 30% damage reduction.");
-    await assertAntiZergCalculator(page, 1, 2, "20%", "My guild receives 20% damage reduction in this matchup.");
-    await assertAntiZergCalculator(page, 8, 12, "27.27%", "My guild receives 27.27% damage reduction in this matchup.");
-    await assertAntiZergCalculator(page, 12, 14, "7.69%", "My guild receives 7.69% damage reduction in this matchup.");
-    await assertAntiZergCalculator(page, 8, 3, "30%", "Enemy guild receives the max 30% damage reduction.");
-    await assertAntiZergCalculator(page, 6, 6, "0%", "Both guilds are the same size");
+    // Arakard's December 14, 2026 chart, transcribed independently of the calculator.
+    const expectedChart = [
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [7.5, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [15, 5, 0, 0, 0, 0, 0, 0, 0, 0],
+      [22.5, 10, 4.17, 0, 0, 0, 0, 0, 0, 0],
+      [30, 15, 8.33, 3.75, 0, 0, 0, 0, 0, 0],
+      [30, 20, 12.5, 7.5, 3.5, 0, 0, 0, 0, 0],
+      [30, 25, 16.67, 11.25, 7, 3.33, 0, 0, 0, 0],
+      [30, 30, 20.83, 15, 10.5, 6.67, 3.21, 0, 0, 0],
+      [30, 30, 25, 18.75, 14, 10, 6.43, 3.13, 0, 0],
+      [30, 30, 29.17, 22.5, 17.5, 13.33, 9.64, 6.25, 3.06, 0],
+    ];
+    await page.locator(".anti-zerg-reference-section summary").click();
+    const cells = await page.locator(".anti-zerg-chart tbody td").allInnerTexts();
+    if (cells.length !== 100) throw new Error("Missing Anti-Zerg matchups");
+    expectedChart.flat().forEach((value, i) => {
+      if (cells[i] !== `${value}%`) throw new Error(`Incorrect Anti-Zerg chart cell ${i}: ${cells[i]}`);
+    });
+    await assertAntiZergCalculator(page, 9, 4, "18.75%", "6.25% from the ratio");
+    await assertAntiZergCalculator(page, 2, 1, "7.5%", "2.5% from 1 extra attacker");
+    await assertAntiZergCalculator(page, 1, 2, "0%", "no numerical advantage");
+    await assertAntiZergCalculator(page, 5, 5, "0%", "no numerical advantage");
+    await assertAntiZergCalculator(page, 10, 2, "30%", "cap applies");
+    await assertAntiZergCalculator(page, 14, 12, "5.83%", "2 extra attackers");
 
     await assertMobilePageFirstNavigation(page, baseUrl, "/pages/systems/anti-zerg.html");
 
@@ -2667,33 +2720,22 @@ async function runAntiZergSpec(browser, baseUrl) {
   }
 }
 
-async function assertAntiZergCalculator(page, myGuildSize, enemyGuildSize, expectedValue, expectedNote) {
-  await page.locator("[data-smaller-range]").evaluate((input, value) => {
-    input.value = String(value);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  }, myGuildSize);
-  await page.locator("[data-bigger-range]").evaluate((input, value) => {
-    input.value = String(value);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  }, enemyGuildSize);
-
-  await page.waitForFunction(
-    ({ expected }) => document.querySelector("[data-reduction-result]")?.textContent?.trim() === expected,
-    { expected: expectedValue },
-    { timeout: timeoutMs }
-  );
-
-  const resultText = (await page.locator("[data-reduction-result]").textContent()).trim();
-  const scenarioText = (await page.locator("[data-reduction-scenario]").textContent()).trim();
-  const noteText = (await page.locator("[data-reduction-note]").textContent()).trim();
-  if (resultText !== expectedValue) {
-    throw new Error(`Anti-Zerg calculator expected ${expectedValue}, got "${resultText}"`);
+async function assertAntiZergCalculator(page, attackers, defenders, expectedValue, expectedNote) {
+  for (const [id, count] of [["attackers", attackers], ["defenders", defenders]]) {
+    await page.locator(`#anti-zerg-${id}`).evaluate((input, value) => {
+      input.valueAsNumber = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }, count);
   }
-  if (!noteText.includes(expectedNote)) {
-    throw new Error(`Anti-Zerg calculator note missing "${expectedNote}": "${noteText}"`);
+  const result = await page.locator("[data-reduction-result]").innerText();
+  const note = await page.locator("[data-reduction-note]").innerText();
+  const scenario = await page.locator("[data-reduction-scenario]").innerText();
+  if (result !== expectedValue || !note.includes(expectedNote) || !scenario.startsWith(`${attackers} vs ${defenders} `)) {
+    throw new Error(`Anti-Zerg ${attackers} vs ${defenders}: got ${result}, ${scenario}, ${note}`);
   }
-  if (!scenarioText.includes("guild")) {
-    throw new Error(`Anti-Zerg calculator scenario did not describe guild matchup: "${scenarioText}"`);
+  const highlighted = await page.locator(".anti-zerg-chart td[aria-current]").allInnerTexts();
+  if (highlighted.join() !== (attackers <= 10 && defenders <= 10 ? expectedValue : "")) {
+    throw new Error(`Wrong chart selection: ${highlighted}`);
   }
 }
 
@@ -4153,7 +4195,10 @@ async function runCraftingSpec(browser, baseUrl) {
       "Ice Crystals",
       "Dragon Scales",
       "Hammer & Anvil",
-      "100% Success",
+      "100% Success (2023)",
+      "Pending costs · December 16, 2026",
+      "1,500 for Ethereal Shield",
+      "1,000 for Dark Sword",
       "Random Rarity",
       "full suit",
       "455",
@@ -4163,6 +4208,8 @@ async function runCraftingSpec(browser, baseUrl) {
       }
     }
 
+    await page.goto(joinUrl(baseUrl, "/pages/systems/crafting.html#pending-costs"));
+    await page.locator("#pending-costs[open] li").first().waitFor({ state: "visible" });
     await page.locator('[data-set-option="black"]').click();
     await page.waitForFunction(() =>
       Array.from(document.querySelectorAll("[data-slot-preview]")).every((img) => img.alt.includes("Black Dragon"))

@@ -13,23 +13,23 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-client" />
-    <link rel="stylesheet" href="css/crafting.css?v=codex-2026-12-23-client" />
-    <script src="js/utils.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/crafting-page.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-23-client" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-client" />
-    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-23-client" />
-    <script src="js/systems.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/refresh.js?v=codex-2026-12-23-client" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-discord" />
+    <link rel="stylesheet" href="css/crafting.css?v=codex-2026-12-23-discord" />
+    <script src="js/utils.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/crafting-page.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-23-discord" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-discord" />
+    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-23-discord" />
+    <script src="js/systems.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/refresh.js?v=codex-2026-12-23-discord" defer></script>
   </head>
   <body class="systems-page">
     <div class="layout">
@@ -40,6 +40,32 @@
         </header>
 
         <article class="content-section" id="crafting-basics">
+          <section id="boss-materials">
+            <h2>Boss Materials</h2>
+            <p>Arakard’s August 4 patch notes (posted July 24, 2026) list one material per qualifying kill. Choose a material to see its recipes and client costs.</p>
+            <div class="boss-materials">
+              <a href="pages/items/collectables.html?collectable=35"><strong>Emberash Core</strong>Level 95–100 monsters<br>Level 100 gear</a>
+              <a href="pages/items/collectables.html?collectable=36"><strong>Plaguelight Cinder</strong>Level 120–130 bosses<br>Level 125 gear</a>
+              <a href="pages/items/collectables.html?collectable=37"><strong>Wraithfire Shard</strong>Level 150 bosses<br>Level 145 gear</a>
+            </div>
+            <details class="system-disclosure" id="pending-costs">
+              <summary>Pending costs · December 16, 2026</summary>
+              <p>Arakard marked these increases as pending. The client still lists the lower amounts. Verify costs in game before spending materials.</p>
+              <ul>
+                <li>Emberash Core would rise from 400 to 1,000, or 1,500 for Ethereal Shield.</li>
+                <li>Plaguelight Cinder would rise from 400–450 to 875.</li>
+                <li>Wraithfire Shard would rise from 500 to 750, or from 600 to 1,000 for Dark Sword.</li>
+              </ul>
+              <p>The proposal keeps equipment and material drop rates unchanged.</p>
+            </details>
+          </section>
+
+          <details class="system-disclosure" id="cooking">
+            <summary>Cooking for healing</summary>
+            <p>Cook monster drops for early healing. The August 4, 2026 patch lists <a href="pages/items/collectables.html?collectable=13">Spider Legs</a>, <a href="pages/items/collectables.html?collectable=15">Bat Wings</a>, <a href="pages/items/collectables.html?collectable=11">Snake Meat</a> and <a href="pages/items/collectables.html?collectable=17">Triddle Meat</a>.</p>
+          </details>
+
+          <h2 class="crafting-armor-heading">Frost and Dragon Armor</h2>
           <div class="crafting-summary-grid" role="list">
             <section class="crafting-summary-card" role="listitem">
               <p class="stat-label">Tools</p>
@@ -61,8 +87,8 @@
 
             <section class="crafting-summary-card" role="listitem">
               <p class="stat-label">Success</p>
-              <h3>100% Success</h3>
-              <p>Crafting succeeds at 100%; materials are not lost to failed attempts.</p>
+              <h3>100% Success (2023)</h3>
+              <p>Arakard reported guaranteed success for Frost and Dragon armor on August 4, 2023. Current server odds are unverified.</p>
             </section>
 
             <section class="crafting-summary-card" role="listitem">

@@ -13,22 +13,22 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-client" />
-    <link rel="stylesheet" href="css/pvp.css?v=codex-2026-12-23-client" />
-    <script src="js/utils.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-23-client" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-client" />
-    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-23-client" />
-    <script src="js/systems.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/refresh.js?v=codex-2026-12-23-client" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-discord" />
+    <link rel="stylesheet" href="css/pvp.css?v=codex-2026-12-23-discord" />
+    <script src="js/utils.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-23-discord" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-discord" />
+    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-23-discord" />
+    <script src="js/systems.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/refresh.js?v=codex-2026-12-23-discord" defer></script>
   </head>
   <body class="systems-page">
     <div class="layout">
@@ -83,11 +83,18 @@
                 <h3>5 minutes</h3>
                 <ul>
                   <li>Attacking a non-criminal player or NPC flags you.</li>
-                  <li>Looting a non-criminal player also flags you.</li>
+                  <li>Looting a non-criminal player also flags you. Scourge bodies are exempt.</li>
                   <li>Guards attack you while the flag is active.</li>
                 </ul>
               </section>
             </div>
+          </section>
+
+          <section class="pvp-rule-section">
+            <h2>Scourge and Alignment Lock</h2>
+            <p>Scourge characters cannot use Holy towns. Looting a Scourge body neither flags you as criminal nor marks the item as looted. Criminals and Scourge can resupply at Warren’s Deep on the coast east of Toxicum.</p>
+            <p>Alignment Lock is saved on the server per character. Your existing setting carries over on first login. With the lock on, Scourge characters still gain reputation up to zero.</p>
+            <p class="system-note">Discord #updates · August 4 and September 1 patches · Alignment Lock clarified by Acry on December 22, 2026</p>
           </section>
 
           <section class="pvp-flow-section">
@@ -136,7 +143,7 @@
               <section class="pvp-consequence-card" role="listitem">
                 <p class="stat-label">Looting</p>
                 <h3>1 count</h3>
-                <p>Each item taken from a non-criminal player’s body adds one count.</p>
+                <p>Each item taken from a non-criminal player’s body adds one count. Scourge bodies are exempt.</p>
               </section>
 
               <section class="pvp-consequence-card" role="listitem">

@@ -511,6 +511,26 @@
     return { id, name, amount, level: Number(fields.crafting_requirement) || 0 };
   };
 
+  // The published 16× total does not specify a per-tier shard schedule.
+  const promotionLink = (amount) => {
+    if (!(Number(amount) > 0)) return formatNumber(amount);
+    const link = document.createElement("a");
+    link.className = "equipment-material";
+    link.href = "pages/systems/ascend.html";
+    link.textContent = formatNumber(amount);
+    link.title = "Base shard cost. See Ascend for the full progression.";
+    return link;
+  };
+
+  const pendingCostLink = (materialId) => {
+    if (![35, 36, 37].includes(Number(materialId))) return null;
+    const link = document.createElement("a");
+    link.className = "pending-cost-link";
+    link.href = "pages/systems/crafting.html#pending-costs";
+    link.textContent = "Pending change · Dec 16, 2026";
+    return link;
+  };
+
   const equipmentRequirements = (requirement, recipe) => {
     const entries = [["Requirement", requirement]];
     if (!recipe) return entries;
@@ -519,7 +539,11 @@
     link.href = `pages/items/collectables.html?collectable=${recipe.id}`;
     link.textContent = `${recipe.name} × ${formatNumber(recipe.amount)}`;
     link.title = "Material listed in the game files. Check availability in game.";
-    entries.push(["Crafting material · client data", link]);
+    const cost = document.createElement("div");
+    cost.append(link);
+    const pending = pendingCostLink(recipe.id);
+    if (pending) cost.append(pending);
+    entries.push(["Crafting material · client data", cost]);
     if (recipe.level > 0) entries.push(["Crafting requirement", formatNumber(recipe.level)]);
     return entries;
   };
@@ -527,6 +551,8 @@
   window.RogueCodexItemPageUtils = {
     equipmentRecipe,
     equipmentRequirements,
+    pendingCostLink,
+    promotionLink,
     addDivider,
     addRow,
     createCell,

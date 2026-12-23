@@ -13,21 +13,21 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-client" />
-    <script src="js/utils.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-23-client" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-client" />
-    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-23-client" />
-    <script src="js/systems.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/refresh.js?v=codex-2026-12-23-client" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-discord" />
+    <script src="js/utils.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-23-discord" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-discord" />
+    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-23-discord" />
+    <script src="js/systems.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/refresh.js?v=codex-2026-12-23-discord" defer></script>
   </head>
   <body class="systems-page">
     <div class="layout">
@@ -38,8 +38,14 @@
         </header>
 
         <article class="content-section mastery">
-          <p>Open <strong>Tinker Tools &rarr; Mastery</strong> and select an eligible item in your gear or backpack.
-            Choose one of its offered keystones. <strong>The choice is permanent.</strong></p>
+          <p>Eligible weapons and armor gain Mastery XP as you earn player XP. Check the item tooltip for progress from <strong>I to X</strong>. Rarity progresses separately.</p>
+          <p>At <strong>Mastery V</strong>, open <strong>Tinker Tools &rarr; Mastery</strong>. Select the equipped item or one in your backpack and confirm one of three offers. <strong>The choice is permanent.</strong></p>
+          <p class="system-note">A notification appears when you log in with a ready item, equip it or reach V while wearing it. Pin a tooltip with C and select [?] for details.</p>
+          <details class="system-disclosure">
+            <summary>Level bonuses and sources</summary>
+            <p>Mastery can improve weapon damage, armor class, elemental damage and resistances. At X, weapons gain extra accuracy and armor gains extra armor class.</p>
+            <p>Arakard introduced the 22 keystones on August 11, 2026. The December 15, 2026 patch clarified Elemental Offense. Acry documented equipped items and notifications on December 22, 2026. The offer pool for each item is unverified.</p>
+          </details>
 
           <section>
             <h2>Offense</h2>
@@ -69,12 +75,12 @@
           <section>
             <h2>Elements</h2>
             <dl>
-              <div><dt>Elemental Offense</dt><dd>+5% elemental damage in PvE. Ignore 5% of matching resistance in PvP.</dd></div>
+              <div><dt>Elemental Offense</dt><dd>PvE adds 0.05× only above 1.00×. Fire against an Ice Beast goes from 1.30× to 1.35×. PvP ignores 5% of matching resistance.</dd></div>
               <div><dt>Elemental Defense</dt><dd>+10% total resistances, capped at +1 per element.</dd></div>
               <div><dt>Single Resistance</dt><dd>+3 to one resistance. Fire, cold, electric, holy, dark, acid, poison and disease each have a keystone.</dd></div>
             </dl>
           </section>
-          <p class="system-note">Based on client descriptions. Unlock conditions and item-specific offers are unverified.</p>
+          <p class="system-note"><a href="pages/stats/resistances.html#monster-type-matchups">Check monster matchups</a> · Values from client descriptions and Discord #updates.</p>
         </article>
       </main>
     </div>

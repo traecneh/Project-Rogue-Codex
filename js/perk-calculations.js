@@ -69,13 +69,14 @@
       ],
     },
     Desperation: {
-      note: "Base damage bonus is 2% per copy; missing-health scaling stacks by tier.",
+      note: "Base damage and the maximum missing-health bonus both scale by tier.",
       effects: [
-        stackEffect("base damage", [2, 2, 2], { prefix: "+", unit: "%", suffix: "base damage" }),
-        stackEffect("missing-health damage", [6, 8, 10], { prefix: "+", unit: "%", suffix: "max missing-health damage" }),
+        stackEffect("base damage", [2, 3, 4], { prefix: "+", unit: "%", suffix: "base damage" }),
+        stackEffect("missing-health damage", [6, 7, 8], { prefix: "+", unit: "%", suffix: "max missing-health damage" }),
       ],
     },
     Destruction: {
+      note: "The July guide specifies rarity-scaled targets. The client describes a general bonus.",
       effects: [stackEffect("damage dealt", [4, 5, 6], { prefix: "+", unit: "%", suffix: "damage dealt" })],
     },
     Hawkeye: {
@@ -119,7 +120,7 @@
       independentProc: true,
       speedChance: speedChance("heal trigger chance", [21, 26, 31, 36]),
       effects: [stackEffect("max health heal", [4, 6, 8], { unit: "%", suffix: "max health heal" })],
-      note: "PvE effectiveness is half of the PvP heal value. Independent copies roll separately; multiple copies can trigger 1, 2, or 3 heals.",
+      note: "Examples show PvP healing. Halve these amounts in PvE. Independent copies roll separately; multiple copies can trigger 1, 2, or 3 heals.",
     },
     Lifesteal: {
       effects: [
@@ -172,6 +173,7 @@
       effects: [stackEffect("damage reduction", [70, 80, 90], { unit: "%", suffix: "damage reduction", stack: false })],
     },
     "Toxic Shell": {
+      note: "July 29, 2026 values. The August 4 patch announced retuning without replacement figures.",
       effects: [
         stackEffect("poison damage overshield", [25, 35, 45], { unit: "%", suffix: "poison damage overshield" }),
       ],
@@ -187,6 +189,8 @@
     "Magic Shield": {
       effects: [stackEffect("all resistances", [2, 3, 4], { prefix: "+", unit: "%", suffix: "all resistances" })],
     },
+    "Nether Shield": resistance("Dark resistance"),
+    "Sanctified Guard": resistance("Holy resistance"),
     Tourniquet: resistance("Poison resistance"),
     Antitoxin: {
       effects: [
@@ -223,15 +227,12 @@
     "Flame Buffet": {
       speedChance: speedChance("DoT trigger chance", [15, 20, 25, 30]),
       effects: [
-        stackEffect("damage per tick low roll", [50, 100, 200], { suffix: "damage/tick low roll", stack: false }),
-        stackEffect("damage per tick high roll", [100, 200, 300], { suffix: "damage/tick high roll", stack: false }),
+        stackEffect("fire damage low roll", [50, 100, 200], { suffix: "fire damage low roll", stack: false }),
+        stackEffect("fire damage high roll", [100, 200, 300], { suffix: "fire damage high roll", stack: false }),
       ],
     },
     Lycan: {
       effects: [stackEffect("disease chance", [5, 10, 15], { prefix: "+", unit: "%", suffix: "disease chance" })],
-    },
-    "Plague Eater": {
-      effects: [stackEffect("damage taken reflected per tick", [5, 10, 15], { unit: "%", suffix: "damage taken reflected per tick" })],
     },
     Runic: {
       effects: [
@@ -242,8 +243,8 @@
     Vengeance: {
       note: "Chance scales from Constitution/3; damage ranges use Constitution scaling and are not speed based.",
       effects: [
-        stackEffect("Con damage low roll", [0.2, 0.25, 0.33], { suffix: "Con damage low roll", stack: false }),
-        stackEffect("Con damage high roll", [0.25, 0.33, 0.5], { suffix: "Con damage high roll", stack: false }),
+        stackEffect("Con damage low roll", [1 / 5, 1 / 4, 1 / 3], { suffix: "Con damage low roll", stack: false }),
+        stackEffect("Con damage high roll", [1 / 4, 1 / 3, 1 / 2], { suffix: "Con damage high roll", stack: false }),
       ],
     },
   };

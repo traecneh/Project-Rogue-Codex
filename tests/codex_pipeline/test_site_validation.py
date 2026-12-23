@@ -1722,19 +1722,14 @@ class SiteValidationTests(unittest.TestCase):
             "Moderation Rules",
             "Warfront Mode",
             "Open-World Mode",
-            "3-Minute High-Water",
-            "128x128 Tiles",
-            "10+ direct attacks",
-            "66%",
-            "5-Minute Activity",
-            "10.0 EFFECTIVE",
-            "750 to 1500",
-            "10 chunks (160 tiles)",
-            "180 seconds",
-            "20%",
+            "Every 10 seconds",
+            "2-minute peak",
+            "5-minute window",
+            "at least 66%",
+            "4–8%",
             "30%",
-            "27.27%",
-            "Self-Heal Mirror",
+            "18.75%",
+            "December 14, 2026",
         ]:
             self.assertIn(expected, html)
 
@@ -1742,10 +1737,11 @@ class SiteValidationTests(unittest.TestCase):
         self.assertIn(".anti-zerg-mode-grid", css)
         self.assertIn(".anti-zerg-flow", css)
         self.assertIn(".anti-zerg-calculator", css)
-        self.assertIn(".anti-zerg-reference-grid", css)
-        self.assertIn(".anti-zerg-link-grid", css)
-
-        self.assertIn("const ANTI_ZERG_REDUCTION_TABLE", script)
+        self.assertIn(".anti-zerg-chart", css)
+        self.assertIn('id="anti-zerg-attackers"', html)
+        self.assertIn('id="anti-zerg-defenders"', html)
+        self.assertNotIn("Self-Heal Mirror", html)
+        self.assertNotIn("ANTI_ZERG_REDUCTION_TABLE", script)
         self.assertIn("function evaluateAntiZergMatchup", script)
         self.assertIn("function initAntiZergCalculator", script)
         self.assertIn('document.addEventListener("DOMContentLoaded"', script)
@@ -2646,6 +2642,8 @@ class SiteValidationTests(unittest.TestCase):
             "poison beast": (1.2, 1.0, 1.1, 1.0, 1.0, 1.25, 0.8, 1.15),
             "disease beast": (1.25, 1.2, 1.15, 1.0, 1.0, 1.0, 1.15, 0.8),
         }
+        # Arakard's September 3, 2026 chart (including the December 15 patch 2 values).
+        self.assertTrue(all(len(row) == 8 for row in data["typeResistances"].values()))
         expected_type_resistances = {
             type_name: dict(zip(element_order, values)) for type_name, values in expected_rows.items()
         }
@@ -2672,6 +2670,7 @@ class SiteValidationTests(unittest.TestCase):
             flags=re.MULTILINE,
         ):
             type_name = row_match.group(1) or row_match.group(2)
+            self.assertEqual(8, row_match.group(3).count("{ element:"))
             fallback_type_resistances[type_name] = {
                 element: float(value)
                 for element, value in re.findall(

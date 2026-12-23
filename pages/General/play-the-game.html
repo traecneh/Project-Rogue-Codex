@@ -13,20 +13,20 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-client" />
-    <link rel="stylesheet" href="css/play-the-game.css?v=codex-2026-12-23-client" />
-    <script src="js/utils.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-23-client" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-23-client" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-client" />
-    <script src="js/refresh.js?v=codex-2026-12-23-client" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-discord" />
+    <link rel="stylesheet" href="css/play-the-game.css?v=codex-2026-12-23-discord" />
+    <script src="js/utils.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-23-discord" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-23-discord" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-discord" />
+    <script src="js/refresh.js?v=codex-2026-12-23-discord" defer></script>
   </head>
   <body>
     <div class="layout">
@@ -52,7 +52,7 @@
           <section class="play-setup" aria-labelledby="play-setup-title">
             <div class="play-setup-heading"><h2 id="play-setup-title">Setup</h2></div>
             <ol class="play-step-grid">
-              <li class="play-step-card"><span class="play-step-number" aria-hidden="true">01</span><h3>Get the launcher</h3><p>Follow the download instructions in #welcome.</p></li>
+              <li class="play-step-card"><span class="play-step-number" aria-hidden="true">01</span><h3>Get the launcher</h3><p>Get the current updater from #welcome. The December 15, 2026 patch announced the old updater’s retirement.</p></li>
               <li class="play-step-card"><span class="play-step-number" aria-hidden="true">02</span><h3>Create your account</h3><p>DM the bot listed in #welcome.</p></li>
               <li class="play-step-card"><span class="play-step-number" aria-hidden="true">03</span><h3>Log in and play</h3><p>Run ProjectRogueUpdater.exe, let it update, then select Play and sign in.</p></li>
             </ol>
@@ -64,17 +64,35 @@
               <dt>Right-click</dt><dd>Pick up an item or hold to walk.</dd>
               <dt>Tab</dt><dd>Target the nearest monster in attack mode.</dd>
               <dt>1–0</dt><dd>Use an item or skill from your quick slots.</dd>
-              <dt>C</dt><dd>Pin the item tooltip under your pointer.</dd>
+              <dt>C</dt><dd>Pin a tooltip. Select [?] for perk and keystone details. Stolen items are marked here and in More Details.</dd>
+              <dt>Y</dt><dd>Start auto-run while walking. Press again to stop.</dd>
+              <dt>F1</dt><dd>Open Help or the Monster Kill Tracker. Hover to highlight a name and click to remove it.</dd>
+              <dt>Misses</dt><dd>Toggle incoming and outgoing misses under Settings &rarr; Combat &rarr; Misses. Replay logs also show misses.</dd>
               <dt>Space</dt><dd>Recover your items while standing beside your body.</dd>
+            </dl>
+          </details>
+          <details class="play-shortcuts" id="replays">
+            <summary>Replays · F9</summary>
+            <dl>
+              <dt>Record</dt><dd>Press F9 to start or stop, or use F1 &rarr; Replays &rarr; Record. The key can be rebound. Each recording lasts up to 30 minutes.</dd>
+              <dt>Watch</dt><dd>Open Replays from F1 or the title screen. Select a recording and choose Watch. <strong>Playback logs you out first.</strong></dd>
+              <dt>Playback</dt><dd>Space pauses, 1–5 changes speed, the timeline jumps to a point and Esc exits.</dd>
+              <dt>Trim</dt><dd>Choose Start here and End here during playback, then Save part.</dd>
+              <dt>Share</dt><dd>Send the .rpl file from <code>Client/Replays</code>. The recipient puts it in the same folder on their computer.</dd>
+              <dt>Source</dt><dd>Acry · Discord #updates · December 22, 2026</dd>
             </dl>
           </details>
           <details class="play-shortcuts">
             <summary>In-game reference</summary>
             <dl>
               <dt>Reset stats</dt><dd>Unequip everything and talk to the Spectral Assessor to get your spent points back.</dd>
-              <dt>Auction House</dt><dd>Browse anywhere. Stand beside an auctioneer to buy, sell, cancel a listing or collect gold.</dd>
-              <dt>Logging out</dt><dd>You stay in the world for 10 seconds, or 90 seconds in areas like Hell and the Isle of Dread. Esc cancels the countdown.</dd>
-              <dt>Idle timeout</dt><dd>The game logs you out after 15 minutes without keyboard or mouse input.</dd>
+              <dt>Auction House</dt><dd>Press H to browse anywhere. Filter by currency, including boss materials. Stand beside an auctioneer to buy, sell, cancel or collect gold.</dd>
+              <dt>Global Wares</dt><dd>Look in any shop for rarity-eligible items other players sold to vendors.</dd>
+              <dt>Storage</dt><dd>July 22, 2026 listed 75 backpack slots, 250 bank slots and up to 20 items per world container.</dd>
+              <dt>Logging out</dt><dd>F1 &rarr; Return to Character Selection uses the logout timer. Allow 10 seconds, or 90 seconds in areas like Hell and the Isle of Dread.</dd>
+              <dt>Cancel logout</dt><dd>Combat or movement cancels logout. Help still lists Esc, but the December 15, 2026 patch says client input alone no longer cancels it.</dd>
+              <dt>Idle timeout</dt><dd>After 15 minutes without input, logout to character selection begins.</dd>
+              <dt>Travel</dt><dd>The September 1, 2026 patch added a northern exit from Frostwatch and a harder final floor in Abyss Keep.</dd>
             </dl>
           </details>
         </article>

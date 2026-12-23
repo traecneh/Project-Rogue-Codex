@@ -430,6 +430,8 @@ function buildMonsterSearchEntry(monster) {
   if (elementalAttack && String(elementalAttack).toLowerCase() !== "none") parts.push(`Element: ${elementalAttack}`);
 
   const keywords = [slug, normalized.name, monsterType, elementalAttack].filter(Boolean);
+  // September 1 patch spelling. The client uses Cinderbone.
+  if (name === "Cinderbone Harrower") keywords.push("Cinderborne Harrower");
 
   return normalizeSearchEntry({
     title: name || slug,

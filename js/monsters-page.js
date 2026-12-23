@@ -428,8 +428,6 @@
       { element: "Fire", value: 1.0 },
       { element: "Electric", value: 1.0 },
       { element: "Cold", value: 0.9 },
-      { element: "Holy", value: 1.0 },
-      { element: "Dark", value: 1.3 },
     ],
     giant: [
       { element: "Electric", value: 1.3 },
@@ -440,8 +438,6 @@
       { element: "Fire", value: 0.8 },
       { element: "Acid", value: 0.8 },
       { element: "Poison", value: 0.8 },
-      { element: "Holy", value: 1.0 },
-      { element: "Dark", value: 1.15 },
     ],
     animal: [
       { element: "Poison", value: 1.25 },
@@ -452,8 +448,6 @@
       { element: "Cold", value: 1.0 },
       { element: "Electric", value: 1.0 },
       { element: "Acid", value: 1.0 },
-      { element: "Holy", value: 1.0 },
-      { element: "Dark", value: 1.15 },
     ],
     beast: [
       { element: "Cold", value: 1.1 },
@@ -474,8 +468,6 @@
       { element: "Dark", value: 0.8 },
       { element: "Acid", value: 0.8 },
       { element: "Poison", value: 0.8 },
-      { element: "Holy", value: 1.3 },
-      { element: "Dark", value: 0.8 },
     ],
     demon: [
       { element: "Cold", value: 1.3 },
@@ -486,8 +478,6 @@
       { element: "Disease", value: 1.0 },
       { element: "Dark", value: 0.8 },
       { element: "Fire", value: 0.7 },
-      { element: "Holy", value: 1.25 },
-      { element: "Dark", value: 0.8 },
     ],
     "fire beast": [
       { element: "Cold", value: 1.3 },
@@ -498,8 +488,6 @@
       { element: "Poison", value: 1.0 },
       { element: "Disease", value: 1.0 },
       { element: "Fire", value: 0.7 },
-      { element: "Holy", value: 1.0 },
-      { element: "Dark", value: 1.0 },
     ],
     "ice beast": [
       { element: "Fire", value: 1.3 },
@@ -510,8 +498,6 @@
       { element: "Poison", value: 1.15 },
       { element: "Disease", value: 1.0 },
       { element: "Cold", value: 0.7 },
-      { element: "Holy", value: 1.0 },
-      { element: "Dark", value: 1.15 },
     ],
     "electric beast": [
       { element: "Acid", value: 1.3 },
@@ -522,8 +508,6 @@
       { element: "Poison", value: 1.0 },
       { element: "Disease", value: 1.15 },
       { element: "Electric", value: 0.7 },
-      { element: "Holy", value: 1.0 },
-      { element: "Dark", value: 1.15 },
     ],
     "poison beast": [
       { element: "Acid", value: 1.25 },
@@ -534,8 +518,6 @@
       { element: "Electric", value: 1.0 },
       { element: "Disease", value: 1.15 },
       { element: "Poison", value: 0.8 },
-      { element: "Holy", value: 1.1 },
-      { element: "Dark", value: 1.0 },
     ],
     "disease beast": [
       { element: "Fire", value: 1.25 },
@@ -649,6 +631,8 @@ const RESISTANCE_PERK_MATCHUPS = new Map([
   ["lightningfield", "electric"],
   ["magicshield", "*"],
   ["tourniquet", "poison"],
+  ["sanctifiedguard", "holy"],
+  ["nethershield", "dark"],
 ]);
 const WEAPON_DIRECT_DAMAGE_BONUSES = new Map([
   ["beastslayer", [0.11, 0.13, 0.15]],
@@ -659,7 +643,7 @@ const WEAPON_DIRECT_DAMAGE_BONUSES = new Map([
   ["venomshock", [0.11, 0.13, 0.15]],
   ["slayer", [0.05, 0.07, 0.09]],
   ["destruction", [0.04, 0.05, 0.06]],
-  ["desperation", [0.02, 0.02, 0.02]],
+  ["desperation", [0.02, 0.03, 0.04]],
 ]);
 const CRAFTED_ARMOR_RECOMMENDATION_LEVELS = new Map(
   [
@@ -1278,7 +1262,7 @@ const renderEmpty = (message) => {
     const perksControl = document.createElement("label");
     perksControl.className = "weapon-ranking-perks";
     perksControl.title =
-      "Include confirmed innate combat perks in damage estimates and ranking tie-breaks.";
+      "Estimate innate perk bonuses using the July 29, 2026 guide. Desperation uses base damage only. Destruction assumes the target qualifies.";
     const perksInput = document.createElement("input");
     perksInput.type = "checkbox";
     perksInput.checked = weaponRankingPreferences.includePerks;
@@ -2390,7 +2374,7 @@ const renderEmpty = (message) => {
       .map((a) => {
         const aLevel = Number(a.level);
         if (!Number.isFinite(aLevel)) return null;
-        if (aLevel < minLevel || aLevel > maxLevel) return null;
+        if (utils.hasSpecificTrinketDrops(a.name) || aLevel < minLevel || aLevel > maxLevel) return null;
         return {
           id: a.id ?? null,
           name: a.name || "Unknown Armor",
@@ -2698,13 +2682,22 @@ const renderEmpty = (message) => {
     }
   };
 
+  const monsterPatchNotes = new Map([
+    ["Obsidian Leviathan", "Can summon monsters when attacked."],
+    ["Obsidian Ravager", "The patch lists Bleed. The client has no status entry for it, so this ability needs confirmation."],
+  ]);
+
   const renderStatusEffect = (monster) => {
+    const note = document.getElementById("details-monster-note");
+    const patch = monsterPatchNotes.get(monster.name);
+    note.hidden = !patch;
+    note.textContent = patch ? `${patch} · September 1, 2026 patch (posted August 26)` : "";
     const container = detailFields.statusEffect;
     if (!container) return;
     const effectValue = monster ? monster.statusEffect : null;
     const hasEffect = effectValue !== null && effectValue !== undefined && Number(effectValue) !== 0;
     if (!hasEffect) {
-      container.textContent = "None";
+      container.textContent = monster.name === "Obsidian Ravager" ? "Unconfirmed" : "None";
       return;
     }
     const label = (monster?.statusEffectLabel || "").toString().trim();
@@ -2755,6 +2748,7 @@ const renderEmpty = (message) => {
         const rareTatter = (m.rareTatter || "").toString().trim().toLowerCase();
         return (
           (m.name && m.name.toLowerCase().includes(term)) ||
+          (m.name === "Cinderbone Harrower" && "cinderborne harrower".includes(term)) ||
           (m.monsterType && m.monsterType.toLowerCase().includes(term)) ||
           (m.elementalAttack && m.elementalAttack.toLowerCase().includes(term)) ||
           (uncommonTatter && uncommonTatter !== "none" && uncommonTatter.includes(term)) ||

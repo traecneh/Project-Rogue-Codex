@@ -111,8 +111,7 @@
       "isUnique": false,
       "abbreviation": "DP",
       "details": [
-        "Base damage bonus: 2% per perk.",
-        "Additional scaling: up to [6/8/10]% bonus damage based on missing health."
+        "Increases base damage by [2/3/4]%. Missing health adds up to [6/7/8]% more damage."
       ],
       "group": "General Offense"
     },
@@ -122,7 +121,7 @@
       "isUnique": false,
       "abbreviation": "DS",
       "details": [
-        "Increases damage dealt by [4/5/6]%."
+        "Adds [4/5/6]% damage. The July 29, 2026 guide specifies rarity-scaled targets. The client describes overall damage."
       ],
       "group": "General Offense"
     },
@@ -154,7 +153,7 @@
       "isUnique": false,
       "abbreviation": "BZ",
       "details": [
-        "Increases damage dealt and damage taken."
+        "Deal [6/8/10]% more damage and take [3/4/5]% more damage."
       ],
       "group": "General Offense"
     },
@@ -164,7 +163,7 @@
       "isUnique": false,
       "abbreviation": "FN",
       "details": [
-        "Deals bonus damage against enemies below a health threshold."
+        "Deal [10/12.5/15]% more damage against targets below [25/35/50]% HP."
       ],
       "group": "General Offense"
     },
@@ -184,7 +183,7 @@
       "isUnique": false,
       "abbreviation": "RP",
       "details": [
-        "Gains a stacking damage bonus on kill that decays over time."
+        "Each kill adds [3/4/5]% damage per stack, up to [3/4/5] stacks. Stacks decay after inactivity."
       ],
       "group": "General Offense"
     },
@@ -275,7 +274,7 @@
       "isUnique": false,
       "abbreviation": "BT",
       "details": [
-        "(21/26/31/36)% chance for attacks to heal you for [4/6/8]% of max health in PvP; half effectiveness in PvE."
+        "(21/26/31/36)% chance to heal [2/3/4]% of max HP in PvE or [4/6/8]% in PvP."
       ],
       "group": "Sustain & Healing"
     },
@@ -285,7 +284,7 @@
       "isUnique": false,
       "abbreviation": "LS",
       "details": [
-        "Steals [6/8/10]% of your damage in PvP; half effectiveness in PvE."
+        "Heal for [3/4/5]% of damage dealt in PvE or [6/8/10]% in PvP."
       ],
       "group": "Sustain & Healing"
     },
@@ -317,7 +316,8 @@
       "isUnique": false,
       "abbreviation": "SE",
       "details": [
-        "Restores health when you become close to death."
+        "Below [25/30/35]% HP, heal [15/25/40]%. Cooldown is [120/90/60] seconds.",
+        "Healing penalties from status effects apply."
       ],
       "group": "Sustain & Healing"
     },
@@ -368,7 +368,7 @@
       "isUnique": false,
       "abbreviation": "CS",
       "details": [
-        "Grants an Overshield for [25/35/45]% of Poison Damage dealt.",
+        "The July 29, 2026 guide lists an overshield of [25/35/45]% of poison damage. The August 4 patch announced retuning without new figures.",
         "Doubles in PvP as damage is mitigatable."
       ],
       "group": "Mitigation & Shields"
@@ -379,7 +379,7 @@
       "isUnique": false,
       "abbreviation": "RT",
       "details": [
-        "Reflects a portion of incoming damage back to the attacker."
+        "Reflects [5/7.5/10]% of damage remaining after mitigation back to the attacker."
       ],
       "group": "Mitigation & Shields"
     },
@@ -389,7 +389,7 @@
       "isUnique": false,
       "abbreviation": "SP",
       "details": [
-        "Increases armor class and reduces damage from bows."
+        "Increases armor class by [5/7/10]. The client also lists reduced bow damage."
       ],
       "group": "Mitigation & Shields"
     },
@@ -464,7 +464,7 @@
       "isUnique": false,
       "abbreviation": "MS",
       "details": [
-        "Increases all resistances by [2/3/4]%."
+        "Increases all eight resistances by [2/3/4]% each."
       ],
       "group": "Resistances"
     },
@@ -476,7 +476,7 @@
       "group": "Resistances",
       "resistance": "dark",
       "details": [
-        "Increases Dark resistance."
+        "Increases Dark resistance by [8/10/12]%."
       ]
     },
     {
@@ -487,7 +487,7 @@
       "group": "Resistances",
       "resistance": "holy",
       "details": [
-        "Increases Holy resistance."
+        "Increases Holy resistance by [8/10/12]%."
       ]
     },
     {
@@ -507,7 +507,7 @@
       "isUnique": false,
       "abbreviation": "AT",
       "details": [
-        "[20/25/30]% chance to avoid poison, additive. PvE bonus: +10% (30/35/40%)."
+        "[20/25/30]% chance to avoid poison. Add 10 percentage points per copy in PvE."
       ],
       "group": "Ailment Avoidance"
     },
@@ -517,7 +517,7 @@
       "isUnique": false,
       "abbreviation": "IM",
       "details": [
-        "[20/25/30]% chance to avoid disease, additive. PvE bonus: +10% (30/35/40%)."
+        "[20/25/30]% chance to avoid disease. Add 10 percentage points per copy in PvE."
       ],
       "group": "Ailment Avoidance"
     },
@@ -557,7 +557,7 @@
       "isUnique": false,
       "abbreviation": "WK",
       "details": [
-        "Reduces the chance of being blocked by other players."
+        "The client describes a reduced chance of being blocked by other players. Marked disabled on December 3, 2025. Current availability is unconfirmed."
       ],
       "group": "Utility & Economy"
     },
@@ -591,7 +591,7 @@
       "slug": "perk-elementalist",
       "isUnique": true,
       "details": [
-        "Each attack randomly selects an element from an expanding pool."
+        "Each hit rerolls the weapon element from a pool of [4/6/8] elements."
       ]
     },
     {
@@ -599,7 +599,7 @@
       "slug": "perk-flame-buffet",
       "isUnique": true,
       "details": [
-        "(15/20/25/30)% chance to inflict a DoT dealing [50-100 / 100-200 / 200-300] damage per tick."
+        "(15/20/25/30)% chance to deal [50–100 / 100–200 / 200–300] fire damage. Applies Burning in PvP."
       ]
     },
     {
@@ -648,7 +648,7 @@
       "slug": "perk-plague-eater",
       "isUnique": true,
       "details": [
-        "Chance equal to your offensive disease chance to reflect disease on attackers, dealing [5/10/15]% of damage taken per tick; additive."
+        "When hit in PvP, your disease chance determines whether you disease the attacker."
       ]
     },
     {
@@ -680,7 +680,8 @@
       "slug": "perk-vengeance",
       "isUnique": true,
       "details": [
-        "{Con/3}% chance to deal an additional [0.2-0.25 Con / 0.25-0.33 Con / 0.33-0.5 Con] Constitution damage; additive."
+        "{Con/3}% chance for bonus lightning damage based on Constitution.",
+        "Damage by tier [20–25% / 25–33⅓% / 33⅓–50%] of Constitution."
       ]
     }
   ]

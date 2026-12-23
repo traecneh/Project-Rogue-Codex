@@ -159,6 +159,7 @@
     const numeric = Number(value);
     if (Number.isFinite(numeric)) {
       if (page.queryKey === "collectable" && numeric === 12) return "Crafting material";
+      if (page.queryKey === "collectable" && numeric === 50) return "Healing";
       return numeric === 0 ? "None" : `Use Type ${formatNumber(numeric)}`;
     }
     return titleCase(value);
@@ -584,7 +585,10 @@
       link.title = `${formatNumber(quantity)} ${item.name} per ${name}. Check availability in game.`;
       links.appendChild(link);
     }
-    return createCell("Cost per item · client data", links);
+    const cell = createCell("Cost per item · client data", links);
+    const pending = itemUtils.pendingCostLink(item.id);
+    if (pending) cell.append(pending);
+    return cell;
   };
 
   const setDetails = (item, options = {}) => {
@@ -598,6 +602,13 @@
     container.appendChild(createDetailSummary(item));
     container.appendChild(relationshipData.content(() => createRelationshipPanel(item), {errorText:"Item context unavailable. Reload to retry."}));
     if (page.queryKey === "collectable") {
+      if (["Spider Legs", "Bat Wings", "Snake Meat", "Triddle Meat"].includes(item.name.replace(/^Cooked /, ""))) {
+        const link = document.createElement("a");
+        link.href = "pages/systems/crafting.html#cooking";
+        link.className = "equipment-material";
+        link.textContent = "Cooked food restores health · Aug 4, 2026";
+        appendRow(container, [["Cooking", link]], 1);
+      }
       container.appendChild(equipmentData.content(() => createEquipmentLinks(item), {errorText:"Equipment data unavailable."}));
     }
     if (item.craftingData) appendRow(container, [["Crafting Data", createCraftingSummary(item)]], 1);

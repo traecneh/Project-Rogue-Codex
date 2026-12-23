@@ -19,8 +19,15 @@ const SITE_SEARCH_INDEX = [
     url: "pages/General/play-the-game.html",
     category: "General",
     description: "How to download the client, connect, and start playing.",
-    keywords: ["download", "install", "client", "setup", "login", "launcher", "updater", "controls", "respec", "auction", "logout", "afk"],
+    keywords: ["download", "install", "client", "setup", "login", "launcher", "updater", "controls", "respec", "auction", "logout", "afk", "auto-run", "tracker", "misses", "global wares"],
     featured: true,
+  },
+  {
+    title: "Replays",
+    url: "pages/General/play-the-game.html#replays",
+    category: "General",
+    description: "Record with F9, watch, trim and share .rpl files.",
+    keywords: ["replay", "record", "recording", "f9", "playback", "trim", "rpl"],
   },
   {
     title: "Build Planner",
@@ -155,7 +162,7 @@ const SITE_SEARCH_INDEX = [
     url: "pages/systems/anti-zerg.html",
     category: "Systems",
     description: "Anti-zerg mechanics and scaling.",
-    keywords: ["anti zerg", "group", "balance", "debuff"],
+    keywords: ["anti zerg", "group", "balance", "debuff", "focus fire", "collaboration", "warfront"],
   },
   {
     title: "Monster Damage Reduction",
@@ -169,7 +176,7 @@ const SITE_SEARCH_INDEX = [
     url: "pages/systems/crafting.html",
     category: "Systems",
     description: "Crafting process, recipes, and materials.",
-    keywords: ["crafting", "recipes", "materials"],
+    keywords: ["crafting", "recipes", "materials", "cooking", "boss materials"],
   },
   {
     title: "Chat",
@@ -183,7 +190,7 @@ const SITE_SEARCH_INDEX = [
     url: "pages/systems/pvp-system.html",
     category: "Systems",
     description: "PvP rules, timers, and flagging.",
-    keywords: ["pvp", "combat", "rules", "jail", "death", "crime", "recovery"],
+    keywords: ["pvp", "combat", "rules", "jail", "death", "crime", "recovery", "scourge", "alignment lock"],
   },
   {
     title: "Guild",

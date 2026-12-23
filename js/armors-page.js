@@ -49,7 +49,7 @@
   const getPerkTierColor = utils.getPerkTierColor || (() => "");
 
   const RARITY_MULTIPLIERS = [
-    { key: "normal", label: "Normal", multiplier: 1 },
+    { key: "normal", label: "Common", multiplier: 1 },
     { key: "rare", label: "Rare", multiplier: 4 },
     { key: "epic", label: "Epic", multiplier: 6 },
     { key: "mythical", label: "Mythical", multiplier: 10 },
@@ -86,10 +86,10 @@
     const numeric = Number(value);
     if (Number.isFinite(numeric)) {
       const rarity = RARITY_MULTIPLIERS[Math.min(Math.max(Math.floor(numeric), 0), RARITY_MULTIPLIERS.length - 1)];
-      return rarity?.key === "normal" ? "Regular" : rarity?.label || formatValue(value);
+      return rarity?.label || formatValue(value);
     }
     const normalized = normalizeFilterValue(value);
-    if (normalized === "normal" || normalized === "common") return "Regular";
+    if (["normal", "regular", "common"].includes(normalized)) return "Common";
     return formatValue(value);
   };
 
@@ -766,7 +766,7 @@
           "Deconstruction",
           createRarityValuePill(item.deconstruction, "Deconstruction", item.maxRarity, item.minRarity),
         ],
-        ["Promotion", createRarityValuePill(item.promotion, "Promotion", item.maxRarity, item.minRarity)],
+        ["Base Promotion", itemUtils.promotionLink(item.promotion)],
       ],
       4
     );
@@ -778,7 +778,21 @@
 
     addDivider(container);
 
-    addRow(container, [["Drops From", sourceData.content(() => { const pill = createDropsFromPill(item); queueMicrotask(() => attachTooltipPinning(details)); return pill; }, {errorText:"Sources unavailable. Reload to retry."})]], 1);
+    if (item.name === "Shadowforged Pendant" && String(item.perk).startsWith("Sanctified Guard")) {
+      addRow(container, [["Perk discrepancy · Dec 15, 2026", "Patch 2 names Shadowstrike. The Codex maps client code 54 to Sanctified Guard. Check the item in game."]], 1);
+    }
+    const dropContent = sourceData.content(() => {
+      if (utils.hasSpecificTrinketDrops(item.name) && !getArmorDropSourceNames(item).length) {
+        const note = document.createElement("span");
+        note.className = "patch-note";
+        note.textContent = "Specific drop tables · Monsters unnamed in the December 15, 2026 patch.";
+        return note;
+      }
+      const pill = createDropsFromPill(item);
+      queueMicrotask(() => attachTooltipPinning(details));
+      return pill;
+    }, {errorText: "Sources unavailable. Reload to retry."});
+    addRow(container, [["Drops From", dropContent]], 1);
 
     addDivider(container);
 

@@ -78,7 +78,7 @@
   };
 
   const RARITY_MULTIPLIERS = [
-    { key: "normal", label: "Normal", multiplier: 1 },
+    { key: "normal", label: "Common", multiplier: 1 },
     { key: "rare", label: "Rare", multiplier: 4 },
     { key: "epic", label: "Epic", multiplier: 6 },
     { key: "mythical", label: "Mythical", multiplier: 10 },
@@ -115,10 +115,10 @@
     const numeric = Number(value);
     if (Number.isFinite(numeric)) {
       const rarity = RARITY_MULTIPLIERS[Math.min(Math.max(Math.floor(numeric), 0), RARITY_MULTIPLIERS.length - 1)];
-      return rarity?.key === "normal" ? "Regular" : rarity?.label || formatValue(value);
+      return rarity?.label || formatValue(value);
     }
     const normalized = normalizeFilterValue(value);
-    if (normalized === "normal" || normalized === "common") return "Regular";
+    if (["normal", "regular", "common"].includes(normalized)) return "Common";
     return formatValue(value);
   };
 
@@ -1196,15 +1196,7 @@
             item.minRarity
           ),
         ],
-        [
-          "Promotion",
-          createRarityValuePill(
-            item.shardPromotionAmount,
-            "Promotion",
-            item.maxRarityLabel || item.rarity,
-            item.minRarity
-          ),
-        ],
+        ["Base Promotion", itemUtils.promotionLink(item.shardPromotionAmount)],
       ],
       4
     );

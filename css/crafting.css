@@ -260,3 +260,16 @@
     height: 1.9rem;
   }
 }
+
+.boss-materials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.boss-materials a { background: var(--bg-panel-dark); border: 1px solid var(--border-soft); border-radius: 8px; color: var(--text-muted); font-size: .8rem; padding: 10px; text-align: center; text-decoration: none; }
+.boss-materials strong { display: block; color: var(--accent); margin-bottom: 4px; font-size: .9rem; }
+.boss-materials a:hover, .boss-materials a:focus-visible { border-color: var(--accent); }
+.systems-page #crafting-basics .system-disclosure { margin-top: 6px; }
+.systems-page #pending-costs summary { color: var(--gold); }
+.systems-page h2.crafting-armor-heading { margin-top: 18px; }
+@media (max-width: 600px) {
+  .boss-materials { grid-template-columns: 1fr; }
+  .boss-materials a { text-align: left; }
+  .boss-materials strong { float: left; width: 45%; margin-right: 6px; }
+}
