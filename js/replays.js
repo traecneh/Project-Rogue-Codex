@@ -4,13 +4,12 @@
   const atlas = new Image();
   const sprites = new Image();
   const lootImages = new Map();
-  const viewRadius = 14;
+  const { ReplayReader } = window;
+  const { lastAt, indexAt, viewRadius } = ReplayReader;
   const viewTiles = viewRadius * 2 + 1;
   const spriteSize = 16;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let replayCatalog, monsterRoles, comparison;
-  const { ReplayReader } = window;
-  const { lastAt, indexAt } = ReplayReader;
   const mobName = (id) => replayCatalog.monsters[id] || "Monster " + id;
   const fmt = (v) => v.toLocaleString("en-US");
   const actors = new Map();
@@ -388,12 +387,32 @@
   };
   $("trail").onchange = () => render(true);
   reducedMotion.addEventListener("change", () => render(true));
+  function lootSource(drop) {
+    if (!drop) return "Log only";
+    const source = drop.source || drop.playerSource;
+    return source ? "Likely from " + source : "Source unknown";
+  }
+
+  function pileLabel(items) {
+    // Keep sources aligned with their items even when new loot lands on an older stack.
+    const shown = items.slice(0, 14).sort((a, b) => (b.name === "Gold") - (a.name === "Gold"));
+    const source = lootSource(shown[0]);
+    const mixed = shown.some((item) => lootSource(item) !== source);
+    const names = shown.map((item) => {
+      let name = item.name;
+      if (name === "Gold") name = item.gold ? "Gold × " + fmt(item.gold) : "Gold (unknown amount)";
+      return mixed ? name + " (" + lootSource(item) + ")" : name;
+    });
+    return { name: names.join(", ") + (items.length > shown.length ? "…" : ""), source: mixed ? "" : source };
+  }
+
   let nearbyKey;
   function showNPCs(markers) {
     const near = $("near"),
       zone = $("hotspots"),
       tip = $("hint");
     const counts = new Map(),
+      loot = new Map(),
       wanted = new Set();
     const current = new Map([...zone.children].map((el) => [el.dataset.key, el]));
     function hide() {
@@ -421,6 +440,10 @@
     }
     for (const m of markers) {
       const role = npcRole(m.kind);
+      // Loot markers come first. An actor on the same tile can cover the
+      // ground button, so include the loot in the actor's tooltip too.
+      const tile = m.x + ", " + m.y;
+      if (role === "Loot") loot.set(tile, [m.name, m.source].filter(Boolean).join(" · "));
       if (!counts.has(role)) counts.set(role, { count: 0, sprite: m.sprite });
       counts.get(role).count++;
       const key = m.id + "-" + m.kind;
@@ -443,7 +466,8 @@
         zone.append(btn);
       }
       const name = m.name || role;
-      const extra = (name === role || name.startsWith(role + " · ") ? "" : role + " · ") + m.x + ", " + m.y;
+      const prefix = m.source || (name === role || name.startsWith(role + " · ") || m.player ? "" : role);
+      const extra = [prefix, role !== "Loot" && loot.get(tile), tile].filter(Boolean).join(" · ");
       btn.info = { name, extra, x: m.left, y: m.top, sprite: m.sprite };
       btn.setAttribute("aria-label", name + " · " + extra);
       btn.style.left = m.left + "px";
@@ -722,14 +746,10 @@
         ctx.fillRect(left - 4, top - 4, 8, 8);
         ctx.strokeRect(left - 4, top - 4, 8, 8);
       }
-      const contents = a.items
-        .filter((item) => item.name === "Gold")
-        .map((item) => (item.gold ? "Gold × " + fmt(item.gold) : "Gold (unknown amount)"));
-      for (const item of a.items) if (item.name !== "Gold") contents.push(item.name);
       nearby.push({
         id: "L" + id,
         kind: "Loot",
-        name: contents.slice(0, 14).join(", ") + (contents.length > 14 ? "…" : ""),
+        ...pileLabel(a.items),
         x: a.x,
         y: a.y,
         left,
@@ -1071,8 +1091,7 @@
           name.dataset.tier = item.rarity;
           attachItemTip(name, item);
         }
-        const source = drop?.source ? "Likely from " + drop.source : drop ? "Ground + backpack" : "Log only";
-        details.append(name, node("small", [item.imbuement, source].filter(Boolean).join(" · ")));
+        details.append(name, node("small", [item.imbuement, lootSource(drop)].filter(Boolean).join(" · ")));
         entry.append(when, icon, details);
         list.append(entry);
       }

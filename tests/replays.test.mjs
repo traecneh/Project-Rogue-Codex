@@ -46,10 +46,10 @@ function time(t) {
   data.writeUInt32LE(t);
   return record(1, data);
 }
-function state(hp = 200, shield = 0, x = 30, y = 60, override = 0, type = 0x0301, max = 200, base = 4) {
+function state(hp = 200, shield = 0, x = 30, y = 60, override = 0, type = 0x0301, max = 200, base = 4, id = 1) {
   const data = Buffer.alloc(52);
   data.writeUInt16BE(type, 2);
-  data.writeUInt16LE(1, 34);
+  data.writeUInt16LE(id, 34);
   data[36] = override;
   data[37] = 8;
   data.writeUInt16LE(base, 38);
@@ -207,6 +207,76 @@ test("the fictional example pairs kills with nearby removals and drops", () => {
   assert.equal(stats.absorbed, 20);
   assert.equal(stats.recovered, 28);
   assert.equal(stats.goldRate, 10800);
+  assert.deepEqual(Array.from(stats.itemPickups, ({ item, drop }) => [item.name, drop.playerSource || drop.source]), [
+    ["Magical Healing Potion", "Player 2"],
+    ["Greater Cure Potion", "Unknown Player"],
+    ["Broad Sword", "Orc Warrior"],
+  ]);
+});
+
+function packet(type, size, ...fields) {
+  const data = Buffer.alloc(size);
+  data.writeUInt16BE(type, 2);
+  for (const [offset, value] of fields) data.writeUInt16LE(value, offset);
+  return record(3, data);
+}
+const move = (id, x, y) => packet(0x0303, 10, [4, x], [6, y], [8, id]);
+const potion = (id, x, y) => packet(0x0c01, 76, [12, id], [14, 5], [16, 20], [18, 3], [22, x], [24, y]);
+const orc = (id, x, y) => packet(0x0401, 24, [4, id], [6, x], [8, y], [20, 109]);
+const vanish = (id) => packet(0x0402, 6, [4, id]);
+const drops = (part) => Array.from(part.events, (e) => e.fields).filter((f) => f?.ground);
+
+test("player estimates use the nearest eligible player at first appearance, even when packets arrive out of order", async () => {
+  const other = state(100, 0, 32, 60, 73, 0x0301, 200, 4, 2);
+  const run = await reader.parse(recording([
+    other, state(), time(100), potion(1, 31, 60), other, // Equidistant.
+    time(150), potion(2, 30, 60), potion(3, 29, 61), potion(4, 32, 60), potion(5, 34, 60),
+    time(200), potion(6, 31, 60), move(2, 31, 60), // Under the second player.
+    time(300), move(2, 32, 61), potion(7, 31, 61), // Adjacent beats diagonal.
+    time(400), packet(0x0302, 6, [4, 2]), potion(8, 32, 61), potion(6, 31, 60),
+    time(500), packet(0x0c0b, 6, [4, 6]), time(600), potion(6, 31, 60), record(9),
+  ]));
+  const items = drops(run.parts[0]);
+  assert.equal(run.parts.length, 1);
+  assert.equal(run.count, 1);
+  assert.equal(run.health.length, 1);
+  assert.equal(run.appearances.length, 1);
+  assert.equal(run.parts[0].points[0].x, 30);
+  assert.deepEqual(items.map((d) => d.playerSource), [
+    "Unknown Player", "Recorded Player", "Recorded Player", "Player 2", undefined,
+    "Player 2", "Player 2", undefined, "Player 2", "Recorded Player",
+  ]);
+  assert.equal(items[5], items[8]); // A refresh keeps the original source.
+  assert.ok(items.every((d) => !d.source));
+  assert.equal(run.kills.length, 0);
+});
+
+test("initial loot and newly revealed tiles cannot be attributed to someone standing next to them", async () => {
+  const run = await reader.parse(recording([
+    state(), potion(1, 30, 60), time(100), potion(2, 45, 60), move(2, 45, 60), move(1, 31, 60),
+    time(120), potion(3, 45, 61), time(300), potion(4, 45, 59), potion(5, 31, 60),
+    time(400), move(1, 120, 120), potion(6, 120, 120), time(500), potion(7, 121, 120), record(9),
+  ]));
+  assert.deepEqual(drops(run.parts[0]).map((d) => d.playerSource), [
+    "Unknown Player", "Unknown Player", "Unknown Player", "Player 2", "Recorded Player",
+  ]);
+  assert.deepEqual(drops(run.parts[1]).map((d) => d.playerSource), ["Unknown Player", "Recorded Player"]);
+});
+
+test("only exact, unambiguous recent monster kills take precedence over player proximity", async () => {
+  const run = await reader.parse(recording([
+    state(), orc(1, 31, 60), time(100), potion(1, 31, 60), // Live monster.
+    time(200), log(2, "Orc: 150"), time(210), potion(2, 31, 60), potion(3, 31, 60), vanish(1),
+    time(300), orc(2, 30, 60), orc(3, 30, 60), log(2, "Orc: 150"),
+    time(310), vanish(2), potion(4, 30, 60), vanish(3), // Two candidates.
+    time(400), orc(4, 30, 60), log(2, "Orc: 150"), time(461), vanish(4), potion(5, 30, 60),
+    time(500), orc(5, 30, 60), log(2, "Orc: 150"), time(510), vanish(5), potion(6, 31, 60),
+    time(600), potion(7, 30, 60), record(9),
+  ]));
+  const items = drops(run.parts[0]);
+  assert.equal(run.kills.length, 1);
+  assert.deepEqual(items.map((d) => d.source), [undefined, "Orc", "Orc", undefined, undefined, undefined, undefined]);
+  assert.deepEqual(items.map((d) => d.playerSource), [undefined, undefined, undefined, undefined, undefined, undefined, "Recorded Player"]);
 });
 
 test("appearance transitions are independent of walks, health caps and duplicate notifications", async () => {

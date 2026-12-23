@@ -1481,7 +1481,11 @@ async function runReplaysSpec(browser, baseUrl) {
     await page.keyboard.press("Escape");
     await appearance.waitFor({state: "hidden"});
     await page.locator("#place").getByText("Garnea").waitFor();
-    await page.locator('#hotspots button[aria-label*="Gold × 90"]').waitFor();
+    await page.locator('#hotspots button[aria-label*="Gold × 90 · Likely from Orc"]').waitFor();
+    await page.locator('#hotspots button[aria-label*="Greater Cure Potion · Likely from Unknown Player"]').focus();
+    await page.locator("#hint").getByText(/Likely from Unknown Player/).waitFor();
+    await page.locator('#hotspots button[aria-label^="Player 2 · Magical Healing Potion · Likely from Player 2"]').focus();
+    await page.locator("#hint").getByText(/Likely from Player 2/).waitFor();
     const playerMap = await page.locator("#map").boundingBox();
     if (Math.abs(playerMap.width - playerMap.height) > 0.5) throw new Error("Expected a square player map");
     const guard = page.locator('#hotspots button[aria-label^="Elven Guard"]');
@@ -1539,6 +1543,8 @@ async function runReplaysSpec(browser, baseUrl) {
     if (await loot.getByText("Items / hour").count() || await pickups.count()) throw new Error("Unexpected initial loot display");
     await toggle.press("Enter");
     await pickups.getByText("Likely from Orc Warrior").waitFor();
+    await pickups.getByText("Likely from Player 2").waitFor();
+    await pickups.getByText("Likely from Unknown Player").waitFor();
     await loot.locator(".pickup-row td").click();
     await pickups.waitFor({ state: "hidden" });
     await toggle.click();
@@ -1548,6 +1554,7 @@ async function runReplaysSpec(browser, baseUrl) {
     if (await pickups.count() || await toggle.count()) throw new Error("Orc loot should only contain gold");
     await filters.getByRole("button", {name: "Humanoid"}).click();
     await page.locator("#analysisData tr").filter({hasText: "Damage dealt"}).getByText("370").waitFor();
+    if (await pickups.getByText(/Player/).count()) throw new Error("Player drops leaked into monster loot");
     await filters.getByRole("button", {name: "All", exact: true}).click();
     await pickups.getByRole("button", {name: /View Broad Sword at/}).click();
     if (await page.locator("#seek").inputValue() !== "24500") throw new Error("Pickup link missed its backpack update");

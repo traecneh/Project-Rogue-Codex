@@ -18,6 +18,7 @@
   }
   const mobName = (id) => replayCatalog.monsters[id] || "Monster " + id;
   const goldKey = "3/20/0";
+  const viewRadius = 14;
   function locationAt(point) {
     const areas = replayCatalog.locales;
     const x = Math.floor(point.x / 16);
@@ -204,12 +205,108 @@
     return items.sort((a, b) => a.time - b.time);
   }
 
-  function analyze(data, parts, start, duration) {
-    const attacks = [],
-      removals = [],
-      drops = new Map(),
-      removed = new Map(),
+  const tileKey = ({ x, y }) => x + "/" + y;
+  const distance = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+
+  function likelyPlayer(drop, center, actors, vanished) {
+    // A player can drop underfoot or one tile away, including diagonals.
+    // Ignore distant players, even if one is the closest in the whole scene.
+    if (actors.size + vanished.size > 512) return;
+    for (const mob of vanished.values()) if (distance(mob, drop) <= 1) return;
+    let best = Infinity,
+      name;
+    function consider(player, label) {
+      if (distance(player, drop) > 1 || distance(player, center) > viewRadius) return;
+      const d = (player.x - drop.x) ** 2 + (player.y - drop.y) ** 2;
+      if (d < best) {
+        name = label;
+        best = d;
+      } else if (d === best) name = "Unknown Player";
+    }
+    consider(center, "Recorded Player");
+    for (const actor of actors.values()) {
+      if (actor.mob && distance(actor, drop) <= 1) return;
+      if (actor.player) consider(actor, actor.name);
+    }
+    return name;
+  }
+
+  function trackLoot(parts, outgoing) {
+    const removed = new Map(),
       kills = [];
+    for (const { events, points } of parts) {
+      const actors = new Map(),
+        ground = new Map();
+      for (let i = 0; i < events.length; ) {
+        // Resolve a whole timestamp together. Ground and actor packets can
+        // arrive in either order. Never carry actors across a map transition.
+        const time = events[i].time;
+        const appeared = new Map(),
+          vanished = new Map();
+        while (i < events.length && events[i].time === time) {
+          const event = events[i++];
+          const { id, fields } = event;
+          if (fields?.ground) {
+            const old = ground.get(id);
+            const tile = tileKey(fields);
+            if (old?.key === fields.key && tileKey(old) === tile) {
+              event.fields = old; // Refresh, not a second drop.
+              continue;
+            }
+            ground.set(id, fields);
+            if (!appeared.has(tile)) appeared.set(tile, []);
+            appeared.get(tile).push(fields);
+          } else if (!fields && ground.has(id)) {
+            const drop = ground.get(id);
+            const key = time + "/" + drop.key;
+            removed.set(key, removed.has(key) ? null : drop);
+            ground.delete(id);
+          } else if (fields?.mob || fields?.player) {
+            actors.set(id, fields);
+          } else if (actors.has(id)) {
+            const actor = actors.get(id);
+            if (fields) actors.set(id, { ...actor, ...fields });
+            else {
+              if (actor.mob) {
+                const tile = tileKey(actor);
+                vanished.set(tile, vanished.has(tile) ? { ...actor, ambiguous: true } : actor);
+              }
+              actors.delete(id);
+            }
+          }
+        }
+        if (!appeared.size) continue;
+        const center = lastAt(points, time);
+        const before = lastAt(points, center.time - 1);
+        const hit = lastAt(outgoing, time);
+        for (const [tile, pile] of appeared) {
+          const drop = pile[0];
+          const mob = vanished.get(tile);
+          if (
+            mob && !mob.ambiguous && hit && !hit.kill && time - hit.time <= 60 && mobName(mob.kind) === hit.who
+          ) {
+            hit.kill = true;
+            kills.push(hit);
+            for (const item of pile) item.source = hit.who;
+            continue;
+          }
+          // A newly visible tile may have held its loot long before this step.
+          // Allow one update for the edge of the 29 x 29 view to fill in.
+          const revealed =
+            time === points[0].time ||
+            distance(center, drop) > viewRadius ||
+            (before && time - center.time <= 60 && distance(before, drop) > viewRadius);
+          const player = revealed ? "Unknown Player" : likelyPlayer(drop, center, actors, vanished);
+          // Only monster sources participate in opponent-filtered loot totals.
+          if (player) for (const item of pile) item.playerSource = player;
+        }
+      }
+    }
+    return { removed, kills };
+  }
+
+  function analyze(data, parts, start, duration) {
+    const attacks = [];
     let gold = 0,
       hitSum = 0,
       hurtSum = 0,
@@ -256,30 +353,6 @@
       }
       logs.push(e);
     }
-    for (const part of parts) {
-      const ids = new Map(),
-        ground = new Map();
-      for (const { id, time, fields } of part.events) {
-        if (fields?.ground) {
-          ground.set(id, fields);
-          const tile = [time, fields.x, fields.y].join("/");
-          if (!drops.has(tile)) drops.set(tile, []);
-          drops.get(tile).push(fields);
-        } else if (!fields && ground.has(id)) {
-          const drop = ground.get(id);
-          const key = time + "/" + drop.key;
-          removed.set(key, removed.has(key) ? null : drop);
-          ground.delete(id);
-        }
-        if (fields?.mob) ids.set(id, fields);
-        else if (ids.has(id)) {
-          if (fields === null) {
-            removals.push({ ...ids.get(id), time });
-            ids.delete(id);
-          } else ids.set(id, { ...ids.get(id), ...fields });
-        }
-      }
-    }
     const outgoing = attacks.filter((e) => e.code === 2 && !e.miss);
     // The log precedes related state updates by about one frame in the sample.
     const refresh = [...data.health, ...data.gears].sort((a, b) => a.time - b.time);
@@ -299,21 +372,7 @@
         if (absorbed > 0) e.extra.unshift(fmt(absorbed) + " shield · " + fmt(taken) + " HP");
       }
     }
-    const tiles = new Set();
-    for (const mob of removals) {
-      const tile = [mob.time, mob.x, mob.y].join("/");
-      if (tiles.has(tile)) drops.delete(tile); // Multiple possible sources.
-      tiles.add(tile);
-    }
-    for (const mob of removals) {
-      const pile = drops.get([mob.time, mob.x, mob.y].join("/"));
-      if (!pile) continue;
-      const e = lastAt(outgoing, mob.time);
-      if (!e || e.kill || mob.time - e.time > 60 || mobName(mob.kind) !== e.who) continue;
-      e.kill = true;
-      for (const drop of pile) drop.source = e.who;
-      kills.push(e);
-    }
+    const { removed, kills } = trackLoot(parts, outgoing);
     const pickups = matchPickups(data.bags, removed);
     // Ignore duplicate gear refreshes during combat. Rolls and extra perks
     // distinguish two copies of the same item.
@@ -473,7 +532,7 @@
     };
   }
 
-  const near = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 2;
+  const near = (a, b) => distance(a, b) <= 2;
   class ReplayError extends Error {}
   function requireValid(
     ok,
@@ -560,16 +619,19 @@
       }
       if (kind !== 3 || n < 4 || u16(p) !== 0) continue;
       const type = view.getUint16(p + 2);
+      const playerState = (type === 0x0301 || type === 0x0306) && n === 52;
+      const playerMove = type === 0x0303 && n === 10;
+      const playerId = playerState ? u16(p + 34) : playerMove ? u16(p + 8) : 0;
       // Appearance can change without movement. In particular, the first
       // packet after removing an item may still have HP above the new max.
-      if ((type === 0x0301 || type === 0x0306) && n === 52 && u16(p + 34) === 1) {
+      if (playerState && playerId === 1) {
         const override = data[p + 36],
           base = u16(p + 38);
         const last = combat.appearances.at(-1);
         if (last?.override !== override || last.base !== base)
           combat.appearances.push({ time, ...playerAppearance(override, base) });
       }
-      if (type === 0x0301 && n === 52 && u16(p + 34) === 1) {
+      if (type === 0x0301 && playerId === 1) {
         const max = u16(p + 46),
           hp = u16(p + 48),
           previous = combat.health.at(-1);
@@ -580,7 +642,7 @@
         }
       }
       const xy = (offset) => ({ x: u16(p + offset), y: u16(p + offset + 2) });
-      if ((type === 0x0301 && n === 52 && !track) || (type === 0x0303 && n === 10 && u16(p + 8) === 1)) {
+      if (playerId === 1 && ((type === 0x0301 && !track) || playerMove)) {
         const point = { ...xy(type === 0x0301 ? 40 : 4), time };
         requireValid(point.x < 8192 && point.y < 4096);
         requireValid(++count <= 20000, limitMessage);
@@ -602,6 +664,13 @@
         track.points.push(point);
       } else if (track) {
         const event = (id, fields) => track.events.push({ time, id, fields });
+        // Treat other player slots as anonymous, replay-local markers.
+        if (playerId > 1) {
+          const pos = xy(playerState ? 40 : 4);
+          if (pos.x < 8192 && pos.y < 4096)
+            event("U" + playerId, { ...pos, player: true, kind: "Player", name: "Player " + playerId });
+        }
+        if (type === 0x0302 && n === 6 && u16(p + 4) > 1) event("U" + u16(p + 4), null);
         if (type === 0x0401 && n === 24)
           event("M" + u16(p + 4), {
             ...xy(6),
@@ -665,31 +734,28 @@
     );
     const part = { time: 0, points: route, name: "Garnea", events: [] };
     const act = (time, id, fields) => part.events.push({ time, id, fields });
+    const loot = (time, id, x, y, key) => {
+      const [name, img] = replayCatalog.items[key];
+      act(time, id, { x, y, key, name, img, ground: true });
+    };
     act(0, 1, { x: 1358, y: 1901, kind: 75, name: "" });
+    loot(1960, "L3", 1372, 1895, "3/20/7"); // Already on the eastern edge.
     act(2100, "M1", { x: 1371, y: 1894, mob: true, kind: 109, hp: 130, max: 130, name: "" });
+    act(3300, "U2", { x: 1370, y: 1897, player: true, kind: "Player", name: "Player 2" });
+    loot(4000, "L4", 1370, 1896, "3/20/5");
     act(4800, "M2", { x: 1375, y: 1892, mob: true, kind: 112, hp: 240, max: 240, name: "" });
     act(6420, "M1", { x: 1370, y: 1895 });
+    act(8100, "U2", { x: 1370, y: 1896 });
     act(9010, "M1", null);
-    act(9010, "L1", {
-      x: 1370,
-      y: 1895,
-      name: "Gold",
-      key: goldKey,
-      img: replayCatalog.items["3/20/0"]?.[1],
-      ground: true,
-    });
+    loot(9010, "L1", 1370, 1895, goldKey);
+    act(10200, "U2", null);
     act(11500, "M2", { x: 1373, y: 1893 });
+    act(14500, "L4", null);
     act(15800, "L1", null);
     act(17310, "M2", { x: 1373, y: 1893, hp: 112 });
     act(20810, "M2", null);
-    act(20810, "L2", {
-      x: 1373,
-      y: 1893,
-      name: "Broad Sword",
-      key: "1/1/10",
-      img: replayCatalog.items["1/1/10"]?.[1],
-      ground: true,
-    });
+    loot(20810, "L2", 1373, 1893, "1/1/10");
+    act(21400, "L3", null);
     act(24500, "L2", null);
     const lines = [
       [7100, 5, "Orc: Miss"],
@@ -720,15 +786,20 @@
     const gears = [
       { time: 0, rows: [item("1/3/35", 1, 0, [2, 3, 1], 2), item("2/13/32", 1, 13, [1, 1, 4], 1)] },
     ];
-    const bags = [{ time: 0, rows: [item("3/20/5", 4)] }];
-    bags.push({ time: 15800, rows: [...bags[0].rows, item("3/20/0", 90)] });
-    bags.push({ time: 24500, rows: [...bags[1].rows, item("1/1/10", 1)] });
+    const bags = [
+      { time: 0, rows: [item("3/20/5", 4)] },
+      { time: 14500, rows: [item("3/20/5", 5)] },
+    ];
+    bags.push({ time: 15800, rows: [...bags.at(-1).rows, item(goldKey, 90)] });
+    bags.push({ time: 21400, rows: [...bags.at(-1).rows, item("3/20/7", 1)] });
+    bags.push({ time: 24500, rows: [...bags.at(-1).rows, item("1/1/10", 1)] });
     const appearances = [{ time: 0, ...playerAppearance(0, 4) }];
     return analyze({ count: route.length, health, gears, bags, lines, appearances }, [part], null, time);
   }
 
   window.ReplayReader = {
     ReplayError,
+    viewRadius,
     loadCatalog,
     gearPayload,
     plannerEquipment,
