@@ -146,7 +146,11 @@
         let tooltipTrigger = null;
         let tooltipAnchorRect = null;
         let tooltipTimer = null;
+        let tooltipFocusFrame = null;
         const hideTooltip = () => {
+          // A click or Escape can arrive before the focus event's deferred positioning.
+          if (tooltipFocusFrame !== null) window.cancelAnimationFrame(tooltipFocusFrame);
+          tooltipFocusFrame = null;
           window.clearTimeout(tooltipTimer);
           tooltip.hidden = true;
           tooltipTrigger?.removeAttribute("aria-describedby");
@@ -173,9 +177,12 @@
         const bindPlannerTooltip = (trigger) => {
           trigger.addEventListener("mouseenter", () => showTooltip(trigger));
           trigger.addEventListener("mouseleave", scheduleTooltipHide);
-          trigger.addEventListener("focus", () => window.requestAnimationFrame(() => {
-            if (document.activeElement === trigger) showTooltip(trigger);
-          }));
+          trigger.addEventListener("focus", () => {
+            tooltipFocusFrame = window.requestAnimationFrame(() => {
+              tooltipFocusFrame = null;
+              if (document.activeElement === trigger) showTooltip(trigger);
+            });
+          });
           trigger.addEventListener("blur", hideTooltip);
           trigger.addEventListener("click", () => showTooltip(trigger));
         };

@@ -4565,6 +4565,19 @@ async function assertBuildPlannerCorrections(page, baseUrl) {
   if (overflow) throw new Error('Build Planner overflows on mobile');
   await assertPlannerPerkTooltip(page, 'Parry (T1)', ['(6/7/9/10)%', '70%'], 'tap');
 
+  // Exercise focus, click and Escape in one frame, before deferred focus positioning runs.
+  const staysDismissed = await page.locator('#sum-perks button').filter({ hasText: 'Parry (T1)' }).evaluate(async chip => {
+    chip.blur();
+    chip.focus();
+    chip.click();
+    const tip = document.querySelector('#planner-tooltip');
+    if (tip.hidden) return false;
+    chip.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    return tip.hidden && !chip.hasAttribute('aria-describedby');
+  });
+  if (!staysDismissed) throw new Error('Deferred focus reopened a dismissed planner tooltip');
+
   // Duplicate-name fixture tests identity independently of mutable production names/allowlists.
   await page.route('**/weapons_data05.json*', async (route) => {
     const response = await route.fetch();
