@@ -6,6 +6,12 @@
 .discord-cta-arrow { margin-left: 14px; font-size: 20px; }
 .play-invite-note { max-width: 310px; margin: 12px 0 0; color: #9fb7be; font-size: 11px; line-height: 1.7; }
 .play-setup { margin-top: 30px; }
+.play-step-card p { overflow-wrap: anywhere; }
+.play-shortcuts { margin-top: 22px; font-size: 13px; }
+.play-shortcuts summary { color: var(--accent); cursor: pointer; width: fit-content; }
+.play-shortcuts dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin-bottom: 0; }
+.play-shortcuts dt { font-weight: 600; }
+.play-shortcuts dd { margin: 0; color: var(--text-muted); }
 .play-setup-heading { display: flex; gap: 16px; flex-wrap: wrap; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
 .play-setup-heading h2 { margin: 0; font-size: 21px; color: #e8f0f0; letter-spacing: -.02em; }
 .play-step-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; gap: 0; padding: 0; margin: 0; }

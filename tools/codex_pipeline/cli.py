@@ -164,6 +164,7 @@ VALIDATED_HTML_PATHS = [
     REPO_ROOT / "pages" / "systems" / "re-roll.html",
     REPO_ROOT / "pages" / "systems" / "deconstruct.html",
     REPO_ROOT / "pages" / "systems" / "ascend.html",
+    REPO_ROOT / "pages" / "systems" / "mastery.html",
     REPO_ROOT / "pages" / "systems" / "purge.html",
     REPO_ROOT / "pages" / "systems" / "encounter.html",
     REPO_ROOT / "pages" / "systems" / "pvp-system.html",
@@ -2555,15 +2556,17 @@ def _configured_gf_json_dir(args: argparse.Namespace, *, client_root: Path | Non
         return fallback_dir
     log_path = CLIENT_LOG_PATH if client_root is None else client_root / "ProjectRogue.log"
     try:
+        # A release may retire entire atlases. Never mix them with older extractions.
+        atlas_dir = GENERATED_GRAPHICS_PACK_DIR / file_sha256(graphics_pack_path)
         extract_vpack_files(
             graphics_pack_path,
-            GENERATED_GRAPHICS_PACK_DIR,
+            atlas_dir,
             log_path=log_path,
         )
     except (OSError, VpackError) as exc:
         raise ExportError(f"failed to extract graphics VPACK: {exc}") from exc
-    print(f"GRAPHICS SOURCE: {graphics_pack_path} -> {GENERATED_GRAPHICS_PACK_DIR}")
-    return GENERATED_GRAPHICS_PACK_DIR
+    print(f"GRAPHICS SOURCE: {graphics_pack_path} -> {atlas_dir}")
+    return atlas_dir
 
 
 def _print_client_inventory_diff(report) -> None:

@@ -545,6 +545,17 @@
     return name ? `pages/items/weapons.html?weapon=${encodeURIComponent(name)}` : "pages/items/weapons.html";
   }
 
+  // The packed use_req_type lives in the legacy armor field unknown_18.
+  // The amount alone is ambiguous: 2 and 6 are also ordinary levels.
+  function armorSpecialRequirement(fields) {
+    const type = Number(fields.use_req_type ?? fields.unknown_18);
+    if (type === 7) return "Evil Reputation";
+    if (type === 8) return "Holy Reputation";
+    // The client distinguishes these from player level but supplies no type legend.
+    if (type > 0 && type !== 5) return `${fields.player_level_requirement} (type unverified)`;
+    return "";
+  }
+
   function buildArmorDetailUrl(item) {
     const raw = item && typeof item === "object" ? item.id ?? item.name : item;
     const name = normalizeDropName(raw);
@@ -646,6 +657,7 @@
     buildMonsterDetailUrl,
     buildWeaponDetailUrl,
     buildArmorDetailUrl,
+    armorSpecialRequirement,
     getDropSourceItemNamesByMonster,
     getDropSourceMonsterIdsByItem,
     loadDropSources,

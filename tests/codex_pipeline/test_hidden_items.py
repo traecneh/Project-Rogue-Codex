@@ -62,6 +62,15 @@ RAGE_DIVINITY_WEAPONS = {
 
 
 class HiddenItemRulesTests(unittest.TestCase):
+    def test_only_the_leveled_flaming_sword_is_in_the_public_catalog(self):
+        from tools.codex_pipeline.hidden_items import load_hidden_item_rules
+
+        rules = load_hidden_item_rules()
+        weapons = json.loads(WEAPONS_DATA_PATH.read_text(encoding="utf-8"))
+        matches = [item for item in weapons if item["name"] == "Flaming Sword"]
+        self.assertEqual([221], [item["id"] for item in matches if not rules.is_hidden_record("weapons", item)])
+        self.assertEqual({269, 270}, {item["id"] for item in matches if item["fields"]["level_requirement"] == 0})
+
     def test_audited_combat_monsters_are_visible_and_complete(self):
         allowlists = json.loads(ALLOWLISTS_PATH.read_text(encoding="utf-8"))
         allowed_monsters = set(allowlists["monsters"]["allow"])

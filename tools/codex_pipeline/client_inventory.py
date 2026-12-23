@@ -82,6 +82,7 @@ class ClientInventoryReport:
     atlases: list[AtlasInventoryEntry]
     diagnostics: list[DiagnosticFile]
     issues: list[str]
+    reference_files: list[dict[str, str]] = field(default_factory=list)
 
     @property
     def ready(self) -> bool:
@@ -320,6 +321,16 @@ def build_client_inventory_report(
 
     root_files, root_issues = _build_root_file_inventory(client_root)
     issues.extend(root_issues)
+    # These ship outside the two packs. Keep only release file names and hashes.
+    reference_files = []
+    data_dir = client_root / "Data"
+    for path in [data_dir / "help.dat", *sorted((data_dir / "Backdrops").glob("scene_*.txt"))]:
+        if path.is_file():
+            digest = _sha256_file(path)
+            if not digest:
+                issues.append(f"failed to read reference file: {path.name}")
+            else:
+                reference_files.append({"path": path.relative_to(client_root).as_posix(), "sha256": digest})
     atlases, atlas_issues = _build_atlas_inventory(gf_json_dir)
     issues.extend(atlas_issues)
     diagnostics, diagnostic_issues = _build_diagnostics(client_root)
@@ -379,6 +390,7 @@ def build_client_inventory_report(
         atlases=atlases,
         diagnostics=diagnostics,
         issues=issues,
+        reference_files=reference_files,
     )
 
 
@@ -389,6 +401,7 @@ def _path_string(path: Path) -> str:
 def build_client_inventory_snapshot(report: ClientInventoryReport) -> dict[str, object]:
     return {
         "schema_version": 1,
+        "reference_files": report.reference_files,
         "root_files": [
             {
                 "path": _path_string(file.path),
@@ -576,6 +589,13 @@ def diff_client_inventory_snapshots(
     if vpack_summary:
         entries.append(ClientInventoryDiffEntry("vpack", "rogue_data.vpack", "changed", vpack_summary))
 
+    _diff_indexed_section(
+        entries,
+        "reference_files",
+        previous.get("reference_files"),
+        current.get("reference_files"),
+        ["sha256"],
+    )
     _diff_indexed_section(
         entries,
         "root_files",

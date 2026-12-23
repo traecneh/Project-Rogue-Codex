@@ -18,6 +18,7 @@ ARMORS = 'pages/items/armors_data06.json'
 MONSTERS = 'pages/enemies/monsters_data03.json'
 PERKS = 'pages/systems/perks.json'
 ALLOWLISTS = 'data/allowlists.json'
+MATERIALS = 'data/equipment-materials.json'
 DROPS = 'data/codex-overrides/drop_sources.json'
 RESISTS = 'pages/systems/resistances.json'
 RELATIONSHIPS = ['data/codex-overrides/item_relationships.json','data/codex-overrides/item_relationship_targets.json']
@@ -65,6 +66,9 @@ def build(root=ROOT):
     result = subprocess.run(['node',str(root/'tools/build_search_index.mjs'),str(root)],input=json.dumps(texts),capture_output=True,text=True,encoding='utf-8',check=True)
     index = (result.stdout.strip()+'\n').encode('utf-8')
     entries = json.loads(result.stdout)['entries']
+    # Give materials a route back to every visible item without fetching two gear catalogs.
+    equipment = {}
+    public_urls = {entry['url'] for entry in entries}
     for page, (dataset,folder,query,category) in CATALOGS.items():
         descriptor = descriptors[page]
         descriptor.update(dataset=dataset,imageFolder=folder,queryKey=query)
@@ -79,6 +83,18 @@ def build(root=ROOT):
         else: descriptor['details'] = RELATIONSHIPS
         public = {entry['title'] for entry in entries if entry['category'] == category}
         rows = [row for row in json.loads((root/dataset).read_text(encoding='utf-8')) if row.get('name') in public]
+        if dataset in (WEAPONS, ARMORS):
+            rows = [row for row in rows if f"{page}?{query}={row['id']}" in public_urls]
+            for row in rows:
+                fields = row['fields']
+                if not fields.get('crafting_material_name') or fields.get('crafting_material_amount', 0) <= 0:
+                    continue
+                equipment.setdefault(str(fields['crafting_material_type']), []).append({
+                    'name': row['name'], 'quantity': fields['crafting_material_amount'],
+                    'href': f"{page}?{query}={row['id']}",
+                })
+        elif folder == 'collectables':
+            descriptor['details'] = [*RELATIONSHIPS, MATERIALS]
         def rank(row):
             fields = row.get('fields',{})
             if dataset in (WEAPONS,MONSTERS):
@@ -98,16 +114,19 @@ def build(root=ROOT):
     for page in ['pages/stats/strength.html','pages/stats/constitution.html','pages/stats/dexterity.html']:
         descriptors[page]['data'] = [WEAPONS,ALLOWLISTS]
     descriptors['pages/stats/resistances.html']['data'] = [MONSTERS,RESISTS,ALLOWLISTS]
-    files = {'data/search-index.json':digest(index)}
+    for group in equipment.values():
+        group.sort(key=lambda entry: (entry['quantity'], entry['name']))
+    materials = (json.dumps(equipment, sort_keys=True, separators=(',', ':'))+'\n').encode('utf-8')
+    files = {'data/search-index.json':digest(index), MATERIALS:digest(materials)}
     for folder in ('pages','data'):
         for path in sorted((root/folder).rglob('*.json')):
             relative = path.relative_to(root).as_posix()
-            if relative in ('data/browser-release.json','data/search-index.json'): continue
+            if relative in ('data/browser-release.json','data/search-index.json',MATERIALS): continue
             files[relative] = digest(path.read_text(encoding='utf-8').replace('\r\n','\n').encode('utf-8'))
     for path in sorted((root/'images').glob('*/manifest.json')):
         files[path.relative_to(root).as_posix()] = digest(path.read_text(encoding='utf-8').encode('utf-8'))
     manifest = json.dumps({'schema':1,'files':dict(sorted(files.items())),'pages':descriptors},separators=(',',':'))+'\n'
-    outputs = {'data/search-index.json':index,'data/browser-release.json':manifest.encode('utf-8')}
+    outputs = {'data/search-index.json':index,'data/browser-release.json':manifest.encode('utf-8'), MATERIALS: materials}
     for n in (1,2):
         with Image.open(root/f'images/logo-{n}.png') as image:
             for size in (128,256):

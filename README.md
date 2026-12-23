@@ -45,6 +45,8 @@ npm run test:browser-cache
 
 This prepares `data/search-index.json`, per-file JSON content versions in `data/browser-release.json`, and 128/256-pixel navigation logos. The browser validates the small release manifest on each document and reuses data only when its content version matches. Standard `refresh-manifest` game-data updates rebuild these assets automatically. CI rejects stale generated assets.
 
+The same build creates `data/equipment-materials.json` from visible equipment records. Collectable details use this small index to link back to gear. Quantities and sale values come from the client. Confirm availability and shop prices in game.
+
 Catalog tables render after their own records and visibility rules load (plus equipment perk labels where needed). Supporting details load afterward and update only their own sections. Hovering a local page link for 150 ms, or focusing it with the keyboard, warms that destination's versioned assets and data. Prefetch waits for the current catalog, limits itself to four destinations per document, and skips data-saving or very slow connections.
 
 The first pipeline slice validates weapons, armors, monsters, image manifests, inline page scripts, special drop-source overrides from `data/codex-overrides/drop_sources.json`, and corrupted perk label overrides from `data/codex-overrides/perk_labels.json`.

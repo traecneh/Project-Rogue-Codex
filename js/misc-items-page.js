@@ -158,6 +158,7 @@
     if (value === null || value === undefined || value === "") return "None";
     const numeric = Number(value);
     if (Number.isFinite(numeric)) {
+      if (page.queryKey === "collectable" && numeric === 12) return "Crafting material";
       return numeric === 0 ? "None" : `Use Type ${formatNumber(numeric)}`;
     }
     return titleCase(value);
@@ -561,6 +562,31 @@
     return panel;
   };
 
+  let equipmentByMaterial = {};
+  const equipmentData = utils.createDeferredData(async () => {
+    const data = await fetchJsonCached(new URL("data/equipment-materials.json", document.baseURI).toString());
+    if (!data) throw new Error("Equipment data unavailable");
+    equipmentByMaterial = data;
+  });
+
+  const createEquipmentLinks = (item) => {
+    const recipes = equipmentByMaterial[item.id];
+    if (!recipes?.length) return null;
+    const links = document.createElement("div");
+    links.className = "material-equipment";
+    for (const { name, quantity, href } of recipes) {
+      const link = document.createElement("a");
+      link.href = href;
+      const cost = document.createElement("span");
+      cost.textContent = formatNumber(quantity);
+      link.append(cost, name);
+      link.setAttribute("aria-label", `${name} uses ${formatNumber(quantity)} ${item.name}`);
+      link.title = `${formatNumber(quantity)} ${item.name} per ${name}. Check availability in game.`;
+      links.appendChild(link);
+    }
+    return createCell("Cost per item · client data", links);
+  };
+
   const setDetails = (item, options = {}) => {
     if (!item) return;
     detailFields.name.textContent = item.name || "Unknown";
@@ -571,7 +597,10 @@
     container.innerHTML = "";
     container.appendChild(createDetailSummary(item));
     container.appendChild(relationshipData.content(() => createRelationshipPanel(item), {errorText:"Item context unavailable. Reload to retry."}));
-    appendRow(container, [["Crafting Data", createCraftingSummary(item)]], 1);
+    if (page.queryKey === "collectable") {
+      container.appendChild(equipmentData.content(() => createEquipmentLinks(item), {errorText:"Equipment data unavailable."}));
+    }
+    if (item.craftingData) appendRow(container, [["Crafting Data", createCraftingSummary(item)]], 1);
     appendDivider(container);
     appendRow(
       container,

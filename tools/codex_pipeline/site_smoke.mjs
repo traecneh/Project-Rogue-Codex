@@ -103,6 +103,7 @@ const standaloneSmokeRuns = [
   { id: "ascend", checkIds: [], run: runAscendSpec, summary: "progression reference, decision guidance, related links" },
   { id: "craft", checkIds: [], run: runCraftSpec, summary: "ascendancy shop, imbuement crafting, related links" },
   { id: "imbuements", checkIds: [], run: runImbuementsSpec, summary: "targeting flow, source mechanics, related links" },
+  { id: "mastery", checkIds: [], run: runMasterySpec, summary: "keystone groups, permanent choice, mobile navigation" },
   { id: "purge", checkIds: [], run: runPurgeSpec, summary: "cleanup roles, recovery rules, related links" },
   { id: "encounter", checkIds: [], run: runEncounterSpec, summary: "state flow, elite variants, related links" },
   { id: "pvp", checkIds: [], run: runPvpSpec, summary: "rule reference, loot flow, related links" },
@@ -194,16 +195,14 @@ async function main() {
   const selectedStandaloneRuns = impactPlan
     ? standaloneSmokeRuns.filter((run) => run.checkIds.some((checkId) => routedCheckIds.has(checkId)))
     : standaloneSmokeRuns;
-  const selectedImpactRecords = impactPlan
+  const hasRecordChecks = Array.from(IMPACT_RECORD_CHECK_IDS).some((checkId) => routedCheckIds.has(checkId));
+  const selectedImpactRecords = impactPlan && hasRecordChecks
     ? selectImpactRecords(
         impactPlan.affectedRecords || [],
         impactPlan.browserProbePolicy?.changedRecordsPerTarget
       )
     : [];
-  const runRecordProbes =
-    Boolean(impactPlan) &&
-    selectedImpactRecords.length > 0 &&
-    Array.from(IMPACT_RECORD_CHECK_IDS).some((checkId) => routedCheckIds.has(checkId));
+  const runRecordProbes = selectedImpactRecords.length > 0;
   const { chromium } = await importPlaywright();
   const server = configuredBaseUrl ? null : await startStaticServer(root);
   const baseUrl = configuredBaseUrl || `http://127.0.0.1:${server.port}/`;
@@ -705,6 +704,24 @@ async function runSpec(browser, baseUrl, spec) {
     if (stillVisible) throw new Error("close route left detail panel visible");
 
     await assertDuplicateRouteStability(page, baseUrl, spec);
+    const catalogChecks = {
+      weapons: [["426", "Emberash Core × 400", "pages/items/collectables.html?collectable=35"]],
+      armors: [
+        ["6", "Player Level 6", "pages/items/collectables.html?collectable=55"],
+        ["432", "2,500,000", "pages/items/collectables.html?collectable=35"],
+      ],
+      collectables: [
+        ["0", "Guild", "pages/systems/guild.html"],
+        ["35", "Famine Bringer", "pages/items/weapons.html?weapon=426"],
+      ],
+      useables: [["7", "Mastery", "pages/systems/mastery.html"]],
+    };
+    for (const [id, text, href] of catalogChecks[spec.label] || []) {
+      await page.goto(joinUrl(baseUrl, `${spec.listPath}?${spec.queryKey}=${id}`), { waitUntil: "load" });
+      const panel = page.locator(spec.detailSelector);
+      await panel.locator(`a[href="${href}"]`).waitFor({ state: "visible" });
+      if (!(await panel.innerText()).includes(text)) throw new Error(`Missing ${text} on ${spec.label} ${id}`);
+    }
 
     if (runtimeErrors.length) {
       throw new Error(`browser errors: ${runtimeErrors.join("; ")}`);
@@ -746,6 +763,12 @@ async function runHomeSpec(browser, baseUrl) {
 
 
 
+    const search = page.locator("#site-search-input");
+    await search.fill("Platemail");
+    await page.locator(".nav-search-result").first().filter({has: page.getByText("Platemail", {exact: true})}).waitFor();
+    const topResult = await page.locator(".nav-search-result").first().getAttribute("href");
+    if (!topResult.endsWith("armors.html?armor=7")) throw new Error(`Unexpected Platemail result: ${topResult}`);
+    await search.fill("");
     await assertHomeTimelineFocus(page);
     await assertMobilePageFirstNavigation(page, baseUrl, "/index.html");
 
@@ -839,6 +862,35 @@ async function runBuildPlannerSpec(browser, baseUrl) {
     const selectedCount = await page.locator(".slot-card.has-item").count();
     if (selectedCount) throw new Error(`reset left ${selectedCount} selected slot(s)`);
 
+    await selectBuildPlannerItem(page, "Bloodthirst Amulet");
+    const cosmetic = page.locator('[data-slot="Cosmetic"].has-item');
+    await cosmetic.waitFor({ state: "visible" });
+    await cosmetic.locator(".slot-image").waitFor({state: "visible"});
+    if ((await cosmetic.locator("[data-rarity-label]").textContent()).trim() !== "Epic"
+        || !(await cosmetic.locator("[data-rarity-dec]").isDisabled())) {
+      throw new Error("Bloodthirst Amulet should start at Epic with lower tiers disabled");
+    }
+    await cosmetic.locator("[data-rarity-inc]").click();
+    await cosmetic.locator("[data-rarity-dec]").click();
+    await page.locator("#share-build").click();
+    await page.reload({ waitUntil: "load" });
+    await cosmetic.waitFor({state: "visible"});
+    if (!(await cosmetic.locator("[data-rarity-dec]").isDisabled())
+        || (await cosmetic.locator("[data-rarity-label]").textContent()).trim() !== "Epic") {
+      throw new Error("Sharing or adjusting a build changed its minimum rarity");
+    }
+    await page.locator("#reset-build").click();
+    await page.waitForFunction(() => !document.querySelector(".slot-card.has-item"));
+    await selectBuildPlannerItem(page, "Chainmail");
+    const levelCheck = await page.locator('[data-build-issue="requirements"]').getAttribute("title");
+    if (!levelCheck.includes("Chainmail: Level 1 / 6")) throw new Error(`Invalid Chainmail check: ${levelCheck}`);
+    await selectBuildPlannerItem(page, "Holy Platemail");
+    const reputation = await page.locator('[data-build-issue="special"]').getAttribute("title");
+    if (!reputation.includes("Holy Reputation") || await page.locator('[data-build-issue="requirements"]').count()) {
+      throw new Error("Holy Platemail should check reputation instead of player level");
+    }
+    await page.locator("#reset-build").click();
+    await page.waitForFunction(() => !document.querySelector(".slot-card.has-item"));
     await assertBuildPlannerCorrections(page, baseUrl);
 
     if (runtimeErrors.length) {
@@ -863,7 +915,7 @@ async function runPlayTheGameSpec(browser, baseUrl) {
     await page.goto(joinUrl(baseUrl, "/pages/General/play-the-game.html"), { waitUntil: "load" });
     await page.locator(".play-discord-panel").waitFor({ state: "visible" });
     const pageText = (await page.locator("#play-basics").textContent()).trim();
-    for (const expected of ["Downloads and account setup are in Discord.", "Join the Discord", "#welcome", "Create your account", "Log in and play"]) {
+    for (const expected of ["Downloads and account setup are in Discord.", "Join the Discord", "#welcome", "Create your account", "Log in and play", "ProjectRogueUpdater.exe", "Quick controls"]) {
       if (!pageText.includes(expected)) throw new Error(`Play setup missing ${expected}`);
     }
     const cta = page.locator('[data-discord-cta]');
@@ -2390,6 +2442,22 @@ async function runImbuementsSpec(browser, baseUrl) {
   }
 }
 
+async function runMasterySpec(browser, baseUrl) {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(timeoutMs);
+  try {
+    await page.goto(joinUrl(baseUrl, "/pages/systems/mastery.html"), { waitUntil: "load" });
+    const groups = await page.locator(".mastery dl").evaluateAll((lists) =>
+      lists.map((list) => list.querySelectorAll("dt").length));
+    if (groups.join(",") !== "6,6,3" || !(await page.locator(".mastery").innerText()).includes("permanent")) {
+      throw new Error("Mastery is missing keystones or the permanent choice warning");
+    }
+    await assertMobilePageFirstNavigation(page, baseUrl, "/pages/systems/mastery.html");
+  } finally {
+    await page.close();
+  }
+}
+
 async function runPurgeSpec(browser, baseUrl) {
   const page = await browser.newPage();
   page.setDefaultTimeout(timeoutMs);
@@ -2507,13 +2575,13 @@ async function runPvpSpec(browser, baseUrl) {
       "Tracking and Community",
       "Safe Zone Dove",
       "Open Combat",
-      "Body Timers",
-      "4 minutes",
-      "10 minutes",
-      "Looted Item Flag",
-      "Clean Ground Drop",
+      "2 minutes",
+      "20 sec per count",
+      "5 counts per rock",
+      "Press Space",
+      "Monster deaths",
       "Criminal Status",
-      "5 minutes out of sight",
+      "5 minutes",
       "2 counts",
       "1 count",
       "50+ Counts",
@@ -3740,7 +3808,7 @@ async function runGuildSpec(browser, baseUrl) {
       "Kick Member",
       "Promote",
       "Demote",
-      "Guild Party",
+      "Guild Party", "Ascension to Command", "level 40", "/gleave",
       "Party A",
       "Party B",
       "Party C",
@@ -3792,7 +3860,7 @@ async function runChatSpec(browser, baseUrl) {
       "Say",
       "Whisper",
       "Safe Zone Only",
-      "World Channel",
+      "World Channel", "one item per message", "one minute",
       "Nearby Only",
       "visible area",
 
@@ -3838,7 +3906,7 @@ async function assertChatModePreview(page) {
     throw new Error(`Chat mode preview did not mark Global active, got aria-pressed="${globalPressed}"`);
   }
   const globalText = (await page.locator(".chat-mode-output").textContent()).trim();
-  if (!globalText.includes("server-wide messages sent from safe zones") || !globalText.includes("Safe Zone Only")) {
+  if (!globalText.includes("players in any safe zone") || !globalText.includes("Safe Zone Only")) {
     throw new Error(`Chat Global mode did not show audience and safe-zone restriction: "${globalText}"`);
   }
 
@@ -3849,7 +3917,7 @@ async function assertChatModePreview(page) {
     { timeout: timeoutMs }
   );
   const whisperText = (await page.locator(".chat-mode-output").textContent()).trim();
-  if (!whisperText.includes("8 surrounding tiles") || !whisperText.includes("posts to Local")) {
+  if (!whisperText.includes("standing next to you") || !whisperText.includes("posts to Local")) {
     throw new Error(`Chat Whisper mode did not show tile-local scope: "${whisperText}"`);
   }
 

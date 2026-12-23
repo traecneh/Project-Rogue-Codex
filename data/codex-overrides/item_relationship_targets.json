@@ -62,12 +62,20 @@
       "href": "pages/stats/skills.html#fishing"
     },
     {
+      "target": "Guild",
+      "href": "pages/systems/guild.html"
+    },
+    {
       "target": "Imbuements",
       "href": "pages/systems/imbuements.html"
     },
     {
       "target": "Imbuements System",
       "href": "pages/systems/imbuements.html"
+    },
+    {
+      "target": "Mastery",
+      "href": "pages/systems/mastery.html"
     },
     {
       "target": "Milling",

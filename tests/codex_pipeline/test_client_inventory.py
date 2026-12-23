@@ -1,3 +1,4 @@
+import argparse
 import base64
 import gzip
 import hashlib
@@ -70,6 +71,21 @@ def write_gf_json_png(path: Path, size: tuple[int, int], color=(255, 0, 255, 255
 
 
 class ClientInventoryTests(unittest.TestCase):
+    def test_new_graphics_pack_does_not_reuse_retired_atlases(self):
+        from tools.codex_pipeline import cli
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(cli, "extract_vpack_files") as extract:
+            root = Path(tmp)
+            pack = root / "Data" / "GraphicsPack" / "rogue_graphics.vpack"
+            pack.parent.mkdir(parents=True)
+            args = argparse.Namespace(gf_json_dir=None)
+            pack.write_bytes(b"first")
+            first = cli._configured_gf_json_dir(args, client_root=root)
+            pack.write_bytes(b"second")
+            second = cli._configured_gf_json_dir(args, client_root=root)
+            self.assertNotEqual(first, second)
+            self.assertEqual([call.args[1] for call in extract.call_args_list], [first, second])
+
     def test_build_client_inventory_report_summarizes_install_pack_json_and_atlases(self):
         from tools.codex_pipeline.client_inventory import build_client_inventory_report
 
@@ -100,12 +116,22 @@ class ClientInventoryTests(unittest.TestCase):
             (client_root / "GUI.json").write_text('{"Shop":{"open":true}}', encoding="utf-8")
             (client_root / "kills.dat").write_bytes(b"\x00" * 16)
             (client_root / "SDL3.dll").write_bytes(b"runtime")
+            (client_root / "Data" / "help.dat").write_bytes(b"rules")
+            scenes = client_root / "Data" / "Backdrops"
+            scenes.mkdir()
+            (scenes / "scene_1_2.txt").write_bytes(b"scene")
+            (scenes / "other.txt").write_bytes(b"ignore")
 
             report = build_client_inventory_report(client_root, pack_path=pack_path, log_path=log_path, gf_json_dir=gf_json_dir)
 
         self.assertTrue(report.ready)
         self.assertEqual(client_root, report.client_root)
         self.assertEqual(5, report.root_file_count)
+        self.assertEqual(
+            ["Data/help.dat", "Data/Backdrops/scene_1_2.txt"],
+            [entry["path"] for entry in report.reference_files],
+        )
+        self.assertEqual(report.reference_files[0]["sha256"].lower(), hashlib.sha256(b"rules").hexdigest())
         self.assertEqual(1, report.runtime_file_count)
         self.assertEqual(2, len(report.vpack_files))
         self.assertEqual(11, report.vpack_build_version)

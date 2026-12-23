@@ -655,7 +655,7 @@ class SiteValidationTests(unittest.TestCase):
         self.assertIn('"electric", "holy", "dark"', script)
         self.assertIn("const elementKey = normalizeElementKey(monster.elementalAttack);", script)
         self.assertIn("normalizeElementKey(entry.element) === target", script)
-        self.assertIn('if (nameLower === "flaming sword" && Number(w.level) === 0) return false;', script)
+        self.assertIn("!hiddenWeaponIds.has(String(w.id).trim())", script)
         self.assertIn('id="recommended-weapons" class="weapon-ranking-host"', html)
         self.assertIn('id="recommended-armors" class="armor-ranking-host"', html)
         self.assertGreaterEqual(
@@ -866,7 +866,7 @@ class SiteValidationTests(unittest.TestCase):
 
         self.assertIn("const formatRequirement", script)
         self.assertIn('if (numeric === 0) return "None";', script)
-        self.assertIn("[\"Requirement\", formatRequirement(item.skillRequirement)]", script)
+        self.assertIn("equipmentRequirements(formatRequirement(item.skillRequirement), item.recipe)", script)
 
     def test_item_data_labels_new_ranged_types_and_ammo_slots(self):
         from tools.codex_pipeline.config import ARMORS_DATA_PATH, WEAPONS_DATA_PATH
@@ -1661,13 +1661,13 @@ class SiteValidationTests(unittest.TestCase):
             "Tracking and Community",
             "Safe Zone Dove",
             "Open Combat",
-            "Body Timers",
-            "4 minutes",
-            "10 minutes",
-            "Looted Item Flag",
-            "Clean Ground Drop",
+            "2 minutes",
+            "20 sec per count",
+            "5 counts per rock",
+            "Press Space",
+            "Monster deaths",
             "Criminal Status",
-            "5 minutes out of sight",
+            "5 minutes",
             "2 counts",
             "1 count",
             "50+ Counts",
@@ -1907,7 +1907,7 @@ class SiteValidationTests(unittest.TestCase):
             "Kick Member",
             "Promote",
             "Demote",
-            "Guild Party",
+            "Guild Party", "Ascension to Command", "level 40", "/gleave",
             "Party A",
             "Party B",
             "Party C",
@@ -1968,11 +1968,11 @@ class SiteValidationTests(unittest.TestCase):
             "Say",
             "Whisper",
             "Safe Zone Only",
-            "World Channel",
+            "World Channel", "one item per message", "one minute",
             "Nearby Only",
             "visible area",
-            "8 surrounding tiles",
-            "server-wide messages sent from safe zones",
+            "standing next to you",
+            "players in any safe zone",
             "global-chat",
             "Discord",
         ]:
@@ -2781,7 +2781,8 @@ class SiteValidationTests(unittest.TestCase):
 
         self.assertIn("const isPerkValueSet", script)
         self.assertIn("if (isPerkValueSet(item.corruptedPerk))", script)
-        self.assertIn('if (numeric === 0) return "None";', script)
+        self.assertIn('item.playerLevelRequirement > 0 ? `Player Level ${formatNumber(item.playerLevelRequirement)}` : "None"', script)
+        self.assertIn("utils.armorSpecialRequirement(fields)", script)
 
     def test_armors_page_search_includes_detail_and_drop_source_text(self):
         from tools.codex_pipeline.config import REPO_ROOT
@@ -2791,7 +2792,8 @@ class SiteValidationTests(unittest.TestCase):
         self.assertIn("const getArmorSearchText", script)
         self.assertIn('utils.getDropSourceMonsterIdsByItem(dropSources, "armors", item.name)', script)
         self.assertIn("uniqueSet.has(normalizeMonsterId(monster.name))", script)
-        self.assertIn("formatRequirement(item.playerLevelRequirement)", script)
+        self.assertIn("formatRequirement(item)", script)
+        self.assertIn("item.recipe.name", script)
         self.assertIn("getArmorSearchText(item).includes(searchTerm.toLowerCase())", script)
 
     def test_manifest_self_reference_is_an_error(self):

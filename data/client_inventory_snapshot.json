@@ -12,25 +12,9 @@
       "height": 1024,
       "name": "avatars",
       "path": "avatars.json",
-      "sha256": "F73AD6ECC8A42C2FA4314D73E109773B5BF96288E6A70998B628AAA9D755B256",
-      "size_bytes": 207232,
+      "sha256": "1EFB99F87A3356A4BCDC5A2D583FE33F6B05E941365A49BAD4F02E0A27D20EFD",
+      "size_bytes": 207225,
       "width": 1104
-    },
-    {
-      "height": 479,
-      "name": "charchoose",
-      "path": "charchoose.json",
-      "sha256": "EF097DDD5650738D15D0BE684BEF9E377E24E6D8750933EE3F48F720DFE424D6",
-      "size_bytes": 515354,
-      "width": 853
-    },
-    {
-      "height": 479,
-      "name": "charcreation",
-      "path": "charcreation.json",
-      "sha256": "F05CA2C9FC482BCB6E3B188BB03CB82AD74EB6B8333ACFED4CB3AECC2B53627E",
-      "size_bytes": 528700,
-      "width": 853
     },
     {
       "height": 147,
@@ -81,38 +65,6 @@
       "width": 128
     },
     {
-      "height": 479,
-      "name": "login",
-      "path": "login.json",
-      "sha256": "73452AAA683A9E6ABE91883FDC11A62B07B42456E00F1C99269460A7B5B22B44",
-      "size_bytes": 519516,
-      "width": 853
-    },
-    {
-      "height": 479,
-      "name": "main",
-      "path": "main.json",
-      "sha256": "96C49BF02F7575D2510D497F563F5883513360DAEBFC8A6B9F284EC070730539",
-      "size_bytes": 537813,
-      "width": 853
-    },
-    {
-      "height": 480,
-      "name": "mbexp",
-      "path": "mbexp.json",
-      "sha256": "F744A5AB6CC1A8651B6009254B18F818B7A669639182AB4AD16168774571F4A2",
-      "size_bytes": 380922,
-      "width": 640
-    },
-    {
-      "height": 479,
-      "name": "messagebox-widescreen",
-      "path": "messagebox-widescreen.json",
-      "sha256": "B19AF8CBD0A799D7F881ECE01960206B390268BE051736BA4DF57A28467050A7",
-      "size_bytes": 464488,
-      "width": 853
-    },
-    {
       "height": 23,
       "name": "mouse",
       "path": "mouse.json",
@@ -124,8 +76,8 @@
       "height": 640,
       "name": "objects",
       "path": "objects.json",
-      "sha256": "F0B45EBF21ECDC8920E058FCECC2E3153E7A6EF1D5748509C781E4BD32F2A859",
-      "size_bytes": 70610,
+      "sha256": "EF3FA73C11F136F4CE5E5CD89D114144F0DB095ACEC180979BED6FB1FFD9EC35",
+      "size_bytes": 72954,
       "width": 512
     },
     {
@@ -140,8 +92,8 @@
       "height": 688,
       "name": "tiles",
       "path": "tiles.json",
-      "sha256": "DB23C750356394711ACA5E5CE3E75F9885EBFAE8DC04BF1B041753C79BE7BC56",
-      "size_bytes": 72464,
+      "sha256": "72AF81F575A8D537D9EA2057D9B5F4ED3C1AF4670DEC1020BFA3E5CC6A52AD59",
+      "size_bytes": 72999,
       "width": 512
     },
     {
@@ -161,18 +113,14 @@
         "Bank",
         "Body",
         "Chat",
-        "Choose Mastery Keystone",
         "Combat Statistics",
         "Confirmation Dialog",
         "Crafting",
-        "Deconstruct Item Confirmation",
         "GM Tool",
         "Game Menu",
         "Global Wares",
         "Guild",
         "Guild Bank",
-        "Guild Purchase",
-        "Guild Tag",
         "Help",
         "Input Dialog",
         "Inspected Backpack",
@@ -188,7 +136,6 @@
         "Quick Slots",
         "Settings",
         "Shop",
-        "Shop Quantity",
         "Skill Exp Bars",
         "Split Stack",
         "Tinker Tools",
@@ -508,12 +455,42 @@
       "record_count": 1039
     }
   ],
+  "reference_files": [
+    {
+      "path": "Data/help.dat",
+      "sha256": "58EE36C9E42A05CB6EB67DDFD6B8484FFAC37D4180F9C6E6BE65C3A6D6919FAD"
+    },
+    {
+      "path": "Data/Backdrops/scene_2990_708_night.txt",
+      "sha256": "74DC167A093984521D641E81C7786EEF2902F5F940E42A3735A08E64B06D54B3"
+    },
+    {
+      "path": "Data/Backdrops/scene_3530_1171.txt",
+      "sha256": "6E5E6AAA72914C5CDE71ED996BBB3287710F536F20194FCA002F38FAE059C7E4"
+    },
+    {
+      "path": "Data/Backdrops/scene_3757_2625.txt",
+      "sha256": "0E9C6D2DAEF7974A2AAC5FD8E4EAB1DA377FE1E2340BC344745302D8E9A5C6C1"
+    },
+    {
+      "path": "Data/Backdrops/scene_545_412_day.txt",
+      "sha256": "086502D7DE9460512A2CE04850DFA27E8168B5D81AE278090F0FCDA30526D549"
+    },
+    {
+      "path": "Data/Backdrops/scene_545_412_night.txt",
+      "sha256": "D22610C1546DF9F52734FB040C21D99C0A5C2EA42A109CC61FA92D13286BAD30"
+    },
+    {
+      "path": "Data/Backdrops/scene_655_1138.txt",
+      "sha256": "ECE45E22E12D2FEBCDD9062EC43308A03A83C6322B082979158688798DE0D023"
+    }
+  ],
   "root_files": [
     {
       "extension": ".json",
       "kind": "diagnostic",
       "path": "GUI.json",
-      "size_bytes": 10573,
+      "size_bytes": 9555,
       "zeroed_binary": false
     },
     {
@@ -521,7 +498,7 @@
       "kind": "data",
       "path": "kills.dat",
       "size_bytes": 1024,
-      "zeroed_binary": false
+      "zeroed_binary": true
     },
     {
       "extension": ".dll",
@@ -534,14 +511,14 @@
       "extension": ".exe",
       "kind": "runtime",
       "path": "Project Rogue Client.exe",
-      "size_bytes": 1560064,
+      "size_bytes": 1858048,
       "zeroed_binary": false
     },
     {
       "extension": ".log",
       "kind": "log",
       "path": "ProjectRogue.log",
-      "size_bytes": 7461,
+      "size_bytes": 10276,
       "zeroed_binary": false
     },
     {
@@ -569,7 +546,7 @@
       "extension": ".json",
       "kind": "diagnostic",
       "path": "Settings.json",
-      "size_bytes": 1399,
+      "size_bytes": 1409,
       "zeroed_binary": false
     }
   ],
@@ -597,8 +574,8 @@
       "weapons.json"
     ],
     "schema_version": 1,
-    "sha256": "33F87AD876735E7B99E59C1E70170F15B16EBCD4EF033A501A1235BFA625A2B7",
-    "size_bytes": 689000
+    "sha256": "3D309A6C6F03BEE50A8996EEA9D576604B8482E7FA5068F9D9071A85F757AE2E",
+    "size_bytes": 691261
   },
   "vpack_files": [
     {
@@ -608,26 +585,26 @@
       "sha256_ok": true
     },
     {
-      "compressed_size": 3229,
+      "compressed_size": 3228,
       "original_size": 136235,
       "path": "collectables.json",
       "sha256_ok": true
     },
     {
-      "compressed_size": 4232,
+      "compressed_size": 4297,
       "original_size": 699282,
       "path": "locales.json",
       "sha256_ok": true
     },
     {
-      "compressed_size": 537171,
+      "compressed_size": 539277,
       "original_size": 11884243,
       "path": "map.json",
       "sha256_ok": true
     },
     {
-      "compressed_size": 10937,
-      "original_size": 271254,
+      "compressed_size": 10903,
+      "original_size": 271213,
       "path": "monsters.json",
       "sha256_ok": true
     },
@@ -644,7 +621,7 @@
       "sha256_ok": true
     },
     {
-      "compressed_size": 751,
+      "compressed_size": 752,
       "original_size": 4049,
       "path": "player_tables.json",
       "sha256_ok": true
@@ -656,8 +633,8 @@
       "sha256_ok": true
     },
     {
-      "compressed_size": 18217,
-      "original_size": 1863628,
+      "compressed_size": 18238,
+      "original_size": 1863631,
       "path": "tiles.json",
       "sha256_ok": true
     },
@@ -674,7 +651,7 @@
       "sha256_ok": true
     },
     {
-      "compressed_size": 39329,
+      "compressed_size": 39432,
       "original_size": 2572123,
       "path": "weapons.json",
       "sha256_ok": true

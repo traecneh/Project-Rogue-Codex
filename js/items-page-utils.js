@@ -237,6 +237,7 @@
       if (!img || !fallback) return;
       fallback.style.display = "none";
       const start = () => {
+        if (options.isCurrent && !options.isCurrent()) return;
         const sources = deriveImageCandidates(item, folder);
         if (!sources.length) {
           img.style.display = "none";
@@ -246,10 +247,12 @@
         let index = 0;
         const trySet = () => {
           img.onload = () => {
+            if (options.isCurrent && !options.isCurrent()) return;
             img.style.display = "block";
             fallback.style.display = "none";
           };
           img.onerror = () => {
+            if (options.isCurrent && !options.isCurrent()) return;
             index += 1;
             if (index < sources.length) {
               trySet();
@@ -500,7 +503,30 @@
     return pill;
   };
 
+  const equipmentRecipe = (fields) => {
+    const name = fields.crafting_material_name;
+    const id = Number(fields.crafting_material_type);
+    const amount = Number(fields.crafting_material_amount);
+    if (!name || !Number.isInteger(id) || id < 0 || !(amount > 0)) return null;
+    return { id, name, amount, level: Number(fields.crafting_requirement) || 0 };
+  };
+
+  const equipmentRequirements = (requirement, recipe) => {
+    const entries = [["Requirement", requirement]];
+    if (!recipe) return entries;
+    const link = document.createElement("a");
+    link.className = "equipment-material";
+    link.href = `pages/items/collectables.html?collectable=${recipe.id}`;
+    link.textContent = `${recipe.name} × ${formatNumber(recipe.amount)}`;
+    link.title = "Material listed in the game files. Check availability in game.";
+    entries.push(["Crafting material · client data", link]);
+    if (recipe.level > 0) entries.push(["Crafting requirement", formatNumber(recipe.level)]);
+    return entries;
+  };
+
   window.RogueCodexItemPageUtils = {
+    equipmentRecipe,
+    equipmentRequirements,
     addDivider,
     addRow,
     createCell,

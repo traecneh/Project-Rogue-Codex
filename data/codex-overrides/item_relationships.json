@@ -3,6 +3,17 @@
   "relationships": [
     {
       "kind": "collectable",
+      "name": "Gold",
+      "relationships": [
+        {
+          "type": "used_in",
+          "target": "Guild",
+          "evidence": "Guild creation costs 50 gold"
+        }
+      ]
+    },
+    {
+      "kind": "collectable",
       "name": "Ascendancy Shard",
       "relationships": [
         {
@@ -241,6 +252,11 @@
       "kind": "useable",
       "name": "Tinker Tools",
       "relationships": [
+        {
+          "type": "used_in",
+          "target": "Mastery",
+          "evidence": "The game client lists Mastery under Tinker Tools"
+        },
         {
           "type": "used_in",
           "target": "Tinkering",

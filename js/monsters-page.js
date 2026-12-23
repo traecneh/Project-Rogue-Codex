@@ -967,11 +967,12 @@ const renderEmpty = (message) => {
       slotNorm: normalizeSlot(slot),
       level: toNumber(fields.level),
       playerLevelRequirement: toNumber(fields.player_level_requirement ?? raw.playerLevelRequirement),
+      specialRequirement: utils.armorSpecialRequirement(fields),
       armor: toNumber(fields.armor),
       weight: toNumber(fields.weight),
       maxRarity: fields.max_rarity_label || fields.max_rarity,
       value,
-      sellValue: value !== null ? value / 2 : null,
+      sellValue: Number(fields.sale_value) || (value !== null ? value / 2 : null),
       deconstruction: toNumber(fields.deconstruction),
       perk: fields.perk_label || fields.perk || "None",
       resistances: {
@@ -1611,7 +1612,8 @@ const renderEmpty = (message) => {
           ...armor,
           rawItemLevel: Number.isFinite(rawItemLevel) ? rawItemLevel : 0,
           itemLevel,
-          requirement,
+          requirement: armor.specialRequirement ? 0 : requirement,
+          requirementLabel: armor.specialRequirement || (requirement > 0 ? `Req ${formatNumber(requirement)}` : "No req."),
           isCraftedRecommendation: craftedRecommendationLevel !== null,
           isUnleveled: itemLevel <= 0,
           relevantResistance: elementKey ? Number(armor.resistances[elementKey]) || 0 : 0,
@@ -1987,18 +1989,17 @@ const renderEmpty = (message) => {
           name.textContent = armor.name;
           const requirement = document.createElement("span");
           requirement.className = "armor-piece-requirement";
-          const playerRequirementLabel =
-            armor.requirement > 0 ? `Req ${formatNumber(armor.requirement)}` : "No req.";
+          const playerRequirementLabel = armor.requirementLabel;
           requirement.textContent = armor.isCraftedRecommendation
             ? `Crafted Lv ${formatNumber(armor.itemLevel)} / ${playerRequirementLabel}`
             : armor.isUnleveled
               ? `Unique / ${playerRequirementLabel}`
               : `Item Lv ${formatNumber(armor.itemLevel)} / ${playerRequirementLabel}`;
           requirement.title = armor.isCraftedRecommendation
-            ? `Crafted armor evaluated at item level ${formatNumber(armor.itemLevel)}; game data item level ${formatNumber(armor.rawItemLevel)}; player requirement ${formatNumber(armor.requirement)}`
+            ? `Crafted armor evaluated at item level ${formatNumber(armor.itemLevel)}; game data item level ${formatNumber(armor.rawItemLevel)}; ${armor.requirementLabel}`
             : armor.isUnleveled
-              ? `Unique item tier; player requirement ${formatNumber(armor.requirement)}`
-              : `Item level ${formatNumber(armor.itemLevel)}; player requirement ${formatNumber(armor.requirement)}`;
+              ? `Unique item tier; ${armor.requirementLabel}`
+              : `Item level ${formatNumber(armor.itemLevel)}; ${armor.requirementLabel}`;
           const stats = document.createElement("span");
           stats.className = "armor-piece-stats";
           stats.textContent = elementKey
@@ -2033,7 +2034,7 @@ const renderEmpty = (message) => {
         .filter((armor) => {
           if (armor.slotNorm !== selectedSlot) return false;
           if (!search) return true;
-          return `${armor.name} ${armor.requirement} ${armor.itemLevel} ${armor.perk}`
+          return `${armor.name} ${armor.requirementLabel} ${armor.itemLevel} ${armor.perk}`
             .toLowerCase()
             .includes(search);
         })
@@ -2088,9 +2089,7 @@ const renderEmpty = (message) => {
         name.textContent = armor.name;
         const context = document.createElement("span");
         context.className = "armor-ranking-context";
-        const requirementLabel = armor.requirement > 0
-          ? `Req ${formatNumber(armor.requirement)}`
-          : "No req.";
+        const requirementLabel = armor.requirementLabel;
         const itemLevelLabel = armor.isCraftedRecommendation
           ? `Crafted Lv ${formatNumber(armor.itemLevel)}`
           : armor.isUnleveled
@@ -2100,10 +2099,10 @@ const renderEmpty = (message) => {
           ? `${itemLevelLabel} / ${requirementLabel} / ${elementLabel} ${formatNumber(armor.relevantResistance)} / ${formatNumber(armor.weight || 0)} Wt`
           : `${itemLevelLabel} / ${requirementLabel} / ${formatNumber(armor.weight || 0)} Wt`;
         context.title = armor.isCraftedRecommendation
-          ? `Crafted armor evaluated at item level ${formatNumber(armor.itemLevel)}; game data item level ${formatNumber(armor.rawItemLevel)}; player requirement ${formatNumber(armor.requirement)}`
+          ? `Crafted armor evaluated at item level ${formatNumber(armor.itemLevel)}; game data item level ${formatNumber(armor.rawItemLevel)}; ${armor.requirementLabel}`
           : armor.isUnleveled
-            ? `Unique item tier; player requirement ${formatNumber(armor.requirement)}`
-            : `Item level ${formatNumber(armor.itemLevel)}; player requirement ${formatNumber(armor.requirement)}`;
+            ? `Unique item tier; ${armor.requirementLabel}`
+            : `Item level ${formatNumber(armor.itemLevel)}; ${armor.requirementLabel}`;
         if (elementColor) context.style.color = elementColor;
         appendPerkContext(context, armor);
         const armorValue = document.createElement("span");
@@ -3119,7 +3118,6 @@ const unpinTooltip = (tooltip) => {
       .filter((w) => {
         if (!w) return false;
         const nameLower = (w.name || "").toLowerCase();
-        if (nameLower === "flaming sword" && Number(w.level) === 0) return false;
         return !hiddenWeaponNames.has(nameLower) && !hiddenWeaponIds.has(String(w.id).trim());
       });
     armors = armorData

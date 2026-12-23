@@ -205,6 +205,7 @@
     "block_ids": [23]
   },
   "weapons": {
+    "block_ids": [269, 270],
     "block": [
       "Super Super Blunt",
       "Super Duper Pole",

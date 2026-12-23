@@ -223,9 +223,9 @@ class VpackInspectorTests(unittest.TestCase):
             ):
                 resolved = cli._configured_gf_json_dir(Namespace(gf_json_dir=None))
 
-            itemgraph = (output_dir / "itemgraph.json").read_bytes()
+            itemgraph = (resolved / "itemgraph.json").read_bytes()
 
-        self.assertEqual(output_dir, resolved)
+        self.assertEqual(output_dir, resolved.parent)
         self.assertEqual(files["itemgraph.json"], itemgraph)
 
     def test_atlas_commands_honor_explicit_gf_json_directory(self):

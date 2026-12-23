@@ -13,22 +13,22 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-11-10-performance-2" />
-    <link rel="stylesheet" href="css/pvp.css?v=codex-2026-11-10-performance-2" />
-    <script src="js/utils.js?v=codex-2026-11-10-performance-2" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-11-10-performance-2" defer></script>
-    <script src="js/site-search.js?v=codex-2026-11-10-performance-2" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-11-10-performance-2" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-11-10-performance-2" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-11-10-performance-2" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-11-10-performance-2" defer></script>
-    <script src="js/perks.js?v=codex-2026-11-10-performance-2" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-11-10-performance-2" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-11-10-performance-2" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-11-10-performance-2" />
-    <link rel="stylesheet" href="css/systems.css?v=codex-2026-11-10-performance-2" />
-    <script src="js/systems.js?v=codex-2026-11-10-performance-2" defer></script>
-    <script src="js/refresh.js?v=codex-2026-11-10-performance-2" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-client" />
+    <link rel="stylesheet" href="css/pvp.css?v=codex-2026-12-23-client" />
+    <script src="js/utils.js?v=codex-2026-12-23-client" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-23-client" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-23-client" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-23-client" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-23-client" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-23-client" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-23-client" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-23-client" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-23-client" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-23-client" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-client" />
+    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-23-client" />
+    <script src="js/systems.js?v=codex-2026-12-23-client" defer></script>
+    <script src="js/refresh.js?v=codex-2026-12-23-client" defer></script>
   </head>
   <body class="systems-page">
     <div class="layout">
@@ -55,13 +55,13 @@
             <section class="pvp-summary-card" role="listitem">
               <p class="stat-label">Death</p>
               <h3>Backpack + Gear</h3>
-              <p>Death returns you to your marked spawn, drops your backpack, and normally drops one equipped item.</p>
+              <p>Outside the Arena, you drop your backpack contents, one random equipped item and gear looted from other players.</p>
             </section>
 
             <section class="pvp-summary-card" role="listitem">
               <p class="stat-label">Decay</p>
-              <h3>Body Timers</h3>
-              <p>Bodies become lootable after <strong>4 minutes</strong> and fully drop after <strong>10 minutes</strong>.</p>
+              <h3>2 minutes</h3>
+              <p>The in-game Help lists a two-minute body timer. Your minimap marks where you died.</p>
             </section>
           </div>
 
@@ -72,19 +72,19 @@
                 <p class="stat-label">Protected Areas</p>
                 <h3>Read the HUD</h3>
                 <ul>
-                  <li>Town safety is communicated by the dove icon.</li>
-                  <li>Outside safe zones, PVP is open-world and lethal.</li>
-                  <li>Safe-zone status matters before duels, escorts, and gear swaps.</li>
+                  <li>The dove on your HUD marks a safe zone.</li>
+                  <li>Outside safe zones, other players can attack you.</li>
+                  <li>Players can attack criminals even in safe zones.</li>
                 </ul>
               </section>
 
               <section class="pvp-panel pvp-panel-criminal">
                 <p class="stat-label">Criminal Status</p>
-                <h3>Grey Name Flag</h3>
+                <h3>5 minutes</h3>
                 <ul>
-                  <li>Attacking any player or NPC turns your name grey.</li>
-                  <li>Status clears after <strong>5 minutes out of sight</strong> of players and NPCs.</li>
-                  <li>Temporary criminals can be killed or looted without adding offense counts.</li>
+                  <li>Attacking a non-criminal player or NPC flags you.</li>
+                  <li>Looting a non-criminal player also flags you.</li>
+                  <li>Guards attack you while the flag is active.</li>
                 </ul>
               </section>
             </div>
@@ -96,29 +96,29 @@
               <li>
                 <span>1</span>
                 <div>
-                  <h3>Death resolves</h3>
-                  <p>You respawn at your marked spawn, or at the nearest criminal gate if you died criminal.</p>
+                  <h3>Respawn</h3>
+                  <p>Return to your last spawn gate with 75% HP. Criminals return to the nearest criminal gate and lose their flag.</p>
                 </div>
               </li>
               <li>
                 <span>2</span>
                 <div>
-                  <h3>Gear drops</h3>
-                  <p>Your backpack drops, plus one equipped item in normal death rules.</p>
+                  <h3>Find your body</h3>
+                  <p>Follow the minimap marker. Your body lasts <strong>2 minutes</strong> according to in-game Help. In the Arena, you keep everything.</p>
                 </div>
               </li>
               <li>
                 <span>3</span>
                 <div>
-                  <h3>Looted Item Flag</h3>
-                  <p>Items taken from the body at <strong>4 minutes</strong> are flagged looted and drop on every death.</p>
+                  <h3>Press Space</h3>
+                  <p>Stand beside your body and press Space to collect everything. If it has begun to rot, Space opens it for manual looting.</p>
                 </div>
               </li>
               <li>
                 <span>4</span>
                 <div>
-                  <h3>Clean Ground Drop</h3>
-                  <p>If untouched until <strong>10 minutes</strong>, the body drops items clean with no carried loot flag.</p>
+                  <h3>Monster deaths</h3>
+                  <p>Lose 10,000 XP at levels 50–74 or 15,000 XP at 75–99. This cannot cost you a level.</p>
                 </div>
               </li>
             </ol>
@@ -130,37 +130,37 @@
               <section class="pvp-consequence-card" role="listitem">
                 <p class="stat-label">Kills</p>
                 <h3>2 counts</h3>
-                <p>The last hit on a kill grants two offense counts.</p>
+                <p>Killing a non-criminal player adds two crime counts. Counts persist after the flag expires.</p>
               </section>
 
               <section class="pvp-consequence-card" role="listitem">
                 <p class="stat-label">Looting</p>
                 <h3>1 count</h3>
-                <p>Looting a non-criminal item adds one offense count.</p>
+                <p>Each item taken from a non-criminal player’s body adds one count.</p>
               </section>
 
               <section class="pvp-consequence-card" role="listitem">
                 <p class="stat-label">Guards</p>
                 <h3>50+ Counts</h3>
-                <p>Guards jail you once you reach 50 counts.</p>
-              </section>
-
-              <section class="pvp-consequence-card" role="listitem">
-                <p class="stat-label">Active Crim</p>
-                <h3>Execute on Sight</h3>
-                <p>If your criminal status is still active, guards execute you instead of dragging you to jail.</p>
+                <p>At 50 counts, jail guards hunt you and take you to jail instead of killing you.</p>
               </section>
 
               <section class="pvp-consequence-card" role="listitem">
                 <p class="stat-label">Sentence</p>
-                <h3>Work Counts Down</h3>
-                <p>Wait it out, or smash rocks and dump them in the crusher to reduce offense counts.</p>
+                <h3>20 sec per count</h3>
+                <p>At 50 counts the full sentence is 16 minutes and 40 seconds. You cannot attack in jail.</p>
               </section>
 
               <section class="pvp-consequence-card" role="listitem">
-                <p class="stat-label">Set Gear</p>
-                <h3>Set Weapon Check</h3>
-                <p>If a weapon only works with a full armor set, losing any set piece makes that weapon drop too.</p>
+                <p class="stat-label">Rock crusher</p>
+                <h3>5 counts per rock</h3>
+                <p>Carry one rock at a time to the crusher. Each rock takes 100 seconds off the sentence.</p>
+              </section>
+
+              <section class="pvp-consequence-card" role="listitem">
+                <p class="stat-label">Release</p>
+                <h3>Zero counts</h3>
+                <p>Finishing a sentence clears your crime counts.</p>
               </section>
             </div>
           </section>

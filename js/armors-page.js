@@ -93,15 +93,6 @@
     return formatValue(value);
   };
 
-  const CRAFTING_FIELD_NAMES = [
-    "crafting_requirement",
-    "crafting_material_type",
-    "crafting_material_amount",
-    "crafting_difficulty",
-  ];
-  const hasCraftingFields = (fields) =>
-    CRAFTING_FIELD_NAMES.some((fieldName) => Number(fields[fieldName] || 0) > 0);
-
   const resolveSellValue = (fields, buyValue) => {
     const explicitSellValue = Number(fields.sale_value);
     if (Number.isFinite(explicitSellValue) && explicitSellValue > 0) {
@@ -305,12 +296,14 @@
         fields.corrupted_perk_label || (fields.corrupted_perk ? fields.corrupted_perk : "None"),
       value: valueNum,
       sellValue: resolveSellValue(fields, valueNum),
-      isCraftable: hasCraftingFields(fields),
+      explicitSale: Number(fields.sale_value) > 0,
+      recipe: itemUtils.equipmentRecipe(fields),
       emitsLight: Number(fields.emits_light) === 1,
       promotion: fields.promotion,
       deconstruction: fields.deconstruction,
       toHit: fields.to_hit,
       playerLevelRequirement: toNumber(fields.player_level_requirement),
+      specialRequirement: utils.armorSpecialRequirement(fields),
       resistances: {
         fire: fields.fire_resistance,
         cold: fields.cold_resistance,
@@ -460,14 +453,8 @@
     updateSortIndicators();
   };
 
-  const formatRequirement = (requirement) => {
-    if (requirement === null || requirement === undefined || requirement === "") return "None";
-    const numeric = Number(requirement);
-    if (numeric === 0) return "None";
-    if (requirement === 2) return "Evil Reputation";
-    if (requirement === 6) return "Good Reputation";
-    return `Player Level ${formatNumber(requirement)}`;
-  };
+  const formatRequirement = (item) =>
+    item.specialRequirement || (item.playerLevelRequirement > 0 ? `Player Level ${formatNumber(item.playerLevelRequirement)}` : "None");
 
   const extractPerkBaseName = (value) => {
     const raw = (value || "").toString().trim();
@@ -540,7 +527,7 @@
       return pill;
     };
 
-  const createRarityValuePill = (baseValue, labelText, maxRarity) => {
+  const createRarityValuePill = (baseValue, labelText, maxRarity, minRarity) => {
     const numericBase = Number(baseValue);
     const formattedBase = formatNumber(baseValue);
     if (formattedBase === "-" || !Number.isFinite(numericBase)) {
@@ -578,7 +565,7 @@
 
     const maxIndex = getMaxRarityIndex(maxRarity);
     const list =
-      maxIndex === null ? RARITY_MULTIPLIERS : RARITY_MULTIPLIERS.slice(0, maxIndex + 1);
+      RARITY_MULTIPLIERS.slice(minRarity, maxIndex === null ? undefined : maxIndex + 1);
     list.forEach((rarity) => {
       const row = document.createElement("div");
       row.className = "detail-tooltip-row";
@@ -634,7 +621,6 @@
 
   const createTraitBadges = (item) => {
     const badges = [];
-    if (item.isCraftable) badges.push(createDetailBadge("Craftable", "is-craftable"));
     if (item.emitsLight) badges.push(createDetailBadge("Emits Light", "emits-light"));
     if (!badges.length) return null;
     const wrapper = document.createElement("span");
@@ -649,10 +635,10 @@
     return [
       ...COLUMNS.map((col) => formatValue(item[col.key])),
       formatValue(item.slot),
-      formatRequirement(item.playerLevelRequirement),
+      formatRequirement(item),
       formatRarityLabel(item.minRarity),
       formatValue(item.maxRarity),
-      item.isCraftable ? "Craftable" : "",
+      item.recipe ? `Craftable ${item.recipe.name} ${item.recipe.amount}` : "",
       item.emitsLight ? "Emits Light" : "",
       formatValue(item.perk),
       formatValue(item.corruptedPerk),
@@ -778,32 +764,29 @@
         ["Max Rarity", formatValue(item.maxRarity)],
         [
           "Deconstruction",
-          createRarityValuePill(item.deconstruction, "Deconstruction", item.maxRarity),
+          createRarityValuePill(item.deconstruction, "Deconstruction", item.maxRarity, item.minRarity),
         ],
-        ["Promotion", createRarityValuePill(item.promotion, "Promotion", item.maxRarity)],
+        ["Promotion", createRarityValuePill(item.promotion, "Promotion", item.maxRarity, item.minRarity)],
       ],
       4
     );
 
     addDivider(container);
 
-      addRow(
-        container,
-        [["Requirement", formatRequirement(item.playerLevelRequirement)]],
-        1
-      );
+    const requirements = itemUtils.equipmentRequirements(formatRequirement(item), item.recipe);
+    addRow(container, requirements, requirements.length);
 
-      addDivider(container);
+    addDivider(container);
 
-      addRow(container, [["Drops From", sourceData.content(() => { const pill = createDropsFromPill(item); queueMicrotask(() => attachTooltipPinning(details)); return pill; }, {errorText:"Sources unavailable. Reload to retry."})]], 1);
+    addRow(container, [["Drops From", sourceData.content(() => { const pill = createDropsFromPill(item); queueMicrotask(() => attachTooltipPinning(details)); return pill; }, {errorText:"Sources unavailable. Reload to retry."})]], 1);
 
-      addDivider(container);
+    addDivider(container);
 
-      addRow(
-        container,
-        [
-          ["Sell Value", formatNumber(item.sellValue, { maximumFractionDigits: 2 })],
-          ["Buy Value", formatNumber(item.value)],
+    addRow(
+      container,
+      [
+        [item.explicitSale ? "Sell Value · client data" : "Sell Value", formatNumber(item.sellValue, { maximumFractionDigits: 2 })],
+        ["Buy Value", formatNumber(item.value)],
       ],
       2
     );

@@ -1479,7 +1479,7 @@
       "min_damage": 14,
       "max_damage": 36,
       "attack_speed": 1000,
-      "skill_requirement": 22,
+      "skill_requirement": 20,
       "unknown_21": 6,
       "subtype": 1,
       "level_requirement": 20,
@@ -1578,7 +1578,7 @@
       "min_damage": 10,
       "max_damage": 40,
       "attack_speed": 1000,
-      "skill_requirement": 19,
+      "skill_requirement": 20,
       "unknown_21": 6,
       "subtype": 1,
       "level_requirement": 20,
@@ -2504,6 +2504,8 @@
       "to_hit": 0,
       "corrupted_perk": 304,
       "emits_light": 1,
+      "crafting_material_type": 36,
+      "crafting_material_amount": 400,
       "value_low": 50880,
       "value_high": 45,
       "frame_1_x": 224,
@@ -2571,7 +2573,8 @@
       "element_label": "Cold",
       "max_rarity_label": "Ascendant",
       "perk_label": "Juggernaut (Tier 2)",
-      "corrupted_perk_label": "Bloodlust (Tier 2)"
+      "corrupted_perk_label": "Bloodlust (Tier 2)",
+      "crafting_material_name": "Plaguelight Cinder"
     }
   },
   {
@@ -2912,6 +2915,8 @@
       "to_hit": 10,
       "corrupted_perk": 107,
       "emits_light": 1,
+      "crafting_material_type": 37,
+      "crafting_material_amount": 600,
       "value_low": 19264,
       "value_high": 76,
       "frame_1_x": 512,
@@ -2978,7 +2983,8 @@
       "element_label": "Dark",
       "max_rarity_label": "Ascendant",
       "perk_label": "Lycan (Tier 3)",
-      "corrupted_perk_label": "Blood Siphon (Tier 1)"
+      "corrupted_perk_label": "Blood Siphon (Tier 1)",
+      "crafting_material_name": "Wraithfire Shard"
     }
   },
   {
@@ -3216,6 +3222,8 @@
       "to_hit": 10,
       "corrupted_perk": 0,
       "emits_light": 1,
+      "crafting_material_type": 37,
+      "crafting_material_amount": 500,
       "value_low": 19264,
       "value_high": 76,
       "frame_1_x": 64,
@@ -3282,7 +3290,8 @@
       "specialty_label": "Dexterity",
       "element_label": "Fire",
       "max_rarity_label": "Ascendant",
-      "perk_label": "Flame Buffet (Tier 3)"
+      "perk_label": "Flame Buffet (Tier 3)",
+      "crafting_material_name": "Wraithfire Shard"
     }
   },
   {
@@ -3319,6 +3328,8 @@
       "to_hit": 0,
       "corrupted_perk": 286,
       "emits_light": 1,
+      "crafting_material_type": 36,
+      "crafting_material_amount": 400,
       "value_low": 50880,
       "value_high": 45,
       "frame_1_x": 432,
@@ -3386,7 +3397,8 @@
       "element_label": "Poison",
       "max_rarity_label": "Ascendant",
       "perk_label": "Toxic Shell (Tier 2)",
-      "corrupted_perk_label": "Garrote (Tier 2)"
+      "corrupted_perk_label": "Garrote (Tier 2)",
+      "crafting_material_name": "Plaguelight Cinder"
     }
   },
   {
@@ -5163,7 +5175,7 @@
       "min_damage": 9,
       "max_damage": 28,
       "attack_speed": 750,
-      "skill_requirement": 19,
+      "skill_requirement": 20,
       "unknown_21": 6,
       "subtype": 2,
       "level_requirement": 20,
@@ -5559,7 +5571,7 @@
       "min_damage": 12,
       "max_damage": 25,
       "attack_speed": 750,
-      "skill_requirement": 19,
+      "skill_requirement": 20,
       "unknown_21": 6,
       "subtype": 2,
       "level_requirement": 20,
@@ -6585,6 +6597,8 @@
       "to_hit": 0,
       "corrupted_perk": 307,
       "emits_light": 1,
+      "crafting_material_type": 35,
+      "crafting_material_amount": 400,
       "value_low": 41248,
       "value_high": 7,
       "frame_1_x": 288,
@@ -6652,7 +6666,8 @@
       "element_label": "Electric",
       "max_rarity_label": "Ascendant",
       "perk_label": "Vitality (Tier 2)",
-      "corrupted_perk_label": "Critical Aegis (Tier 2)"
+      "corrupted_perk_label": "Critical Aegis (Tier 2)",
+      "crafting_material_name": "Emberash Core"
     }
   },
   {
@@ -7200,6 +7215,8 @@
       "to_hit": 0,
       "corrupted_perk": 0,
       "emits_light": 1,
+      "crafting_material_type": 37,
+      "crafting_material_amount": 500,
       "value_low": 19264,
       "value_high": 76,
       "frame_1_x": 368,
@@ -7265,7 +7282,8 @@
       "subtype_label": "Sword",
       "element_label": "Electric",
       "max_rarity_label": "Ascendant",
-      "perk_label": "Runic (Tier 1)"
+      "perk_label": "Runic (Tier 1)",
+      "crafting_material_name": "Wraithfire Shard"
     }
   },
   {
@@ -7508,6 +7526,8 @@
       "to_hit": 0,
       "corrupted_perk": 513,
       "emits_light": 1,
+      "crafting_material_type": 37,
+      "crafting_material_amount": 500,
       "value_low": 19264,
       "value_high": 76,
       "frame_1_x": 880,
@@ -7574,7 +7594,8 @@
       "element_label": "Electric",
       "max_rarity_label": "Ascendant",
       "perk_label": "Critical Aegis (Tier 3)",
-      "corrupted_perk_label": "Lifesteal (Tier 3)"
+      "corrupted_perk_label": "Lifesteal (Tier 3)",
+      "crafting_material_name": "Wraithfire Shard"
     }
   },
   {
@@ -7712,6 +7733,8 @@
       "to_hit": 0,
       "corrupted_perk": 258,
       "emits_light": 1,
+      "crafting_material_type": 35,
+      "crafting_material_amount": 400,
       "value_low": 41248,
       "value_high": 7,
       "frame_1_x": 880,
@@ -7778,7 +7801,8 @@
       "element_label": "Acid",
       "max_rarity_label": "Ascendant",
       "perk_label": "Vampirism (Tier 2)",
-      "corrupted_perk_label": "Bloodthirster (Tier 2)"
+      "corrupted_perk_label": "Bloodthirster (Tier 2)",
+      "crafting_material_name": "Emberash Core"
     }
   },
   {
@@ -8122,6 +8146,8 @@
       "to_hit": 0,
       "corrupted_perk": 266,
       "emits_light": 1,
+      "crafting_material_type": 36,
+      "crafting_material_amount": 400,
       "value_low": 50880,
       "value_high": 45,
       "frame_1_x": 512,
@@ -8188,7 +8214,8 @@
       "element_label": "Disease",
       "max_rarity_label": "Ascendant",
       "perk_label": "Epidemic (Tier 2)",
-      "corrupted_perk_label": "Juggernaut (Tier 2)"
+      "corrupted_perk_label": "Juggernaut (Tier 2)",
+      "crafting_material_name": "Plaguelight Cinder"
     }
   },
   {
@@ -8326,6 +8353,8 @@
       "to_hit": 0,
       "corrupted_perk": 107,
       "emits_light": 1,
+      "crafting_material_type": 36,
+      "crafting_material_amount": 450,
       "value_low": 50880,
       "value_high": 45,
       "frame_1_x": 704,
@@ -8392,7 +8421,8 @@
       "element_label": "Cold",
       "max_rarity_label": "Ascendant",
       "perk_label": "Bloodlust (Tier 3)",
-      "corrupted_perk_label": "Blood Siphon (Tier 1)"
+      "corrupted_perk_label": "Blood Siphon (Tier 1)",
+      "crafting_material_name": "Plaguelight Cinder"
     }
   },
   {
@@ -8530,6 +8560,8 @@
       "to_hit": 0,
       "corrupted_perk": 572,
       "emits_light": 1,
+      "crafting_material_type": 37,
+      "crafting_material_amount": 500,
       "value_low": 19264,
       "value_high": 76,
       "frame_1_x": 672,
@@ -8573,7 +8605,8 @@
       "element_label": "Holy",
       "max_rarity_label": "Ascendant",
       "perk_label": "Finisher (Tier 3)",
-      "corrupted_perk_label": "Rampage (Tier 3)"
+      "corrupted_perk_label": "Rampage (Tier 3)",
+      "crafting_material_name": "Wraithfire Shard"
     }
   },
   {
@@ -8610,6 +8643,8 @@
       "to_hit": 0,
       "corrupted_perk": 314,
       "emits_light": 1,
+      "crafting_material_type": 36,
+      "crafting_material_amount": 400,
       "value_low": 50880,
       "value_high": 45,
       "frame_1_x": 672,
@@ -8653,7 +8688,8 @@
       "element_label": "Holy",
       "max_rarity_label": "Ascendant",
       "perk_label": "Second Wind (Tier 2)",
-      "corrupted_perk_label": "Finisher (Tier 2)"
+      "corrupted_perk_label": "Finisher (Tier 2)",
+      "crafting_material_name": "Plaguelight Cinder"
     }
   },
   {
@@ -8671,7 +8707,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 4,
       "shard_decomposition_amount": 250,
       "shard_promotion_amount": 400,
@@ -8748,7 +8784,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 4,
       "shard_decomposition_amount": 125,
       "shard_promotion_amount": 225,
@@ -8825,7 +8861,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 4,
       "shard_decomposition_amount": 200,
       "shard_promotion_amount": 300,
@@ -8882,9 +8918,9 @@
       "frame_9_width": 0,
       "frame_9_height": 0,
       "value": 175000,
+      "subtype_label": "Sword",
       "element_label": "Holy",
-      "max_rarity_label": "Ascendant",
-      "subtype_label": "Sword"
+      "max_rarity_label": "Ascendant"
     }
   },
   {
@@ -8902,7 +8938,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 4,
       "shard_decomposition_amount": 250,
       "shard_promotion_amount": 400,
@@ -8959,9 +8995,9 @@
       "frame_9_width": 0,
       "frame_9_height": 0,
       "value": 200000,
+      "subtype_label": "Dagger",
       "element_label": "Holy",
-      "max_rarity_label": "Ascendant",
-      "subtype_label": "Dagger"
+      "max_rarity_label": "Ascendant"
     }
   },
   {
@@ -8979,7 +9015,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 2,
       "shard_decomposition_amount": 10,
       "shard_promotion_amount": 50,
@@ -9055,7 +9091,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 2,
       "shard_decomposition_amount": 10,
       "shard_promotion_amount": 50,
@@ -9131,7 +9167,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 2,
       "shard_decomposition_amount": 7,
       "shard_promotion_amount": 35,
@@ -9207,7 +9243,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 2,
       "shard_decomposition_amount": 7,
       "shard_promotion_amount": 35,
@@ -9667,7 +9703,7 @@
       "min_damage": 9,
       "max_damage": 33,
       "attack_speed": 1250,
-      "skill_requirement": 10,
+      "skill_requirement": 12,
       "unknown_21": 6,
       "subtype": 3,
       "level_requirement": 10,
@@ -10649,7 +10685,7 @@
       "min_damage": 20,
       "max_damage": 42,
       "attack_speed": 1250,
-      "skill_requirement": 19,
+      "skill_requirement": 20,
       "unknown_21": 6,
       "subtype": 3,
       "level_requirement": 20,
@@ -10847,7 +10883,7 @@
       "min_damage": 20,
       "max_damage": 43,
       "attack_speed": 1250,
-      "skill_requirement": 22,
+      "skill_requirement": 20,
       "unknown_21": 6,
       "subtype": 3,
       "level_requirement": 20,
@@ -11874,6 +11910,8 @@
       "to_hit": 0,
       "corrupted_perk": 291,
       "emits_light": 1,
+      "crafting_material_type": 35,
+      "crafting_material_amount": 400,
       "value_low": 41248,
       "value_high": 7,
       "frame_1_x": 816,
@@ -11941,7 +11979,8 @@
       "element_label": "Disease",
       "max_rarity_label": "Ascendant",
       "perk_label": "Vampirism (Tier 2)",
-      "corrupted_perk_label": "Epidemic (Tier 2)"
+      "corrupted_perk_label": "Epidemic (Tier 2)",
+      "crafting_material_name": "Emberash Core"
     }
   },
   {
@@ -12486,6 +12525,8 @@
       "to_hit": 10,
       "corrupted_perk": 564,
       "emits_light": 1,
+      "crafting_material_type": 37,
+      "crafting_material_amount": 500,
       "value_low": 19264,
       "value_high": 76,
       "frame_1_x": 512,
@@ -12552,7 +12593,8 @@
       "element_label": "Poison",
       "max_rarity_label": "Ascendant",
       "perk_label": "Lethal Toxins (Tier 3)",
-      "corrupted_perk_label": "Toxic Shell (Tier 3)"
+      "corrupted_perk_label": "Toxic Shell (Tier 3)",
+      "crafting_material_name": "Wraithfire Shard"
     }
   },
   {
@@ -12692,6 +12734,8 @@
       "to_hit": 0,
       "corrupted_perk": 288,
       "emits_light": 1,
+      "crafting_material_type": 35,
+      "crafting_material_amount": 400,
       "value_low": 41248,
       "value_high": 7,
       "frame_1_x": 320,
@@ -12758,7 +12802,8 @@
       "element_label": "Acid",
       "max_rarity_label": "Ascendant",
       "perk_label": "Lifesteal (Tier 2)",
-      "corrupted_perk_label": "Tenacity (Tier 2)"
+      "corrupted_perk_label": "Tenacity (Tier 2)",
+      "crafting_material_name": "Emberash Core"
     }
   },
   {
@@ -12795,6 +12840,8 @@
       "to_hit": 0,
       "corrupted_perk": 0,
       "emits_light": 1,
+      "crafting_material_type": 36,
+      "crafting_material_amount": 450,
       "value_low": 50880,
       "value_high": 45,
       "frame_1_x": 384,
@@ -12860,7 +12907,8 @@
       "subtype_label": "Axe",
       "element_label": "Fire",
       "max_rarity_label": "Ascendant",
-      "perk_label": "Flame Buffet (Tier 1)"
+      "perk_label": "Flame Buffet (Tier 1)",
+      "crafting_material_name": "Plaguelight Cinder"
     }
   },
   {
@@ -12897,6 +12945,8 @@
       "to_hit": 0,
       "corrupted_perk": 307,
       "emits_light": 1,
+      "crafting_material_type": 36,
+      "crafting_material_amount": 400,
       "value_low": 50880,
       "value_high": 45,
       "frame_1_x": 560,
@@ -12940,7 +12990,8 @@
       "element_label": "Holy",
       "max_rarity_label": "Ascendant",
       "perk_label": "Berserker (Tier 2)",
-      "corrupted_perk_label": "Critical Aegis (Tier 2)"
+      "corrupted_perk_label": "Critical Aegis (Tier 2)",
+      "crafting_material_name": "Plaguelight Cinder"
     }
   },
   {
@@ -12958,7 +13009,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 4,
       "shard_decomposition_amount": 125,
       "shard_promotion_amount": 225,
@@ -13035,7 +13086,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 4,
       "shard_decomposition_amount": 200,
       "shard_promotion_amount": 300,
@@ -13112,7 +13163,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 2,
       "shard_decomposition_amount": 10,
       "shard_promotion_amount": 50,
@@ -13188,7 +13239,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 2,
       "shard_decomposition_amount": 7,
       "shard_promotion_amount": 35,
@@ -14924,7 +14975,7 @@
       "min_damage": 23,
       "max_damage": 52,
       "attack_speed": 1500,
-      "skill_requirement": 19,
+      "skill_requirement": 20,
       "unknown_21": 6,
       "subtype": 4,
       "level_requirement": 20,
@@ -15320,7 +15371,7 @@
       "min_damage": 18,
       "max_damage": 57,
       "attack_speed": 1500,
-      "skill_requirement": 22,
+      "skill_requirement": 20,
       "unknown_21": 6,
       "subtype": 4,
       "level_requirement": 20,
@@ -16248,6 +16299,8 @@
       "to_hit": 0,
       "corrupted_perk": 514,
       "emits_light": 1,
+      "crafting_material_type": 37,
+      "crafting_material_amount": 500,
       "value_low": 19264,
       "value_high": 76,
       "frame_1_x": 928,
@@ -16314,7 +16367,8 @@
       "element_label": "Holy",
       "max_rarity_label": "Ascendant",
       "perk_label": "Vengeance (Tier 3)",
-      "corrupted_perk_label": "Bloodthirster (Tier 3)"
+      "corrupted_perk_label": "Bloodthirster (Tier 3)",
+      "crafting_material_name": "Wraithfire Shard"
     }
   },
   {
@@ -16656,6 +16710,8 @@
       "to_hit": 0,
       "corrupted_perk": 265,
       "emits_light": 1,
+      "crafting_material_type": 35,
+      "crafting_material_amount": 400,
       "value_low": 41248,
       "value_high": 7,
       "frame_1_x": 608,
@@ -16722,7 +16778,8 @@
       "element_label": "Dark",
       "max_rarity_label": "Ascendant",
       "perk_label": "Juggernaut (Tier 2)",
-      "corrupted_perk_label": "Magic Shield (Tier 2)"
+      "corrupted_perk_label": "Magic Shield (Tier 2)",
+      "crafting_material_name": "Emberash Core"
     }
   },
   {
@@ -16759,6 +16816,8 @@
       "to_hit": 10,
       "corrupted_perk": 266,
       "emits_light": 1,
+      "crafting_material_type": 36,
+      "crafting_material_amount": 450,
       "value_low": 50880,
       "value_high": 45,
       "frame_1_x": 736,
@@ -16825,7 +16884,8 @@
       "element_label": "Cold",
       "max_rarity_label": "Ascendant",
       "perk_label": "Bloodthirster (Tier 2)",
-      "corrupted_perk_label": "Juggernaut (Tier 2)"
+      "corrupted_perk_label": "Juggernaut (Tier 2)",
+      "crafting_material_name": "Plaguelight Cinder"
     }
   },
   {
@@ -17266,6 +17326,8 @@
       "to_hit": 0,
       "corrupted_perk": 262,
       "emits_light": 1,
+      "crafting_material_type": 36,
+      "crafting_material_amount": 400,
       "value_low": 50880,
       "value_high": 45,
       "frame_1_x": 128,
@@ -17332,7 +17394,8 @@
       "element_label": "Electric",
       "max_rarity_label": "Ascendant",
       "perk_label": "Critical Aegis (Tier 2)",
-      "corrupted_perk_label": "Vitality (Tier 2)"
+      "corrupted_perk_label": "Vitality (Tier 2)",
+      "crafting_material_name": "Plaguelight Cinder"
     }
   },
   {
@@ -17350,7 +17413,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 4,
       "shard_decomposition_amount": 200,
       "shard_promotion_amount": 300,
@@ -17427,7 +17490,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 4,
       "shard_decomposition_amount": 200,
       "shard_promotion_amount": 300,
@@ -17504,7 +17567,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 2,
       "shard_decomposition_amount": 10,
       "shard_promotion_amount": 50,
@@ -17580,7 +17643,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 2,
       "shard_decomposition_amount": 7,
       "shard_promotion_amount": 35,
@@ -18335,7 +18398,7 @@
       "min_damage": 11,
       "max_damage": 30,
       "attack_speed": 1250,
-      "skill_requirement": 10,
+      "skill_requirement": 12,
       "unknown_21": 6,
       "subtype": 5,
       "level_requirement": 10,
@@ -18827,7 +18890,7 @@
       "min_damage": 15,
       "max_damage": 47,
       "attack_speed": 1250,
-      "skill_requirement": 19,
+      "skill_requirement": 20,
       "unknown_21": 6,
       "subtype": 5,
       "level_requirement": 20,
@@ -19617,7 +19680,7 @@
       "min_damage": 14,
       "max_damage": 49,
       "attack_speed": 1250,
-      "skill_requirement": 22,
+      "skill_requirement": 20,
       "unknown_21": 6,
       "subtype": 5,
       "level_requirement": 20,
@@ -21455,6 +21518,8 @@
       "to_hit": 15,
       "corrupted_perk": 296,
       "emits_light": 1,
+      "crafting_material_type": 36,
+      "crafting_material_amount": 400,
       "value_low": 50880,
       "value_high": 45,
       "frame_1_x": 896,
@@ -21521,7 +21586,8 @@
       "element_label": "Acid",
       "max_rarity_label": "Ascendant",
       "perk_label": "Garrote (Tier 2)",
-      "corrupted_perk_label": "Overpower (Tier 2)"
+      "corrupted_perk_label": "Overpower (Tier 2)",
+      "crafting_material_name": "Plaguelight Cinder"
     }
   },
   {
@@ -21759,6 +21825,8 @@
       "to_hit": 0,
       "corrupted_perk": 44,
       "emits_light": 1,
+      "crafting_material_type": 35,
+      "crafting_material_amount": 400,
       "value_low": 41248,
       "value_high": 7,
       "frame_1_x": 512,
@@ -21825,7 +21893,8 @@
       "element_label": "Fire",
       "max_rarity_label": "Ascendant",
       "perk_label": "Iceshatter (Tier 2)",
-      "corrupted_perk_label": "Consecration (Tier 1)"
+      "corrupted_perk_label": "Consecration (Tier 1)",
+      "crafting_material_name": "Emberash Core"
     }
   },
   {
@@ -21965,6 +22034,8 @@
       "to_hit": 10,
       "corrupted_perk": 542,
       "emits_light": 1,
+      "crafting_material_type": 37,
+      "crafting_material_amount": 500,
       "value_low": 19264,
       "value_high": 76,
       "frame_1_x": 704,
@@ -22031,7 +22102,8 @@
       "element_label": "Electric",
       "max_rarity_label": "Ascendant",
       "perk_label": "Parry (Tier 3)",
-      "corrupted_perk_label": "Garrote (Tier 3)"
+      "corrupted_perk_label": "Garrote (Tier 3)",
+      "crafting_material_name": "Wraithfire Shard"
     }
   },
   {
@@ -22068,6 +22140,8 @@
       "to_hit": 0,
       "corrupted_perk": 285,
       "emits_light": 1,
+      "crafting_material_type": 36,
+      "crafting_material_amount": 450,
       "value_low": 50880,
       "value_high": 45,
       "frame_1_x": 752,
@@ -22134,7 +22208,8 @@
       "element_label": "Cold",
       "max_rarity_label": "Ascendant",
       "perk_label": "Blood Siphon (Tier 1)",
-      "corrupted_perk_label": "Vampirism (Tier 2)"
+      "corrupted_perk_label": "Vampirism (Tier 2)",
+      "crafting_material_name": "Plaguelight Cinder"
     }
   },
   {
@@ -22171,6 +22246,8 @@
       "to_hit": 0,
       "corrupted_perk": 315,
       "emits_light": 1,
+      "crafting_material_type": 35,
+      "crafting_material_amount": 400,
       "value_low": 41248,
       "value_high": 7,
       "frame_1_x": 848,
@@ -22214,7 +22291,8 @@
       "element_label": "Dark",
       "max_rarity_label": "Ascendant",
       "perk_label": "Second Wind (Tier 2)",
-      "corrupted_perk_label": "Berserker (Tier 2)"
+      "corrupted_perk_label": "Berserker (Tier 2)",
+      "crafting_material_name": "Emberash Core"
     }
   },
   {
@@ -22251,6 +22329,8 @@
       "to_hit": 0,
       "corrupted_perk": 314,
       "emits_light": 1,
+      "crafting_material_type": 36,
+      "crafting_material_amount": 450,
       "value_low": 50880,
       "value_high": 45,
       "frame_1_x": 0,
@@ -22294,7 +22374,8 @@
       "element_label": "Holy",
       "max_rarity_label": "Ascendant",
       "perk_label": "Critical Aegis (Tier 2)",
-      "corrupted_perk_label": "Finisher (Tier 2)"
+      "corrupted_perk_label": "Finisher (Tier 2)",
+      "crafting_material_name": "Plaguelight Cinder"
     }
   },
   {
@@ -22312,7 +22393,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 4,
       "shard_decomposition_amount": 200,
       "shard_promotion_amount": 300,
@@ -22389,7 +22470,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 4,
       "shard_decomposition_amount": 125,
       "shard_promotion_amount": 225,
@@ -22466,7 +22547,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 2,
       "shard_decomposition_amount": 10,
       "shard_promotion_amount": 50,
@@ -22542,7 +22623,7 @@
       "proc_chance": 0,
       "unknown_34": 1,
       "unknown_35": 7,
-      "unknown_37": 0,
+      "unknown_37": 2,
       "max_rarity": 2,
       "shard_decomposition_amount": 7,
       "shard_promotion_amount": 35,
@@ -25440,6 +25521,7 @@
       "constitution": 0,
       "to_hit": 0,
       "item_class": 2,
+      "sale_value": 5000000,
       "value_low": 19264,
       "value_high": 76,
       "frame_1_x": 512,

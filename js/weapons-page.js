@@ -122,15 +122,6 @@
     return formatValue(value);
   };
 
-  const CRAFTING_FIELD_NAMES = [
-    "crafting_requirement",
-    "crafting_material_type",
-    "crafting_material_amount",
-    "crafting_difficulty",
-  ];
-  const hasCraftingFields = (fields) =>
-    CRAFTING_FIELD_NAMES.some((fieldName) => Number(fields[fieldName] || 0) > 0);
-
   const resolveSellValue = (fields, buyValue) => {
     const explicitSellValue = Number(fields.sale_value);
     if (Number.isFinite(explicitSellValue) && explicitSellValue > 0) {
@@ -672,7 +663,7 @@
       return pill;
     };
 
-  const createRarityValuePill = (baseValue, labelText, maxRarity) => {
+  const createRarityValuePill = (baseValue, labelText, maxRarity, minRarity) => {
     const numericBase = Number(baseValue);
     const formattedBase = formatNumber(baseValue);
     if (formattedBase === "-" || !Number.isFinite(numericBase)) {
@@ -710,7 +701,7 @@
 
     const maxIndex = getMaxRarityIndex(maxRarity);
     const list =
-      maxIndex === null ? RARITY_MULTIPLIERS : RARITY_MULTIPLIERS.slice(0, maxIndex + 1);
+      RARITY_MULTIPLIERS.slice(minRarity, maxIndex === null ? undefined : maxIndex + 1);
     list.forEach((rarity) => {
       const row = document.createElement("div");
       row.className = "detail-tooltip-row";
@@ -870,7 +861,7 @@
       toHit: fields.to_hit,
       value,
       sellValue: resolveSellValue(fields, value),
-      isCraftable: hasCraftingFields(fields),
+      recipe: itemUtils.equipmentRecipe(fields),
       emitsLight: Number(fields.emits_light) === 1,
       shardDecompositionAmount: fields.shard_decomposition_amount,
       shardPromotionAmount: fields.shard_promotion_amount,
@@ -1033,7 +1024,6 @@
 
   const createTraitBadges = (item) => {
     const badges = [];
-    if (item.isCraftable) badges.push(createDetailBadge("Craftable", "is-craftable"));
     if (item.emitsLight) badges.push(createDetailBadge("Emits Light", "emits-light"));
     if (!badges.length) return null;
     const wrapper = document.createElement("span");
@@ -1056,7 +1046,7 @@
       formatValue(item.rarity),
       formatRarityLabel(item.minRarity),
       formatValue(item.maxRarityLabel),
-      item.isCraftable ? "Craftable" : "",
+      item.recipe ? `Craftable ${item.recipe.name} ${item.recipe.amount}` : "",
       item.emitsLight ? "Emits Light" : "",
       formatNumber(item.weight),
       formatNumber(item.toHit),
@@ -1202,7 +1192,8 @@
           createRarityValuePill(
             item.shardDecompositionAmount,
             "Deconstruction",
-            item.maxRarityLabel || item.rarity
+            item.maxRarityLabel || item.rarity,
+            item.minRarity
           ),
         ],
         [
@@ -1210,7 +1201,8 @@
           createRarityValuePill(
             item.shardPromotionAmount,
             "Promotion",
-            item.maxRarityLabel || item.rarity
+            item.maxRarityLabel || item.rarity,
+            item.minRarity
           ),
         ],
       ],
@@ -1219,7 +1211,8 @@
 
     addDivider();
 
-    addRow([["Requirement", formatRequirement(item.skillRequirement)]], 1);
+    const requirements = itemUtils.equipmentRequirements(formatRequirement(item.skillRequirement), item.recipe);
+    addRow(requirements, requirements.length);
 
     addDivider();
 
@@ -1388,8 +1381,6 @@
           .map((row) => normalizeWeapon(row))
           .filter((weapon) => {
             const nameLower = (weapon.name || "").toLowerCase();
-            const levelNum = Number(weapon.level);
-            if (nameLower === "flaming sword" && levelNum === 0) return false;
             return !hiddenWeaponNames.has(nameLower) && !hiddenWeaponIds.has(String(weapon.id).trim());
           });
         if (!items.length) {

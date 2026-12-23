@@ -126,3 +126,16 @@
   .ascendancy-page .system-summary-grid, .ascendancy-page .system-summary-grid:has(> :nth-child(5)) { --ascendancy-columns: 2; }
   .ascendancy-page .imbuement-odds-grid { --ascendancy-columns: 3; }
 }
+
+.mastery > p:first-child { margin: 0; }
+.mastery section { margin-top: 20px; }
+.mastery dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.mastery dl > div { text-align: center; background: var(--bg-panel-dark); border: 1px solid var(--border-soft); border-radius: 8px; padding: 10px; }
+.mastery dt { color: var(--accent); font-size: .9rem; font-weight: 650; }
+.mastery dd { margin: 4px 0 0; font-size: .82rem; }
+.mastery .system-note { margin: 8px 0 0; font-size: .76rem; }
+@media (max-width: 1000px) {
+  .mastery dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mastery section:last-of-type dl { grid-template-columns: 1fr; }
+}
+@media (max-width: 370px) { .mastery dl { grid-template-columns: 1fr; } }

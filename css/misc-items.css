@@ -499,3 +499,14 @@
     grid-column: auto;
   }
 }
+.item-details-grid > .deferred-content { grid-column: 1 / -1; min-width: 0; }
+.item-details-grid > .deferred-content:empty { display: none; }
+.material-equipment {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  gap: 6px 14px;
+  margin: 6px 0;
+}
+.material-equipment a { color: var(--accent); text-decoration: none; font-size: .82rem; }
+.material-equipment span { display: inline-block; min-width: 3ch; margin-right: 10px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.material-equipment a:hover, .material-equipment a:focus-visible { text-decoration: underline; }

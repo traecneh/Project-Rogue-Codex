@@ -19,7 +19,7 @@ const SITE_SEARCH_INDEX = [
     url: "pages/General/play-the-game.html",
     category: "General",
     description: "How to download the client, connect, and start playing.",
-    keywords: ["download", "install", "client", "setup", "login"],
+    keywords: ["download", "install", "client", "setup", "login", "launcher", "updater", "controls", "respec", "auction", "logout", "afk"],
     featured: true,
   },
   {
@@ -183,14 +183,14 @@ const SITE_SEARCH_INDEX = [
     url: "pages/systems/pvp-system.html",
     category: "Systems",
     description: "PvP rules, timers, and flagging.",
-    keywords: ["pvp", "combat", "rules"],
+    keywords: ["pvp", "combat", "rules", "jail", "death", "crime", "recovery"],
   },
   {
     title: "Guild",
     url: "pages/systems/guild.html",
     category: "Systems",
     description: "Guild creation, ranks, and permissions.",
-    keywords: ["guild", "clan", "ranks", "permissions"],
+    keywords: ["guild", "clan", "ranks", "permissions", "party", "guild bank", "ascension to command"],
   },
   {
     title: "Perks",
@@ -241,6 +241,13 @@ const SITE_SEARCH_INDEX = [
     category: "Ascendancy",
     description: "Ascendancy shard shop, race scrolls, and imbuement crafting.",
     keywords: ["craft", "ethereal shards", "ascendancy", "race change"],
+  },
+  {
+    title: "Mastery",
+    url: "pages/systems/mastery.html",
+    category: "Ascendancy",
+    description: "Permanent keystone choices and bonuses in Tinker Tools.",
+    keywords: ["mastery", "keystones", "tinker tools"],
   },
   {
     title: "Purge",
@@ -512,14 +519,15 @@ function injectPerkResults(results, query) {
 function runSiteSearch(query) {
   const terms = toSearchTerms(query);
   if (!terms.length) return [];
+  const normalizedQuery = terms.join(" ");
   const matches = [];
   SEARCH_CORPUS.forEach(entry => {
     const score = scoreSearchEntry(entry, terms) + scoreFullText(entry.fullText, terms);
     if (score <= 0) return;
     const titleHits = terms.filter(term => entry.titleLower.includes(term)).length;
-    matches.push({entry, score:score + titleHits});
+    matches.push({entry, exact: entry.titleLower === normalizedQuery, score: score + titleHits});
   });
-  matches.sort((a,b) => b.score - a.score || a.entry.title.localeCompare(b.entry.title));
+  matches.sort((a,b) => Number(b.exact) - Number(a.exact) || b.score - a.score || a.entry.title.localeCompare(b.entry.title));
   return matches.slice(0,MAX_SEARCH_RESULTS).map(item => item.entry);
 }
 

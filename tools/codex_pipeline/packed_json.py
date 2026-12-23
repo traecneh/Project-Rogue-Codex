@@ -22,6 +22,7 @@ PACKED_JSON_FILENAMES_BY_TARGET = {
 VPACK_MAGIC = b"VPACK"
 VPACK_FILENAME = "rogue_data.vpack"
 SITE_DERIVED_FIELD_NAMES = {
+    "crafting_material_name",
     "value",
     "subtype_label",
     "specialty_label",
@@ -103,10 +104,19 @@ def map_packed_json_target(
         raise VpackError(f"packed JSON file not found for {target_name}: {filename}")
 
     site_index = _build_site_index(site_records or [])
-    if target_name == "weapons":
-        records = _map_weapons(data, site_index)
-    elif target_name == "armors":
-        records = _map_armors(data, site_index)
+    if target_name in {"weapons", "armors"}:
+        mapper = _map_weapons if target_name == "weapons" else _map_armors
+        records = mapper(data, site_index)
+        materials = {
+            _int_value(item, "id"): _display_name(item.get("name"))
+            for item in packed_files.get("collectables.json", {}).get("collectables", [])
+            if isinstance(item, Mapping) and _is_named_record(item)
+        }
+        for record in records:
+            fields = record["fields"]
+            material = materials.get(fields.get("crafting_material_type"))
+            if material and fields.get("crafting_material_amount", 0) > 0:
+                fields["crafting_material_name"] = material
     elif target_name == "monsters":
         records = _map_monsters(data, site_index)
     elif target_name == "collectables":
@@ -194,6 +204,17 @@ def _add_int_field_if_present(
 
 def _split_value(value: int) -> tuple[int, int]:
     return value & 0xFFFF, (value >> 16) & 0xFFFF
+
+
+def _add_equipment_fields(
+    fields: dict[str, Any], item: Mapping[str, Any], site_record: Mapping[str, Any] | None
+) -> None:
+    _add_int_field_if_present(fields, item, "corruption", "corrupted_perk", site_record)
+    for key in (
+        "item_class", "emits_light", "minimum_rarity", "sale_value",
+        "crafting_material_type", "crafting_material_amount", "crafting_requirement", "crafting_difficulty",
+    ):
+        _add_int_field_if_present(fields, item, key, key, site_record)
 
 
 def _site_record_by_id_or_name(site_index: Mapping[str, Any], record_id: int, name: str) -> Mapping[str, Any] | None:
@@ -340,9 +361,7 @@ def _map_weapons(data: Mapping[str, Any], site_index: Mapping[str, Any]) -> list
             "constitution": _int_value(item, "bonus_constitution"),
             "to_hit": _int_value(item, "to_hit"),
         }
-        _add_int_field_if_present(fields, item, "corruption", "corrupted_perk", site_record)
-        _add_int_field_if_present(fields, item, "item_class", "item_class", site_record)
-        _add_int_field_if_present(fields, item, "emits_light", "emits_light", site_record)
+        _add_equipment_fields(fields, item, site_record)
         _add_value_fields(fields, _int_value(item, "value"))
         _add_frames(fields, item.get("frames"))
         _merge_site_only_fields(fields, site_record)
@@ -383,9 +402,7 @@ def _map_armors(data: Mapping[str, Any], site_index: Mapping[str, Any]) -> list[
             "constitution": _int_value(item, "bonus_constitution"),
             "to_hit": _int_value(item, "to_hit"),
         }
-        _add_int_field_if_present(fields, item, "corruption", "corrupted_perk", site_record)
-        _add_int_field_if_present(fields, item, "item_class", "item_class", site_record)
-        _add_int_field_if_present(fields, item, "emits_light", "emits_light", site_record)
+        _add_equipment_fields(fields, item, site_record)
         _add_value_fields(fields, _int_value(item, "value"))
         _add_frames(fields, item.get("frames"))
         _merge_site_only_fields(fields, site_record)

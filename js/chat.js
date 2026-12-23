@@ -6,13 +6,13 @@ const CHAT_MODE_REFERENCE = Object.freeze({
   },
   Whisper: {
     label: "Whisper",
-    audience: "Audience: players on your tile or the 8 surrounding tiles.",
+    audience: "Audience: players standing next to you.",
     restriction: "Restriction: posts to Local.",
   },
   Global: {
     label: "Global",
-    audience: "Audience: server-wide messages sent from safe zones.",
-    restriction: "Restriction: Safe Zone Only.",
+    audience: "Audience: players in any safe zone.",
+    restriction: "Safe Zone Only. Wait one minute after death before sending.",
   },
   Guild: {
     label: "Guild",

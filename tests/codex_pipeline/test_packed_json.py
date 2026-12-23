@@ -6,6 +6,32 @@ from unittest.mock import patch
 
 
 class PackedJsonMapperTests(unittest.TestCase):
+    def test_equipment_material_names_follow_current_pack_and_clear_on_removal(self):
+        from tools.codex_pipeline.packed_json import map_packed_json_target
+
+        for target in ("armors", "weapons"):
+            with self.subTest(target=target):
+                item = {
+                    "id": 1, "name": "Gear", "minimum_rarity": 2, "sale_value": 500,
+                    "crafting_material_type": 35, "crafting_material_amount": 400,
+                    "crafting_requirement": 20, "crafting_difficulty": -10,
+                }
+                files = {
+                    f"{target}.json": {target: [{"type": 0, "items": [item]}]},
+                    "collectables.json": {"collectables": [{"id": 35, "name": "Core"}]},
+                }
+                records = map_packed_json_target(target, files)
+                fields = records[0]["fields"]
+                self.assertEqual(fields["crafting_material_name"], "Core")
+                for key in ("minimum_rarity", "sale_value", "crafting_material_amount",
+                            "crafting_requirement", "crafting_difficulty"):
+                    self.assertEqual(fields[key], item[key])
+                item.update(minimum_rarity=0, sale_value=0, crafting_material_amount=0)
+                changed = map_packed_json_target(target, files, site_records=records)[0]["fields"]
+                self.assertNotIn("crafting_material_name", changed)
+                self.assertEqual(changed["minimum_rarity"], 0)
+                self.assertEqual(changed["sale_value"], 0)
+
     def test_maps_collectables_json_to_site_shape(self):
         from tools.codex_pipeline.packed_json import map_packed_json_target
 

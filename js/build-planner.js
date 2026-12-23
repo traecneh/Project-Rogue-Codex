@@ -57,10 +57,10 @@
 
         const RARITY_COLORS = {
           Common: "#ffffff",
-          Rare: "#0000ff",
-          Epic: "#741b47",
+          Rare: "#83b9ff",
+          Epic: "#ed99e0",
           Mythical: "#6aa84f",
-          Ascendant: "#ff0000",
+          Ascendant: "#ff8282",
         };
 
         const RESIST_COLORS = {
@@ -283,26 +283,7 @@
           return "";
         };
 
-        const deriveImageCandidates = (item, folder = "weapons") => {
-          const candidates = [];
-          const direct = typeof item === "string" ? item : item && item.image;
-          if (direct) candidates.push(direct);
-          const name = (item && (item.name || item.Name || item.id)) || "";
-          const safeName = String(name).replace(/[\\/:*?"<>|]/g, "").trim();
-          if (safeName) {
-            const bases = [
-              `images/${folder}`,
-              `../images/${folder}`,
-              `../../images/${folder}`,
-              `/images/${folder}`,
-            ];
-            bases.forEach((base) => {
-              const encoded = encodeURI(`${base}/${safeName}`);
-              candidates.push(`${encoded}.gif`, `${encoded}.GIF`, `${encoded}.png`, `${encoded}.PNG`);
-            });
-          }
-          return Array.from(new Set(candidates.filter(Boolean)));
-        };
+        const gearImages = window.RogueCodexItemPageUtils.createImageLoader();
 
         const setSlotImage = (slot, item, folder, options = {}) => {
           const restoreState = options && typeof options === "object" ? options.restoreState : null;
@@ -334,16 +315,16 @@
           const maxRarityLabel = item.maxRarityLabel || item.max_rarity_label || item.max_rarity;
           const maxRarityIndex = Math.min(
             RARITY_TIERS.length - 1,
-            rarityIndexFromLabel(maxRarityLabel !== undefined ? maxRarityLabel : 0)
+            rarityIndexFromLabel(rarityLabelFromValue(maxRarityLabel))
           );
 
-          const restoredRarityIndex = restoreState ? Math.max(0, Number(restoreState.rarityIndex) || 0) : 0;
-          const rarityIndex = restoreState
-            ? Math.min(maxRarityIndex, restoredRarityIndex)
-            : 0; // start at Common for new selections
+          const minRarityIndex = Math.min(maxRarityIndex, Math.max(0, item.minRarity || 0));
+          const restoredRarityIndex = Math.trunc(Number(restoreState?.rarityIndex) || 0);
+          const rarityIndex = Math.max(minRarityIndex, Math.min(maxRarityIndex, restoredRarityIndex));
           selectedBySlot[slot] = {
             ...item,
             rarityIndex,
+            minRarityIndex,
             maxRarityIndex,
             bonusStr: 0,
             bonusDex: 0,
@@ -372,33 +353,10 @@
           updateSlotPerkUI(slot);
           updatePlannerStatus();
           if (!skipPersist) schedulePersistState();
-          const sources = deriveImageCandidates(item, folder);
-          if (!sources.length) {
-            img.style.display = "none";
-            placeholder.style.display = "flex";
-            updateTotals();
-            return;
-          }
-          let index = 0;
-          const trySet = () => {
-            img.onload = () => {
-              img.style.display = "block";
-              placeholder.style.display = "none";
-              updateTotals();
-            };
-            img.onerror = () => {
-              index += 1;
-              if (index < sources.length) {
-                trySet();
-              } else {
-                img.style.display = "none";
-                placeholder.style.display = "flex";
-                updateTotals();
-              }
-            };
-            img.src = sources[index];
-           };
-           trySet();
+          const selection = selectedBySlot[slot];
+          gearImages.ensureImage(img, placeholder, item, folder, {
+            isCurrent: () => selectedBySlot[slot] === selection,
+          });
         };
 
         const clearSlot = (slot) => {
@@ -822,6 +780,8 @@
             slot: slotRaw || "",
             image: raw.image || raw.icon || raw.thumbnail || "",
             maxRarityLabel: fields.max_rarity_label || fields.max_rarity,
+            minRarity: toNumber(fields.minimum_rarity),
+            specialRequirement: utils.armorSpecialRequirement(fields),
             armor: toNumber(fields.armor),
             weight: toNumber(fields.weight),
             level: toNumber(fields.level),
@@ -867,6 +827,7 @@
             slot: "Weapon",
             image: raw.image || raw.icon || raw.thumbnail || "",
             maxRarityLabel: fields.max_rarity_label || fields.max_rarity,
+            minRarity: toNumber(fields.minimum_rarity),
             dps,
             weight: toNumber(fields.weight),
             levelRequirement: toNumber(fields.level_requirement),
@@ -1049,9 +1010,9 @@
           if (labelEl) labelEl.textContent = tier.label;
           if (labelEl) labelEl.style.color = RARITY_COLORS[tier.label] || "var(--text-main)";
           if (maxEl) maxEl.textContent = "";
-          if (labelEl) labelEl.title = `Max rarity: ${maxTier.label}`;
+          if (labelEl) labelEl.title = `Rarity range: ${RARITY_TIERS[data.minRarityIndex].label} – ${maxTier.label}`;
           if (incBtn) incBtn.disabled = data.rarityIndex >= data.maxRarityIndex;
-          if (decBtn) decBtn.disabled = data.rarityIndex <= 0;
+          if (decBtn) decBtn.disabled = data.rarityIndex <= data.minRarityIndex;
           updateSlotPerkUI(slot);
           updateStatAdjustUI(slot);
         };
@@ -1083,6 +1044,7 @@
 
         const getRequirementIssues = ({ selected, charLevel, charSkill }) => {
           const unmet = [];
+          const manual = [];
           selected.forEach((item) => {
             const name = item?.name || "Selected item";
             if (item.kind === "weapon") {
@@ -1096,15 +1058,18 @@
               }
             } else if (item.kind === "armor") {
               const playerLevelRequirement = toNumber(item.playerLevelRequirement);
-              const isSpecialRequirement = playerLevelRequirement === 2 || playerLevelRequirement === 6;
-              if (playerLevelRequirement > 0 && !isSpecialRequirement && playerLevelRequirement > charLevel) {
+              if (item.specialRequirement) {
+                manual.push(`${name}: ${item.specialRequirement}`);
+              } else if (playerLevelRequirement > charLevel) {
                 unmet.push(`${name}: Level ${charLevel} / ${playerLevelRequirement}`);
               }
             }
           });
-          if (!unmet.length) return [];
+          const issues = [];
           const countText = unmet.length === 1 ? "1 unmet req" : `${unmet.length} unmet reqs`;
-          return [createBuildIssue("requirements", countText, `Unmet requirements:\n${unmet.join("\n")}`, "error")];
+          if (unmet.length) issues.push(createBuildIssue("requirements", countText, `Unmet requirements:\n${unmet.join("\n")}`, "error"));
+          if (manual.length) issues.push(createBuildIssue("special", "Check in game", manual.join("\n")));
+          return issues;
         };
 
         const getWeightIssue = ({ totalWeight, maxWeight }) => {
@@ -1407,7 +1372,7 @@
         const adjustRarity = (slot, delta) => {
           const data = selectedBySlot[slot];
           if (!data) return;
-          const next = Math.min(Math.max(data.rarityIndex + delta, 0), data.maxRarityIndex);
+          const next = Math.min(Math.max(data.rarityIndex + delta, data.minRarityIndex), data.maxRarityIndex);
           if (next === data.rarityIndex) return;
           data.rarityIndex = next;
           rollRarityBonuses(slot);

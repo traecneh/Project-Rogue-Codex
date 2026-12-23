@@ -209,6 +209,9 @@ _SHARED_DISPLAY_LABELS = {
     "perk_label": "Innate perk",
     "corrupted_perk_label": "Corrupted perk",
     "max_rarity_label": "Maximum rarity",
+    "crafting_material_name": "Crafting material",
+    "crafting_material_amount": "Material quantity",
+    "unknown_18": "Requirement type",
     "subtype_label": "Weapon type",
     "slot_label": "Armor slot",
     "specialty_label": "Specialty",
@@ -262,6 +265,7 @@ _FIELD_CATEGORIES = {
     },
     "armors": {
         "name": "Identity & Availability",
+        "unknown_18": "Requirements",
         "slot": "Identity & Availability",
         "slot_label": "Identity & Availability",
         "max_rarity": "Identity & Availability",
@@ -311,6 +315,7 @@ _FIELD_CATEGORIES = {
 }
 
 _CODE_TO_LABEL_FIELD = {
+    "crafting_material_type": "crafting_material_name",
     "subtype": "subtype_label",
     "max_rarity": "max_rarity_label",
     "element": "element_label",
@@ -338,7 +343,7 @@ _RESISTANCE_LABELS = {
 }
 
 _METADATA_FIELDS = {"emits_light", "item_class", "total_flags"}
-_PRICE_FIELDS = {"value", "value_low", "value_high"}
+_PRICE_FIELDS = {"value", "value_low", "value_high", "sale_value"}
 _TARGET_DISPLAY_LABELS = {
     "monsters": {"level": "Level"},
 }
@@ -379,6 +384,11 @@ def _field_name(path: str) -> str | None:
 
 
 def _category_and_label(target_name: str, field_name: str) -> tuple[str, str] | None:
+    if target_name in {"weapons", "armors"}:
+        if field_name == "minimum_rarity":
+            return "Identity & Availability", "Minimum rarity"
+        if field_name.startswith("crafting_"):
+            return "Progression", _SHARED_DISPLAY_LABELS.get(field_name, field_name.replace("_", " ").title())
     if field_name in _RESISTANCE_LABELS and target_name in {"weapons", "armors"}:
         category = "Combat" if target_name == "weapons" else "Defense"
         return category, _RESISTANCE_LABELS[field_name]
