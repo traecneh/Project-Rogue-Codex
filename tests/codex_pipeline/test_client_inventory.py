@@ -71,6 +71,31 @@ def write_gf_json_png(path: Path, size: tuple[int, int], color=(255, 0, 255, 255
 
 
 class ClientInventoryTests(unittest.TestCase):
+    def test_launcher_release_uses_only_confirmed_client_versions(self):
+        from tools.codex_pipeline.client_inventory import read_client_release
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "Client"
+            log = root.parent / "Updater" / "updater.log"
+            self.assertIsNone(read_client_release(root))
+            log.parent.mkdir()
+            log.write_text(
+                "2026-12-23 07:37:53  Project Rogue Updater 1.0.0 started in private-folder\n"
+                "2026-12-23 07:37:56  Release 2026-12-20_130000, 22 files.\n",
+                encoding="utf-8",
+            )
+            self.assertIsNone(read_client_release(root))
+            with log.open("a", encoding="utf-8") as stream:
+                stream.write("2026-12-23 07:37:57  Installed release 2026-12-20_130000\n")
+            self.assertEqual("2026-12-20_130000", read_client_release(root))
+            with log.open("a", encoding="utf-8") as stream:
+                stream.write(
+                    "2026-12-23 07:39:27  Up to date, release 2026-12-21_210104\n"
+                    "2026-12-24 07:39:27  Release 2026-12-24_090000, 22 files.\n"
+                    "2026-12-24 07:39:28  Installed release 2026-12-24_09\n"
+                )
+            self.assertEqual("2026-12-21_210104", read_client_release(root))
+
     def test_new_graphics_pack_does_not_reuse_retired_atlases(self):
         from tools.codex_pipeline import cli
 
@@ -350,6 +375,7 @@ class ClientInventoryTests(unittest.TestCase):
             vpack_exists=True,
             vpack_size_bytes=200,
             vpack_sha256="NEW",
+            client_release="2026-12-21_210104",
             vpack_schema_version=1,
             vpack_build_version=2,
             vpack_compression="gzip-per-file",
@@ -398,6 +424,8 @@ class ClientInventoryTests(unittest.TestCase):
         printed = output.getvalue()
         self.assertIn("CLIENT INVENTORY DIFF:", printed)
         self.assertIn("DIFF CHANGED vpack rogue_data.vpack", printed)
+        self.assertIn("DIFF CHANGED client release", printed)
+        self.assertEqual("2026-12-21_210104", written["client_release"])
         self.assertIn("DIFF ADDED packed_json weapons.json", printed)
         self.assertIn("CLIENT INVENTORY DIFF STATUS: changes detected", printed)
         self.assertIn("WROTE CLIENT INVENTORY SNAPSHOT:", printed)

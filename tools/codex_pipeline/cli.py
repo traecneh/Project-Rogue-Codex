@@ -2453,6 +2453,13 @@ def run_verify_deploy(args: argparse.Namespace) -> int:
     )
 
 
+def _refresh_browser_assets() -> None:
+    from tools.browser_assets import build as build_browser_assets
+
+    for relative, content in build_browser_assets(REPO_ROOT).items():
+        (REPO_ROOT / relative).write_bytes(content)
+
+
 def run_refresh_manifest(args: argparse.Namespace | None = None) -> int:
     try:
         manifest = build_codex_manifest()
@@ -2460,9 +2467,7 @@ def run_refresh_manifest(args: argparse.Namespace | None = None) -> int:
         # Standard game-data refreshes also update the search and cache versions.
         # A custom manifest destination is a standalone export.
         if CODEX_MANIFEST_PATH == REPO_ROOT / "data" / "codex_manifest.json":
-            from tools.browser_assets import build as build_browser_assets
-            for relative, content in build_browser_assets(REPO_ROOT).items():
-                (REPO_ROOT / relative).write_bytes(content)
+            _refresh_browser_assets()
     except (OSError, ValueError, json.JSONDecodeError, subprocess.CalledProcessError) as exc:
         print(f"ERROR: failed to refresh codex manifest: {exc}")
         return 1
@@ -2601,6 +2606,7 @@ def run_client_inventory(args: argparse.Namespace) -> int:
     setattr(args, "_client_inventory_report", report)
 
     print(f"CLIENT INVENTORY: {report.client_root}")
+    print(f"CLIENT RELEASE: {report.client_release or 'unknown'}")
     print(
         "ROOT FILES: "
         f"{report.root_file_count} file(s), diagnostics={report.diagnostic_file_count}, "
@@ -2688,7 +2694,10 @@ def run_client_inventory(args: argparse.Namespace) -> int:
     if args.write_snapshot:
         try:
             written_path = write_client_inventory_snapshot(report, args.snapshot_path)
-        except OSError as exc:
+            # The workflow accepts the inventory after its initial manifest refresh.
+            if written_path.resolve() == CLIENT_INVENTORY_SNAPSHOT_PATH:
+                _refresh_browser_assets()
+        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
             print(f"CLIENT INVENTORY SNAPSHOT ISSUE ERROR: {exc}")
             exit_code = 1
         else:

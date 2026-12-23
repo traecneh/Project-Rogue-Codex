@@ -125,7 +125,11 @@ def build(root=ROOT):
             files[relative] = digest(path.read_text(encoding='utf-8').replace('\r\n','\n').encode('utf-8'))
     for path in sorted((root/'images').glob('*/manifest.json')):
         files[path.relative_to(root).as_posix()] = digest(path.read_text(encoding='utf-8').encode('utf-8'))
-    manifest = json.dumps({'schema':1,'files':dict(sorted(files.items())),'pages':descriptors},separators=(',',':'))+'\n'
+    inventory = json.loads((root/'data/client_inventory_snapshot.json').read_text(encoding='utf-8'))
+    manifest = json.dumps({
+        'schema': 1, 'clientRelease': inventory.get('client_release'),
+        'files': dict(sorted(files.items())), 'pages': descriptors,
+    },separators=(',',':'))+'\n'
     outputs = {'data/search-index.json':index,'data/browser-release.json':manifest.encode('utf-8'), MATERIALS: materials}
     for n in (1,2):
         with Image.open(root/f'images/logo-{n}.png') as image:

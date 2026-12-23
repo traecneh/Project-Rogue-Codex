@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
@@ -16,6 +17,24 @@ from tools.codex_pipeline.vpack import VpackError, decrypt_vpack
 
 DIAGNOSTIC_JSON_NAMES = {"Settings.json": "local preferences", "GUI.json": "local panel state"}
 RUNTIME_EXTENSIONS = {".dll", ".exe"}
+_CONFIRMED_RELEASE = re.compile(
+    r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\s+"
+    r"(?:Installed release|Up to date, release) ([0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{6})"
+)
+
+
+def read_client_release(client_root: Path) -> str | None:
+    """Only publish the last confirmed install, never a download offer or updater version."""
+    release = None
+    try:
+        with (client_root.parent / "Updater" / "updater.log").open(encoding="utf-8-sig", errors="replace") as log:
+            for line in log:
+                match = _CONFIRMED_RELEASE.fullmatch(line.strip())
+                if match:
+                    release = match[1]
+    except OSError:
+        return None  # Older clients and standalone exports may have no launcher.
+    return release
 
 
 @dataclass(frozen=True)
@@ -83,6 +102,7 @@ class ClientInventoryReport:
     diagnostics: list[DiagnosticFile]
     issues: list[str]
     reference_files: list[dict[str, str]] = field(default_factory=list)
+    client_release: str | None = None
 
     @property
     def ready(self) -> bool:
@@ -391,6 +411,7 @@ def build_client_inventory_report(
         diagnostics=diagnostics,
         issues=issues,
         reference_files=reference_files,
+        client_release=read_client_release(client_root),
     )
 
 
@@ -401,6 +422,7 @@ def _path_string(path: Path) -> str:
 def build_client_inventory_snapshot(report: ClientInventoryReport) -> dict[str, object]:
     return {
         "schema_version": 1,
+        "client_release": report.client_release,
         "reference_files": report.reference_files,
         "root_files": [
             {
@@ -567,6 +589,10 @@ def diff_client_inventory_snapshots(
     ]
     if issues:
         return ClientInventoryDiffReport(entries, issues)
+
+    release_change = _changed_summary(previous, current, ["client_release"])
+    if release_change:
+        entries.append(ClientInventoryDiffEntry("client", "release", "changed", release_change))
 
     previous_vpack = previous.get("vpack") if isinstance(previous.get("vpack"), dict) else {}
     current_vpack = current.get("vpack") if isinstance(current.get("vpack"), dict) else {}

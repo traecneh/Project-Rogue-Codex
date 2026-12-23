@@ -38,6 +38,16 @@ function setRandomLogo() {
   logo.src = `images/logo-${variant}-128.png`;
 }
 
+async function showClientRelease() {
+  const label = document.querySelector(".client-release span");
+  if (!label) return;
+  const manifest = await window.RogueCodexUtils?.loadReleaseManifest?.();
+  const release = manifest?.clientRelease;
+  if (typeof release !== "string" || !/^\d{4}-\d{2}-\d{2}_\d{6}$/.test(release)) return;
+  label.querySelector("strong").textContent = release;
+  label.hidden = false;
+}
+
 function initializeActiveNavLink() {
   const sidebar = document.querySelector(".sidebar");
   if (!sidebar) return;
@@ -108,6 +118,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (sidebarRoot) {
         sidebarRoot.outerHTML = html;
         setRandomLogo();
+        void showClientRelease();
         initializeSidebar();
         initializeSiteSearch();
         initializeActiveNavLink();

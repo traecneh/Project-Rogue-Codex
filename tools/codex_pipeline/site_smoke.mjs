@@ -781,8 +781,15 @@ async function runHomeSpec(browser, baseUrl) {
         throw new Error(`Home page still contains removed wipe text "${removed}"`);
       }
     }
-
-
+    const inventory = JSON.parse(await readFile(path.join(root, "data/client_inventory_snapshot.json"), "utf8"));
+    const build = page.locator(".client-release span");
+    if (inventory.client_release) {
+      await build.waitFor({state: "visible"});
+      const actual = await build.locator("strong").textContent();
+      if (actual !== inventory.client_release) throw new Error('Unexpected game build in navigation: ' + actual);
+    } else if (await build.isVisible()) {
+      throw new Error("Navigation shows a game build without a confirmed client release");
+    }
 
     const search = page.locator("#site-search-input");
     await search.fill("Platemail");

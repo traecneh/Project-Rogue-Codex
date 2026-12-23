@@ -646,6 +646,7 @@
     FORCE_JSON_REFRESH,
     getAbsoluteUrl,
     buildProjectRogueMapUrl,
+    loadReleaseManifest,
     fetchJsonCached,
     queueTableImage,
     createDeferredData,
