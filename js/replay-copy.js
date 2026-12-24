@@ -99,10 +99,12 @@
         // Unknown names (including PvP opponents) collapse to a single anonymous label.
         add(e.time, e.code === 2 ? T.HIT : T.HURT, monsters.get(e.who) ?? 65536,
           e.miss ? 0 : e.value + 1, Math.max(0, elements.indexOf(e.element)));
-        for (const extra of e.extra) {
-          const match = extra.match(/^([^:]+): \+?([\d,]+)$/);
-          const index = match ? effects.indexOf(match[1]) : -1;
-          if (index >= 0) add(e.time, T.EFFECT, index, Number(match[2].replaceAll(",", "")));
+      }
+      if (combat && e.death) add(e.time, T.DEATH);
+      if (combat && e.effects) {
+        for (const { name, value } of e.effects) {
+          const index = effects.indexOf(name);
+          if (index >= 0) add(e.time, e.attack ? T.EFFECT : T.STANDALONE, index, value);
         }
       }
       if (!bag || !e.isLoot) continue;
@@ -114,7 +116,7 @@
       }
     }
     rows.sort((a, b) => a[0] - b[0]);
-    const body = [1, to - from, options, rows];
+    const body = [2, to - from, options, rows];
     if (!valid(body)) throw new ReplayError("This recording contains unsupported replay data.");
     // Numeric JSON is ASCII. The string length is the exact UTF-8 body size.
     const text = JSON.stringify(body);
@@ -128,7 +130,7 @@
 
   function unpack(body, catalog) {
     if (!valid(body)) throw new ReplayError("This replay link contains unsupported data.");
-    const [, duration, options, rows] = body;
+    const [version, duration, options, rows] = body;
     const data = { count: 0, health: [], appearances: [], bags: [], gears: [], lines: [] };
     const parts = [];
     let part;
@@ -173,7 +175,10 @@
         const who = catalog.monsters[a] || "Opponent";
         const txt = who + ": " + (b ? b - 1 : "Miss") + (c ? " (" + elements[c] + ")" : "");
         data.lines.push({ time, code: type === T.HIT ? 2 : 5, txt });
-      } else if (type === T.EFFECT) data.lines.push({ time, code: 0, txt: effects[a] + ": +" + b });
+      } else if (type === T.EFFECT || type === T.STANDALONE) {
+        const amount = ReplayFormat.reductions.has(effects[a]) ? "-" + b + "%" : "+" + b;
+        data.lines.push({ time, code: 0, standalone: type === T.STANDALONE, txt: effects[a] + ": " + amount });
+      } else if (type === T.DEATH) data.lines.push({ time, code: 5, txt: "You died" });
       else if (type === T.GOLD) data.lines.push({ time, code: 0, txt: "+ " + a + " Gold" });
       else if (type === T.PICKUP) {
         const item = catalog.items[[a, b, c].join("/")];
@@ -182,6 +187,7 @@
     }
     const result = analyze(data, parts, null, duration);
     result.shared = Object.fromEntries(Object.entries(flags).map(([k, mask]) => [k, !!(options & mask)]));
+    result.shared.legacy = version === 1;
     return result;
   }
 

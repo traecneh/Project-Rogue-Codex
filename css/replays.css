@@ -902,6 +902,10 @@
   color: #90deb1;
   font-weight: 600;
 }
+#side #health.death {
+  color: #ff9b94;
+  overflow-wrap: anywhere;
+}
 #meter {
   margin-top: 6px;
 }
@@ -1337,108 +1341,244 @@
 }
 .headlines {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+#analysis {
+  --dealt: #83c3ff;
+  --taken: #ff927f;
 }
 .headlines div,
-.report {
+.report,
+.combat-chart {
   border: 1px solid var(--edge-line);
-  border-radius: 6px;
-  background: #161d25;
+  border-radius: 7px;
+  background: #161e28;
   overflow: hidden;
+  min-width: 0;
 }
 .headlines div {
-  padding: 12px 16px;
-  background: linear-gradient(125deg, #233447, #19232e);
+  padding: 9px 14px;
+  background: linear-gradient(115deg, #213043, #19232e);
 }
-.headlines span {
+#analysis .metric-tip {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: help;
+  text-align: left;
+  padding: 0;
+  outline-offset: 1px;
+  border-radius: 1px;
+  text-decoration: underline dotted #7f94ac;
+  text-underline-offset: 3px;
+}
+#analysis .metric-tip:hover {
+  color: #e0effe;
+}
+#analysis .headlines .metric-tip {
   font-size: 12px;
   color: #c2d0e0;
   font-weight: 600;
 }
 .headlines strong {
   display: block;
-  font-size: clamp(20px, 2.4cqi, 28px);
+  font-size: clamp(20px, 2.25cqi, 27px);
   letter-spacing: -0.03em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.headlines small {
+  font-size: 12px;
+  display: block;
 }
 .headlines strong small {
-  font-size: 12px;
+  display: inline;
+  margin-right: 8px;
   vertical-align: middle;
-  color: inherit;
-  opacity: 0.82;
-  margin-right: 10px;
+  color: var(--gold);
+}
+.headlines .dealt strong {
+  color: var(--dealt);
+}
+.headlines .taken strong {
+  color: var(--taken);
+}
+.headlines .crit strong {
+  color: var(--gold);
 }
 .charts {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
-  margin-top: 12px;
+  margin-top: 10px;
 }
-.hp-trace {
-  flex: 1 1 320px;
-  border: 1px solid var(--edge-line);
-  border-radius: 6px;
-  padding: 10px 14px;
-  background: #151d23;
-  min-width: 0;
+.combat-chart {
+  flex: 1 1 340px;
+  padding: 10px 12px;
+  container-type: inline-size;
 }
-.hp-trace > div:not(.plot) {
+.trace-legend,
+.trace-axis,
+.trace-marks,
+.trace-controls {
   display: flex;
-  gap: 6px;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
+  gap: 6px 14px;
 }
-.hp-trace > div:first-child {
+.trace-legend {
+  flex-wrap: wrap;
   font-weight: 600;
-  color: #ebdfc9;
+  font-size: 12px;
+  padding-bottom: 8px;
+  min-height: 20px;
 }
-.hp-trace > div:first-child span {
-  color: #93dfbe;
-  font-size: 13px;
+.trace-legend span:not(.trace-vitals)::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 4px;
+  margin-right: 5px;
+  vertical-align: middle;
+  background: var(--key);
 }
-.hp-trace > div:last-child {
-  color: var(--text-muted);
-  font-size: 11px;
+.trace-vitals {
+  margin-left: auto;
+  color: #9ce0cd;
+  min-width: min(100%, 180px);
+  text-align: right;
 }
-#analysis .hp-trace .plot {
-  display: block;
+.combat-plot {
   position: relative;
-  width: 100%;
-  height: 68px;
-  margin: 8px 0 4px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: repeating-linear-gradient(0deg, #41566655 0 1px, transparent 1px 25%);
+  background: #0c141d;
+  height: 120px;
+  border-radius: 4px;
 }
-#analysis .hp-trace button.plot {
+.combat-plot.health-only {
+  height: 62px;
+}
+.combat-plot canvas,
+.combat-plot input {
+  display: block;
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+}
+.combat-plot input {
+  padding: 0;
+  margin: 0;
+  opacity: 0;
   cursor: crosshair;
 }
-.plot svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+.combat-plot:focus-within {
+  outline: 2px solid var(--gold);
 }
-.plot .trace {
-  stroke: #86d6b1;
-  stroke-width: 2;
-  fill: none;
-  vector-effect: non-scaling-stroke;
-}
-.plot .area {
-  fill: #63c89520;
-}
-.plot span {
+.combat-plot span {
   position: absolute;
   top: 0;
   bottom: 0;
   border-left: 1px dashed var(--gold);
   pointer-events: none;
 }
-.headlines strong:first-of-type,
+.combat-plot span::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  border: 5px solid transparent;
+  border-top-color: var(--gold);
+}
+.trace-axis {
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin: 4px 0;
+}
+.trace-controls {
+  gap: 6px;
+  padding: 4px;
+  background: #1f2b38;
+  border-radius: 5px;
+}
+.trace-detail {
+  text-align: center;
+  flex: 1;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.trace-detail strong {
+  color: var(--gold);
+  margin-right: 10px;
+  white-space: nowrap;
+}
+#analysis .trace-controls button {
+  padding: 0 8px;
+  min-width: 34px;
+  height: 34px;
+  font-size: 20px;
+}
+#analysis .trace-controls .trace-watch {
+  color: var(--accent);
+  font-size: 13px;
+}
+#analysis .trace-controls button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.trace-marks {
+  margin-top: 7px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#analysis .trace-marks button {
+  padding: 5px 10px;
+  font-size: 12px;
+  background: #1d2a38;
+  flex: 1 1 auto;
+}
+#analysis .trace-marks button:hover,
+#analysis .trace-marks button[aria-pressed=true] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+@container (max-width: 590px) {
+  .trace-legend {
+    gap: 4px 8px;
+  }
+  .trace-vitals {
+    flex-basis: 100%;
+    min-height: 17px;
+    text-align: left;
+  }
+}
+@container (max-width: 480px) {
+  .trace-marks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .trace-marks button:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  .trace-controls {
+    display: grid;
+    grid-template-columns: 34px 1fr 34px;
+  }
+  .trace-detail {
+    grid-column: 2;
+    font-size: 12px;
+  }
+  .trace-detail strong {
+    display: block;
+    margin: 0;
+  }
+  .trace-watch {
+    grid-column: 1/-1;
+  }
+}
 #runNames span:first-child b,
 .report :is(td, th):nth-child(2) {
   color: #acd9ff;
 }
-.headlines strong + strong,
 #runNames span + span b,
 .report tr > :nth-child(3):last-child {
   color: var(--gold);
@@ -1478,6 +1618,137 @@
 }
 .report tbody tr:hover {
   background: #1f2d3a;
+}
+.analysis-grid {
+  align-items: start;
+  gap: 10px;
+  margin-top: 10px;
+}
+.opponent-table tbody tr,
+.final-gear summary,
+.replay .explain summary {
+  cursor: pointer;
+}
+.opponent-table tr:has([aria-pressed=true]) {
+  background: #2f2d27;
+  box-shadow: inset 3px 0 var(--gold);
+}
+#analysis .opponent-table button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#analysis .opponent-table button[aria-pressed=true],
+#analysis .opponent-table tr:hover button {
+  color: var(--gold);
+}
+.opponent-table canvas,
+.final-gear img {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+.opponent-bar {
+  display: grid;
+  grid-template-columns: 1fr minmax(6ch, auto);
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 9em;
+  color: var(--dealt);
+}
+.opponent-bar.taken {
+  color: var(--taken);
+}
+.opponent-bar::before {
+  content: "";
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, currentColor var(--share), #344150 var(--share));
+  min-width: 40px;
+}
+.final-gear summary {
+  padding: 10px 12px;
+  font-weight: 600;
+  color: #ebdfc9;
+}
+.final-gear summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 12px;
+  vertical-align: middle;
+}
+.final-gear th:first-child {
+  white-space: nowrap;
+}
+.opponent-table th:first-child {
+  width: 29%;
+}
+.opponent-table td:nth-child(3),
+.opponent-table td:nth-child(4) {
+  width: 25%;
+}
+.opponent-table th:not(:first-child) {
+  white-space: nowrap;
+}
+.report:has(.opponent-table) {
+  container-type: inline-size;
+}
+.replay .explain summary {
+  color: var(--text-muted);
+}
+.replay .explain p {
+  margin-top: 6px;
+}
+@container (max-width: 620px) {
+  .opponent-bar {
+    min-width: 0;
+    display: block;
+  }
+  .opponent-bar::before {
+    display: none;
+  }
+  .opponent-bar::after {
+    content: "";
+    display: block;
+    height: 3px;
+    margin-top: 2px;
+    background: linear-gradient(90deg, currentColor var(--share), #344150 var(--share));
+  }
+}
+@media (pointer: coarse) {
+  #analysis .trace-controls button {
+    height: 40px;
+  }
+  #analysis .trace-marks button {
+    min-height: 38px;
+  }
+}
+@container (max-width: 480px) {
+  .final-gear summary span {
+    margin: 6px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+  }
+  #analysis .opponent-table button {
+    display: block;
+  }
+  .opponent-table canvas {
+    display: none;
+  }
+  .opponent-table td, .opponent-table th {
+    padding-inline: 3px;
+  }
+  .trace-axis {
+    gap: 2px;
+  }
 }
 .report .pickup-row {
   cursor: pointer;
@@ -1779,5 +2050,327 @@
   }
   #view .subhead #toggles button {
     padding-inline: 4px;
+  }
+}
+
+/* Original clocks stay visible when drilling into a fight. */
+.combat-plot input {
+  touch-action: pan-y;
+}
+.trace-selection {
+  position: absolute;
+  inset-block: 0;
+  background: #facb7a29;
+  border-inline: 1px solid var(--gold);
+  pointer-events: none;
+}
+.time-tools,
+.recap-tools,
+#duelOptions,
+.duel-controls,
+.duel-event,
+.duel-head,
+.duel-score,
+.duel-gear {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+.time-tools,
+.death-recap {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid #344455;
+}
+.time-tools strong {
+  margin-right: 4px;
+}
+.time-tools.active strong,
+#analysis .sync-toggle,
+#analysis .duel-controls button:first-child {
+  color: var(--gold);
+}
+.time-tools small {
+  margin-left: auto;
+  font-size: 12px;
+}
+#analysis :is(.time-tools, .recap-tools, #duelOptions, .duel-controls) :is(button, select),
+#analysis .time-tools input {
+  font: inherit;
+  font-weight: 600;
+  padding: 4px 8px;
+  min-height: 30px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#analysis .time-tools input {
+  width: 95px;
+  color: var(--text-main);
+  background: #0c141d;
+  border: 1px solid #455666;
+  border-radius: 5px;
+  text-align: center;
+}
+#analysis .time-tools select {
+  max-width: 158px;
+  text-overflow: ellipsis;
+}
+.death-recap summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: #ff9b94;
+  overflow-wrap: anywhere;
+}
+.death-recap summary span {
+  color: #ccd7e4;
+  margin-left: 12px;
+}
+.recap-tools {
+  margin-top: 10px;
+}
+.recap-tools span {
+  margin-right: auto;
+  color: var(--text-muted);
+}
+.recap-measures {
+  display: flex;
+  flex-wrap: wrap;
+  background: #101a24;
+  border-radius: 5px;
+  margin-block: 8px;
+  padding: 8px 10px;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.recap-measures span {
+  flex: 1 0 auto;
+}
+.recap-measures b {
+  display: block;
+  color: var(--text-main);
+  font-size: 14px;
+}
+.recap-log {
+  max-height: 210px;
+  padding: 0 6px 0 0;
+  margin: 6px 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #475f76 transparent;
+}
+.recap-log li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #34445580;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#analysis .recap-log button {
+  border: none;
+  background: transparent;
+  padding: 4px;
+  color: var(--accent);
+  font-size: 12px;
+}
+#analysis .recap-log button:hover {
+  text-decoration: underline;
+}
+.recap-log .gain b {
+  color: #78dbad;
+}
+.recap-log .hit b {
+  color: var(--taken);
+}
+.recap-log .timed b {
+  color: #cd9ffc;
+}
+#duelOptions {
+  margin: 10px 0;
+  color: var(--text-muted);
+  gap: 6px 12px;
+}
+#duelOptions span {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+#analysis .sync-toggle,
+#analysis .duel-controls button:first-child {
+  border-color: #a88953;
+  background: #382f21;
+}
+#analysis .sync-toggle:hover,
+#analysis .duel-controls button:first-child:hover {
+  background: #51432c;
+}
+.synced-duel {
+  background: #131d28;
+  border: 1px solid var(--edge-line);
+  padding: 12px;
+  border-radius: 8px;
+}
+.duel-controls input {
+  min-width: 110px;
+  flex: 1;
+  cursor: pointer;
+  accent-color: var(--gold);
+}
+#analysis .duel-controls button {
+  min-width: 32px;
+  font-size: 13px;
+}
+#analysis .duel-controls button:first-child {
+  min-width: 80px;
+}
+.duel-controls button:disabled {
+  opacity: .45;
+}
+.duel-event {
+  background: #0b131d;
+  border-radius: 5px;
+  padding: 7px 12px;
+  justify-content: center;
+  gap: 4px 12px;
+  font-size: 14px;
+  margin: 10px 0;
+  min-height: 22px;
+  overflow-wrap: anywhere;
+}
+.duel-event strong {
+  font-size: 16px;
+}
+.duel-event .left,
+.duel-side:first-child .duel-head b {
+  color: var(--dealt);
+}
+.duel-event .right,
+.duel-side:last-child .duel-head b {
+  color: var(--taken);
+}
+.duel-arena {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 980px;
+  margin-inline: auto;
+}
+.duel-head,
+.duel-score {
+  justify-content: space-between;
+  gap: 2px 6px;
+  overflow-wrap: anywhere;
+}
+.duel-head b {
+  font-size: 16px;
+  white-space: pre-wrap;
+}
+.duel-head time {
+  color: var(--text-muted);
+}
+.duel-health {
+  display: grid;
+  align-items: center;
+  background: #0d141d;
+  border-radius: 5px;
+  overflow: hidden;
+  margin: 5px 0;
+  font-size: 12px;
+  font-weight: bold;
+  text-align: center;
+}
+.duel-health > * {
+  grid-area: 1 / 1;
+  overflow-wrap: anywhere;
+}
+.duel-health span {
+  padding: 4px;
+}
+.duel-health div:first-child {
+  background: #225c48;
+  height: 100%;
+}
+.duel-health div:nth-child(2) {
+  align-self: end;
+  height: 3px;
+  background: #69dcf3;
+}
+.duel-health.dead {
+  background: #6a3036;
+}
+.duel-side canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  border-radius: 5px;
+  margin-block: 7px;
+}
+.duel-gear {
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+#analysis .duel-gear button {
+  padding: 2px;
+  overflow-wrap: anywhere;
+}
+.duel-gear img {
+  width: 25px;
+  height: 25px;
+  display: block;
+  image-rendering: pixelated;
+}
+@container (max-width: 640px) {
+  .time-tools small {
+    display: none;
+  }
+  .duel-controls input {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .duel-controls {
+    justify-content: center;
+  }
+  .synced-duel {
+    padding: 7px;
+  }
+  .duel-arena {
+    gap: 8px;
+  }
+  .duel-head b {
+    font-size: 14px;
+  }
+  .duel-head time,
+  .duel-score b {
+    width: 100%;
+  }
+  .duel-score {
+    font-size: 11px;
+  }
+  .duel-gear img {
+    width: 20px;
+    height: 20px;
+  }
+}
+@container (max-width: 395px) {
+  .time-tools strong,
+  .recap-tools span {
+    width: 100%;
+  }
+  .recap-tools button {
+    flex: auto;
+  }
+  .trace-axis span:nth-child(even) {
+    display: none;
+  }
+  .death-recap summary span {
+    display: block;
+  }
+  .duel-health {
+    min-height: 44px;
   }
 }

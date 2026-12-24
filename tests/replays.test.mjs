@@ -8,6 +8,8 @@ const window = {};
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 runInNewContext(read("js/replay-reader.js"), { window, TextDecoder, DecompressionStream });
 const reader = window.ReplayReader;
+runInNewContext(read("js/replay-analysis.js"), { window });
+const analysis = window.ReplayAnalysis;
 const world = JSON.parse(read("data/replay-world.json"));
 reader.setCatalog({ ...world, items: JSON.parse(read("data/replay-items.json")) });
 
@@ -136,6 +138,70 @@ test("combat totals exclude duplicate events and pair logged damage with HP and 
   assert.equal(stats.recovered, 10);
   assert.equal(clip.low.time, 220);
   assert.equal(reader.lastAt(clip.logs, 520).txt, "+ Boots");
+});
+
+test("timed effects, reductions and respawns stay separate from direct damage and healing", async () => {
+  const run = await reader.parse(recording([
+    state(200, 40),
+    time(100), state(200, 30), log(5, "Orc: 70 (Cold)"), log(0, "Parry: -80%"),
+    time(120), state(160),
+    time(250), log(2, "Orc: Miss"), log(0, "Disease: 60"), log(0, "Crimson Feast: 10"),
+    time(270), state(100),
+    time(280), log(0, "Vampirism: 25"), time(300), state(125),
+    time(900), log(5, "Orc: 200"), time(920), log(5, "You were slain by Orc"), state(175),
+    time(950), state(190), time(1000), log(5, "You died"), state(0),
+    time(1060), state(200), time(1600), record(9),
+  ]));
+  const m = reader.summarize(run);
+  assert.equal(run.deaths.length, 2);
+  assert.equal(run.hurtSum, 270);
+  assert.equal(m.absorbed, 30);
+  assert.equal(m.hpDamage, 40);
+  assert.equal(m.matched, 1);
+  assert.equal(run.attacks.at(-1).seek, 900);
+  assert.equal(m.tickDamage, 60);
+  assert.equal(m.tickHP, 60);
+  assert.equal(m.statuses.get("Disease").count, 1);
+  assert.equal(m.heals.get("Vampirism").amount, 25);
+  assert.equal(m.heals.get("Crimson Feast").amount, 10);
+  assert.equal(m.effects.get("Parry").max, 80);
+  assert.equal(m.recovered, 40);
+  assert.equal(m.accuracy, 0);
+  assert.equal(m.misses, 0);
+  assert.equal(m.missed, 1);
+  assert.equal(m.combatDps, null);
+  const selected = reader.selectOpponents(run, new Set(["Orc"]));
+  assert.equal(selected.metrics.effects.size, 1);
+  assert.equal(selected.metrics.heals.size, 0);
+  assert.equal(selected.metrics.tickDamage, 0);
+  assert.equal(selected.metrics.hpDamage, 40);
+});
+
+test("offense separates run DPS, combat time, hits, crits and percentage lows", async () => {
+  const run = await reader.parse(recording([
+    state(200), time(200), log(2, "Orc: 100 (Cold)"), log(0, "Vampirism: 12"), log(0, "Critical: +30"),
+    log(0, "Flame Buffet: +75"), log(0, "Overshield: +20"),
+    time(1200), log(5, "Orc: Miss"), time(2200), log(2, "Orc: 40 (Fire)"),
+    time(3000), log(5, "You died"), state(120), time(4000), log(2, "Orc: 30"),
+    time(5000), log(2, "Orc: Miss"),
+    time(6300), state(80, 0, 30, 60, 0, 0x0301, 80),
+    time(13000), log(2, "Orc: 10"), time(14000), record(9),
+  ]));
+  const m = reader.summarize(run);
+  assert.equal(run.low.time, 3000);
+  assert.equal(m.activeMs, 3000);
+  assert.equal(m.activeDamage, 170);
+  assert.equal(m.combatDps, 170 / 3);
+  assert.equal(m.dps, 180 / 14);
+  assert.equal(m.accuracy, 80);
+  assert.equal(m.missRate, 100);
+  assert.equal(m.meanHit, 80 / 3);
+  assert.equal(m.meanCrit, 100);
+  assert.equal(m.biggest.value, 100);
+  assert.equal(m.elements.get("Cold").dealt, 100);
+  assert.equal(m.elements.get("Fire").dealt, 40);
+  assert.equal(m.effects.get("Overshield").amount, 20);
+  assert.equal(m.effects.get("Flame Buffet").amount, 75);
 });
 
 test("bag quantities and equipped items follow the latest snapshot at the playhead", async () => {
@@ -457,6 +523,8 @@ test("item history reconciles batched logs, stack gains and distinct rolls witho
   assert.equal(itemPickups[2].item.rarity, 0);
   assert.equal(itemPickups[3].drop, undefined);
   assert.equal(goldRate, 27000);
+  assert.equal(analysis.windowed(run, { from: 1500, to: 1550 }).metrics.items, 0);
+  assert.equal(analysis.windowed(run, { from: 1600, to: 1800 }).metrics.items, 2);
 });
 
 test("gold follows unique ground removals and bag changes, including recycled IDs and pooled logs", async () => {
@@ -541,6 +609,134 @@ test("multi-select scopes combat, matched healing and likely drops without chang
   assert.equal(both.kills.length, 2);
   assert.equal(reader.selectOpponents(run, new Set()), run);
   assert.equal(reader.selectOpponents(run, new Set(["Absent"])).metrics.critRate, null);
+});
+
+test("analysis windows preserve original event times, include both bounds and seed state", () => {
+  const run = reader.sample();
+  run.metrics = reader.summarize(run);
+  const original = JSON.stringify(run);
+  const range = analysis.windowed(run, { from: 14300, to: 17300 });
+  assert.equal(range.duration, 3000);
+  assert.equal(range.hitSum, 128);
+  assert.equal(range.hurtSum, 45);
+  assert.equal(range.metrics.dps, 128 / 3);
+  assert.equal(range.metrics.biggest.time, 17300);
+  assert.equal(range.health[0].time, 14300);
+  assert.equal(range.health[0].hp, 487);
+  assert.equal(range.low.hp, 462);
+  assert.equal(range.metrics.recovered, 0);
+  assert.equal(range.metrics.items, 1);
+  assert.equal(range.gold, 90);
+  assert.equal(range.metrics.goldRate, 108000);
+  assert.equal(range.bags.at(-1).time, 15800);
+  const filtered = reader.selectOpponents(range, new Set(["Orc Warrior"]));
+  assert.equal(filtered.metrics.dps, 128 / 3);
+  assert.equal(filtered.metrics.items, 0);
+  assert.equal(filtered.gold, 0);
+  const idle = analysis.windowed(run, { from: 25000, to: 26000 });
+  assert.equal(idle.metrics.dps, 0);
+  assert.equal(idle.metrics.combatDps, null);
+  assert.equal(idle.low.hp, 478);
+  assert.equal(idle.metrics.items, 0);
+  assert.equal(analysis.windowed(run, { from: 0, to: run.duration }), run);
+  for (const range of [[0, 0], [1, 0], [0, 0.5], [1, NaN], [-1, 1], [0, run.duration + 1]])
+    assert.throws(() => analysis.windowed(run, { from: range[0], to: range[1] }), /Invalid analysis window/);
+  assert.equal(JSON.stringify(run), original);
+});
+
+test("encounters split on death or a gap over five seconds, even with isolated attempts", () => {
+  const attacks = [0, 5000, 10001, 10100, 10400].map(time => ({ time, code: 2, value: 25 }));
+  const fights = reader.encounters(attacks, [{ time: 10100 }]);
+  assert.deepEqual(Array.from(fights, f => [f.first.time, f.last.time, f.damage]),
+    [[0, 5000, 50], [10001, 10100, 50], [10400, 10400, 25]]);
+});
+
+test("death recap separates incoming damage, recovery and respawn and never invents a killer", async () => {
+  const run = await reader.parse(recording([
+    state(150, 20), time(50), log(5, "Orc: 40"), time(70), state(130),
+    time(500), log(5, "Orc: 30"), time(520), state(100),
+    time(600), state(130), time(700), log(2, "Orc: 200"),
+    time(810), log(0, "Disease: 50"), time(830), state(80),
+    time(10400), log(5, "Orc: 200"), time(10420), log(5, "You were slain by Orc"), state(180),
+    time(10500), log(0, "Burning: 195"), time(10520), log(5, "You died"), state(190),
+    time(10800), record(9),
+  ]));
+  const one = analysis.recap(run, run.deaths[0]);
+  assert.equal(one.from, 420);
+  assert.equal(one.to, 10420);
+  assert.equal(one.direct, 230);
+  assert.equal(one.timed, 50);
+  assert.equal(one.recovered, 30);
+  assert.equal(one.before.hp, 80);
+  assert.deepEqual(Array.from(one.rows, r => r.time), [500, 600, 810, 10400]);
+  const range = analysis.windowed(run, one);
+  assert.equal(range.health.at(-1).hp, 80);
+  assert.equal(range.metrics.recovered, 30);
+  assert.equal(range.deaths.length, 1);
+  assert.equal(analysis.sceneTime(run, 10420), 10419);
+  assert.equal(analysis.sceneTime(run, 10421), 10421);
+  const two = analysis.recap(run, run.deaths[1]);
+  assert.equal(two.from, 10421);
+  assert.equal(two.recovered, 0);
+  assert.equal(two.direct, 0);
+  assert.equal(two.timed, 195);
+  assert.equal(two.before.hp, 180);
+  assert.equal(two.death.txt, "You died");
+});
+
+function duelFixture(reverse, distance = 1) {
+  const who = reverse ? "Blue" : "Red";
+  const pos = { x: reverse ? 30 + distance : 30, y: 60 };
+  const other = { x: reverse ? 30 : 30 + distance, y: 60 };
+  const attacks = [170, 0, 200, 280, 120].map((value, i) => ({
+    who, value, miss: !value, element: value ? "Fire" : undefined,
+    time: 1000 + 700 * i + (reverse ? [-186, -180, -175, -192, -184][i] : 0),
+    code: (i % 2 === 0) === reverse ? 5 : 2,
+  }));
+  const events = [{ time: 0, id: "U2", fields: { player: true, name: who, ...other } }];
+  return { duration: 5000, snapshot: { start: null }, attacks, deaths: reverse ? [{ time: 3636 }] : [],
+    parts: [{ time: 0, points: [{ ...pos, time: 0 }], events }] };
+}
+
+test("synced duels pair opposite hits and misses, ignoring unrelated fights and clock jitter", () => {
+  const a = duelFixture(false), b = duelFixture(true);
+  b.attacks.splice(1, 0, { ...b.attacks[0], who: "Orc", time: 1010 });
+  const [duel] = analysis.matchDuels(a, b);
+  assert.deepEqual([...duel.names], ["Blue", "Red"]);
+  assert.equal(duel.pairs.length, 5);
+  assert.equal(duel.deaths[1].time, 3636);
+  assert.equal(duel.pairs[1].x.miss, true);
+  for (const pair of duel.pairs) assert.equal(analysis.alignedTime(duel, pair.time), pair.other);
+  assert.equal(analysis.alignedTime(duel, 1350), 1167);
+  assert.equal(analysis.alignedTime(duel, duel.from), 0);
+  assert.ok(analysis.alignedTime(duel, duel.to) <= b.duration);
+  assert.equal(analysis.matchDuels(b, a)[0].pairs.length, 5);
+});
+
+test("duels require local, visible, nearby players and multiple reciprocal damage matches", () => {
+  const a = duelFixture(false), b = duelFixture(true);
+  for (const bad of [
+    { ...b, shared: { combat: true } }, { ...b, attacks: b.attacks.slice(0, 3) },
+    { ...b, attacks: b.attacks.filter(e => e.code === 5) },
+    { ...b, attacks: b.attacks.map(e => ({ ...e, element: "Ice" })) },
+    { ...b, parts: [{ ...b.parts[0], events: [] }] }, duelFixture(true, 42), a,
+  ]) assert.equal(analysis.matchDuels(a, bad).length, 0);
+  b.parts[0].events.push({ time: 2000, id: "U2", fields: null });
+  assert.equal(analysis.matchDuels(a, b).length, 0);
+});
+
+test("ambiguous damage matches are skipped in either direction and separate bouts stay separate", () => {
+  const a = duelFixture(false), b = duelFixture(true);
+  for (const run of [a, b]) {
+    run.snapshot.start = 10000 + (run === a ? 0 : 180);
+    run.duration += 10000;
+    run.attacks.push(...run.attacks.map(e => ({ ...e, time: e.time + 10000 })));
+  }
+  a.attacks.splice(1, 0, { ...a.attacks[0], time: a.attacks[0].time + 20 });
+  const forward = analysis.matchDuels(a, b), reverse = analysis.matchDuels(b, a);
+  assert.deepEqual(Array.from(forward, d => d.pairs.length), [4, 5]);
+  assert.deepEqual(Array.from(reverse, d => d.pairs.length), [4, 5]);
+  assert.ok(forward[0].to < forward[1].from);
 });
 
 test("the reader validates the file type without applying sharing limits", async () => {

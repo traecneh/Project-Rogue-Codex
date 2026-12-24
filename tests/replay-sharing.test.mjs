@@ -40,6 +40,60 @@ test("default share keeps combat and positions but never transports free text, o
   assert.equal(run.pickups.length, 4);
 });
 
+test("combat shares round-trip anonymous deaths, reductions and periodic effects without raw text", () => {
+  const { parts, health, bags, gears, appearances } = reader.sample();
+  const lines = [
+    [8200, 5, "Visitor: 25"], [8200, 0, "Parry: -90%"],
+    [9000, 2, "Visitor: 15"], [9000, 0, "Critical: +8"], [9000, 0, "Flame Buffet: +50"],
+    [9000, 0, "Vampirism: 136"], [9100, 0, "Vampirism: +135"],
+    [9150, 0, "(+) Crimson Feast (86)"], [9200, 0, "Crimson Feast: 86"],
+    [9400, 5, "Visitor: Miss"], [9400, 0, "Burning: 235"], [9500, 0, "Disease: 130"],
+    [9600, 0, "Visitor whispered"], [14310, 5, "You were slain by Visitor"],
+  ].map(([time, code, txt]) => ({time, code, txt}));
+  const run = reader.analyze({ health, bags, gears, appearances, lines }, parts, null, 30000);
+  const original = reader.summarize(run);
+  const body = encode(run);
+  assert.equal(body[0], 2);
+  assert.match(JSON.stringify(body), /^[\d,\[\]]+$/);
+  const shared = decode(body), m = reader.summarize(shared);
+  assert.equal(shared.deaths.length, 1);
+  assert.equal(shared.deaths[0].txt, "You died");
+  assert.equal(shared.critN, 1);
+  assert.deepEqual(original.effects, m.effects);
+  assert.deepEqual(original.statuses, m.statuses);
+  assert.equal(m.effects.get("Parry").min, 90);
+  assert.equal(m.heals.get("Vampirism").amount, 271);
+  assert.equal(m.heals.get("Crimson Feast").count, 1);
+  assert.equal(m.tickDamage, 365);
+  assert.equal(m.recovered, original.recovered);
+  const cut = decode(encode(run, { from: 9100, to: 9400 }));
+  assert.equal(cut.deaths.length, 0);
+  assert.equal(reader.summarize(cut).heals.get("Vampirism").amount, 135);
+  assert.equal(reader.summarize(cut).tickDamage, 235);
+  const quiet = decode(encode(run, {combat:false}));
+  assert.equal(quiet.lines.length, 0);
+  assert.equal(reader.summarize(quiet).recovered, null);
+});
+
+test("legacy links play without inventing recovery and new combat records require permission", () => {
+  const { DEATH, EFFECT, STANDALONE } = format.types;
+  const body = (version, flags, ...rows) => [version, 200, flags, [[0, 0, 1, 1], ...rows]];
+  const old = decode(body(1, 1, [5, 12, 65536, 11, 0], [5, EFFECT, 0, 3], [5, EFFECT, 7, 10]));
+  assert.equal(old.critN, 1);
+  assert.equal(reader.summarize(old).heals.get("Vampirism").amount, 10);
+  assert.equal(reader.summarize(old).recovered, null);
+  const parry = format.effects.indexOf("Parry");
+  for (const row of [[5, DEATH], [5, STANDALONE, 7, 50], [5, EFFECT, parry, 90]]) {
+    assert.equal(format.valid(body(1, 1, row)), false);
+    assert.equal(format.valid(body(2, 6, row)), false);
+    assert.equal(format.valid(body(2, 1, row)), true);
+  }
+  assert.equal(format.valid(body(2, 1, [5, DEATH, 1234])), false);
+  assert.equal(format.valid(body(2, 1, [5, EFFECT, parry, 101])), false);
+  assert.equal(format.valid(body(2, 1, [5, STANDALONE, 99, 3])), false);
+  assert.equal(format.valid(body(2, 1, [5, STANDALONE, 0, "name"])), false);
+});
+
 test("independent permissions reproduce equipment, inferred sources, pickup history and gold", () => {
   const run = reader.sample();
   for (const gear of [true, false]) for (const bag of [true, false]) for (const combat of [true, false]) {

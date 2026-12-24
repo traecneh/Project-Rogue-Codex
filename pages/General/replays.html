@@ -13,21 +13,24 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-replay-links" />
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-24-combat-analysis" />
 
-    <script src="js/utils.js?v=codex-2026-12-23-replay-links" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-23-replay-links" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-23-replay-links" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-23-replay-links" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-23-replay-links" defer></script>
-    <script src="js/replay-reader.js?v=codex-2026-12-23-replay-links" defer></script>
-    <script src="js/replay-format.js?v=codex-2026-12-23-replay-links" defer></script>
-    <script src="js/replay-copy.js?v=codex-2026-12-23-replay-links" defer></script>
-    <script src="js/replay-sharing.js?v=codex-2026-12-23-replay-links" defer></script>
-    <script src="js/replays.js?v=codex-2026-12-23-replay-links" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-replay-links" />
-    <script src="js/refresh.js?v=codex-2026-12-23-replay-links" defer></script>
-    <link rel="stylesheet" href="css/replays.css?v=codex-2026-12-23-replay-links" />
+    <script src="js/utils.js?v=codex-2026-12-24-combat-analysis" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-24-combat-analysis" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-24-combat-analysis" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-24-combat-analysis" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-24-combat-analysis" defer></script>
+    <script src="js/replay-reader.js?v=codex-2026-12-24-combat-analysis" defer></script>
+    <script src="js/replay-format.js?v=codex-2026-12-24-combat-analysis" defer></script>
+    <script src="js/replay-copy.js?v=codex-2026-12-24-combat-analysis" defer></script>
+    <script src="js/replay-sharing.js?v=codex-2026-12-24-combat-analysis" defer></script>
+    <script src="js/replay-analysis.js?v=codex-2026-12-24-combat-analysis" defer></script>
+    <script src="js/replay-timeline.js?v=codex-2026-12-24-combat-analysis" defer></script>
+    <script src="js/replay-duel.js?v=codex-2026-12-24-combat-analysis" defer></script>
+    <script src="js/replays.js?v=codex-2026-12-24-combat-analysis" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-24-combat-analysis" />
+    <script src="js/refresh.js?v=codex-2026-12-24-combat-analysis" defer></script>
+    <link rel="stylesheet" href="css/replays.css?v=codex-2026-12-24-combat-analysis" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
@@ -111,7 +114,7 @@
                   <small id="uploadPolicy"></small>
                 </details>
                 <p id="uploadHint" role="status" hidden></p>
-                <p>Includes the map, movement, ground items, player appearances and your HP. Combat adds nearby players’ HP and shields. Names and raw messages stay out.</p>
+                <p>Includes the map, movement, ground items, player appearances and your HP. Combat adds hits, effects, deaths and nearby players’ HP and shields. Names and raw messages stay out.</p>
                 <p id="primaryOnly" hidden>Only recording A will be shared.</p>
               </div>
               <div class="segmented" role="group" aria-label="Visibility">
@@ -308,13 +311,25 @@
               </div>
             </div>
             <div id="runNames"></div>
+            <div id="duelOptions" hidden></div>
             <div id="opponentFilters" role="group" aria-label="Filter by opponent" hidden></div>
             <div id="analysisData"></div>
-            <p class="explain">
-              Rates use the full recording, including travel and downtime. Likely kills pair a hit with a
-              monster disappearing and loot appearing on the same tile. Player drops use proximity when
-              loot first appears. “Unknown Player” can include older monster loot.
-            </p>
+            <details class="explain">
+              <summary>How the numbers work</summary>
+              <p>Drag across a timeline or enter both times to analyze a window. Each recording has its own
+                window. Both endpoints count. Run DPS includes downtime, and window DPS uses only the selected time.
+                Gold counts when the pickup appears in the log. Estimated combat DPS uses the time from first to last
+                attack attempt in either direction. A death or a gap over 5 seconds ends a fight.
+                Fights under 1 second contribute neither time nor damage to this estimate.</p>
+              <p>Hits include their modifiers. Timed damage is counted separately. Health and shield
+                losses require an exact match to a recorded change. HP recovered counts increases between
+                snapshots, excluding recorded respawns. Logged healing can include overheal.</p>
+              <p>Likely kills pair a hit with a monster disappearing and loot appearing on the same tile.
+                Player drops use proximity when loot first appears. “Unknown Player” can include older monster loot.
+                Gold per hour projects pickups over the analyzed time, including travel and downtime.</p>
+              <p>Duel sync looks for nearby players exchanging matching attacks in two original recordings.
+                It aligns both clocks at those attacks. Other damage can still affect HP. Share always uses A only.</p>
+            </details>
           </section>
           <footer class="replay-foot">
             <span

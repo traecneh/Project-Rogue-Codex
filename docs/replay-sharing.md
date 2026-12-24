@@ -42,7 +42,15 @@ Opening a file, signing in and editing a clip leave the original recording in th
 
 Local playback uses nearby character names when available. Shared copies assign a numbered label to each encounter. They include nearby players’ base and active appearances when recorded. Combat is on by default and includes nearby HP and overshield when available. Older links and movement-only sightings use a blue marker. Gear and backpack are opt-in for the recording player. Backpack includes pickup history and gold. Only recording A can be shared during comparison. Missing data and clip boundaries can change inferred kills, pickups and other totals. Shared recordings do not update drop tables.
 
+Shared format v2 preserves timed effects, logged reductions and anonymous death markers when Combat is enabled. Version 1 links still play, but some effects and deaths were never saved. The analyzer leaves recovery and death counts unavailable on those links and on shares without Combat. The shared validator must be updated on the Worker alongside the viewer before publishing this change.
+
 The viewer streams Project Rogue v2 `.rpl` files locally. Playback, comparison and analysis have no Codex size or duration limit. Very large recordings still need enough browser memory for the decoded events. The game may limit recording time separately.
+
+### Combat analysis
+
+- Drag across a timeline, select an encounter or enter start and end times. Each side keeps its own window on its original clock. Both endpoints count. **Reset** restores that recording. **Play window** stops at the end. **Share clip** opens the existing editor with A’s times filled in. Opponent filters only affect the report.
+- Expand **Death recap** for the last ten seconds, shortened at the start of the recording or a previous death. The recap includes all sources, even if the chart is filtered or zoomed. “Last HP” uses the last reading before the death message. A death can coincide with a teleport and replacement HP. Playback holds the previous scene on that frame.
+- For **Watch synced duel**, compare two original local files. A match needs named nearby players, at least three distinct matching hits, and landed attacks in both directions. The viewer aligns attack times and interpolates between them. Misses can join an established match. The totals cover matched exchanges. **Analyze interval** opens the two corresponding windows with all sources, including unrelated fights and timed damage. Shared copies lack player names and cannot be paired. Sharing from a duel prepares A’s interval only.
 
 **Saved copies** can be any duration supported by the replay format. Public and unlisted copies share a 16 MiB storage allowance per account, with up to 1.75 MiB per copy. Only the filtered JSON counts. There is no separate limit on the number of active copies. Deletion or expiration frees storage immediately. Watch URLs use `#replay=<id>&t=<seconds>` relative to the copy.
 

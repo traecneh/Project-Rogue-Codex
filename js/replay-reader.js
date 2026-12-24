@@ -313,30 +313,78 @@
     return { removed, kills };
   }
 
+  // Status ticks can land in the same frame as an unrelated attack, even a
+  // miss. Only associate direct modifiers with the attack they follow.
+  const healing = new Set(["Lifesteal", "Bloodthirst", "Bloodthirster", "Blood Siphon",
+    "Crimson Feast", "Second Wind", "Vampirism", "Runic"]);
+  const statusDamage = new Set(["Burning", "Disease"]);
+  const periodic = new Set([...statusDamage, "Vampirism", "Crimson Feast"]);
+  const modifiers = new Set([...healing, ...statusDamage, "Critical", "Overshield", "Flame Buffet"]);
+  function readEffect(txt) {
+    const reduction = /^(Parry|Juggernaut): -(\d{1,3})%$/.exec(txt);
+    if (reduction && Number(reduction[2]) <= 100)
+      return { name: reduction[1], value: Number(reduction[2]), percent: true };
+    const match = /^([^:]+): \+?(\d[\d,]{0,14})$/.exec(txt);
+    if (match && modifiers.has(match[1]))
+      return { name: match[1], value: Number(match[2].replaceAll(",", "")) };
+  }
+
+  // A respawn can replace the last pre-death reading without ever showing 0 HP.
+  function markRespawns(health, deaths) {
+    let i = 0;
+    for (const death of deaths) {
+      while (i < health.length && (health[i].time < death.time || !health[i].hp)) i++;
+      if (health[i]) health[i++].respawn = true;
+    }
+  }
+
+  function matchDamage(health, events) {
+    const claimed = new Set();
+    for (const e of events) {
+      // A shield decay update can precede the hit at the same timestamp.
+      // Only use an exact change, and never assign one update twice.
+      const after = lastAt(health, e.time + 25);
+      if (!after || after.time < e.time || after.respawn || claimed.has(after)) continue;
+      const before = lastAt(health, Math.min(e.time, after.time - 1));
+      if (!before || before.max !== after.max) continue;
+      const taken = before.hp - after.hp, absorbed = before.shield - after.shield;
+      if (taken < 0 || absorbed < 0 || taken + absorbed !== e.value) continue;
+      claimed.add(after);
+      e.seek = after.time;
+      e.split = { taken, absorbed };
+      if (absorbed > 0) e.extra.unshift(fmt(absorbed) + " shield · " + fmt(taken) + " HP");
+    }
+  }
+
   function analyze(data, parts, start, duration) {
     const attacks = [];
+    const deaths = [], ticks = [];
     let gold = 0,
       hitSum = 0,
       hurtSum = 0,
       missN = 0,
       critN = 0;
     const logs = [];
+    let attackAtFrame;
     for (const line of data.lines) {
       const { time, code, txt } = line;
       const amount = txt.match(/^(.+?):\s*([\d,]{1,15}|Miss)(?:\s*\((.+)\))?$/);
       const isLoot = code === 0 && txt.startsWith("+ ");
       const goldPickup = isLoot && /^\+ [\d,]{1,15} Gold$/.test(txt);
       if (goldPickup) gold += Number(txt.replace(/[^\d]/g, ""));
-      const prev = logs.at(-1);
-      if (!isLoot && code < 2 && prev && prev.time === time && prev.attack) {
-        if (prev.code === 2 && !prev.miss && txt.startsWith("Critical:") && !prev.crit) {
+      const death = code === 5 && /^(You died|You were slain by .+)$/.test(txt);
+      const effect = code === 0 && !isLoot && readEffect(txt);
+      if (attackAtFrame?.time !== time || isLoot || code >= 2) attackAtFrame = null;
+      if (attackAtFrame && !line.standalone && !periodic.has(effect?.name)) {
+        if (attackAtFrame.code === 2 && !attackAtFrame.miss && effect?.name === "Critical" && !attackAtFrame.crit) {
           critN++;
-          prev.crit = true;
+          attackAtFrame.crit = true;
         }
-        prev.extra.push(txt);
+        if (effect) (attackAtFrame.effects ??= []).push(effect);
+        attackAtFrame.extra.push(txt);
         continue;
       }
-      const attack = !!amount && (code === 2 || code === 5);
+      const attack = !death && !!amount && (code === 2 || code === 5);
       const miss = attack && amount[2] === "Miss";
       const value = attack && !miss ? Number(amount[2].replaceAll(",", "")) : 0;
       if (!Number.isSafeInteger(value)) continue;
@@ -354,32 +402,35 @@
         element: attack ? amount[3] : null,
       };
       if (attack) {
+        attackAtFrame = e;
         if (code === 2) hitSum += value;
         if (code === 5) hurtSum += value;
         if (miss) missN++;
         attacks.push(e);
+      } else if (death) {
+        e.death = true;
+        deaths.push(e);
+      } else if (effect) {
+        e.effects = [effect];
+        if (statusDamage.has(effect.name)) {
+          e.status = effect.name;
+          e.value = effect.value;
+          ticks.push(e);
+        }
       }
       logs.push(e);
     }
     const outgoing = attacks.filter((e) => e.code === 2 && !e.miss);
     // The log precedes related state updates by about one frame in the sample.
     const refresh = [...data.health, ...data.gears].sort((a, b) => a.time - b.time);
-    const matchedUpdates = new Set();
+    markRespawns(data.health, deaths);
     for (const e of attacks) {
       const after = lastAt(refresh, e.time + 25);
-      e.seek = !e.miss && after?.time >= e.time ? after.time : e.time;
-      if (e.code !== 5 || e.miss) continue;
-      const beforeHit = lastAt(data.health, e.time - 1),
-        afterHit = lastAt(data.health, e.seek);
-      if (!beforeHit || !afterHit || afterHit.time < e.time) continue;
-      const taken = beforeHit.hp - afterHit.hp,
-        absorbed = beforeHit.shield - afterHit.shield;
-      if (taken >= 0 && absorbed >= 0 && taken + absorbed === e.value && !matchedUpdates.has(afterHit)) {
-        matchedUpdates.add(afterHit);
-        e.split = { taken, absorbed };
-        if (absorbed > 0) e.extra.unshift(fmt(absorbed) + " shield · " + fmt(taken) + " HP");
-      }
+      // A simultaneous equipment change can follow the respawn packet.
+      const death = lastAt(deaths, e.time + 25);
+      e.seek = !e.miss && !(death?.time >= e.time) && after?.time >= e.time ? after.time : e.time;
     }
+    matchDamage(data.health, logs.filter((e) => e.status || (e.attack && e.code === 5 && !e.miss)));
     const { removed, kills } = trackLoot(parts, outgoing);
     const pickups = matchPickups(data.bags, removed);
     // Ignore duplicate gear refreshes during combat. Rolls and extra perks
@@ -401,7 +452,7 @@
       }
       previousGear = { signature, rows: gear.rows };
     }
-    const low = data.health.reduce((best, next) => (!best || next.hp < best.hp ? next : best), null);
+    const low = data.health.reduce((best, p) => (!best || p.hp * best.max < best.hp * p.max ? p : best), null);
     for (const part of parts) {
       // Long routes can exceed the argument limit of Math.min(...points).
       let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
@@ -443,6 +494,8 @@
       snapshot: { start },
       ...data,
       logs,
+      deaths,
+      ticks,
       chapters,
       kills,
       pickups,
@@ -458,8 +511,8 @@
     };
   }
 
-  // Apply the same selection to both recordings. Damage and heal events
-  // belong to named attacks. Only include loot tied to a likely kill.
+  // Timed effects have no reliable opponent ID. Keep them out of filtered
+  // totals, even if an attack happened in that frame.
   function selectOpponents(run, names) {
     if (!names.size) return run;
     const attacks = run.attacks.filter((e) => names.has(e.who));
@@ -469,6 +522,7 @@
       scoped: true,
       attacks,
       logs: attacks,
+      ticks: [],
       kills: attacks.filter((e) => e.kill),
       hitSum: attacks.reduce((n, e) => (e.code === 2 ? n + e.value : n), 0),
       hurtSum: attacks.reduce((n, e) => (e.code === 5 ? n + e.value : n), 0),
@@ -480,28 +534,87 @@
     return selected;
   }
 
-  // Damage uses the primary combat line only. Separate modifiers include effects
-  // that can be capped or absorbed before the subsequent health snapshot.
+  // Estimate sustained DPS from consecutive direct attempts. Do not divide
+  // isolated hits by a made-up duration or bridge downtime between fights.
+  function* encounters(attacks, deaths) {
+    let first, previous, damage = 0, death = 0;
+    for (const e of attacks) {
+      while (deaths[death]?.time < e.time) death++;
+      if (!previous || e.time - previous.time > 5000 || deaths[death - 1]?.time >= previous.time) {
+        if (previous) yield { first, last: previous, damage };
+        first = e;
+        damage = 0;
+      }
+      if (e.code === 2) damage += e.value;
+      previous = e;
+    }
+    if (previous) yield { first, last: previous, damage };
+  }
+
+  function combatRate(attacks, deaths) {
+    let activeMs = 0, activeDamage = 0;
+    for (const { first, last, damage } of encounters(attacks, deaths)) {
+      if (last.time - first.time < 1000) continue;
+      activeMs += last.time - first.time;
+      activeDamage += damage;
+    }
+    return { activeMs, activeDamage, combatDps: activeMs ? (activeDamage * 1000) / activeMs : null };
+  }
+
+  // Damage uses the primary combat line only. Modifiers can already be
+  // included in that line, and healing can be capped before the HP update.
   function summarize(run) {
     const outgoing = run.attacks.filter((e) => e.code === 2 && !e.miss);
     const incoming = run.attacks.filter((e) => e.code === 5);
     const seconds = run.duration / 1000;
     const enemies = new Map(),
       heals = new Map(),
-      itemPickups = itemHistory(run.pickups, run.scoped ? null : run.logs);
+      effects = new Map(),
+      elements = new Map(),
+      statuses = new Map(),
+      itemPickups = run.scoped ? itemHistory(run.pickups, null)
+        : run.windowItems ?? itemHistory(run.pickups, run.logs);
+    const missed = run.attacks.length - incoming.length - outgoing.length;
+    let biggest, hardest, critDamage = 0, tickDamage = 0, tickHP = 0, tickShield = 0;
     let absorbed = 0,
       matched = 0,
       hpDamage = 0,
-      recovered = run.scoped ? null : 0;
+      recovered = run.scoped || (run.shared && (!run.shared.combat || run.shared.legacy)) ? null : 0;
     for (const e of run.logs) {
+      for (const effect of e.effects || []) {
+        const { name, value, percent } = effect;
+        if (name === "Critical") continue;
+        const group = statusDamage.has(name) ? statuses : effects;
+        const stat = group.get(name) || { count: 0, amount: 0, min: value, max: value, percent };
+        stat.count++;
+        stat.amount += value;
+        stat.min = Math.min(stat.min, value);
+        stat.max = Math.max(stat.max, value);
+        group.set(name, stat);
+        if (healing.has(name)) heals.set(name, stat);
+      }
+      if (e.status) {
+        tickDamage += e.value;
+        tickHP += e.split?.taken || 0;
+        tickShield += e.split?.absorbed || 0;
+      }
       if (!e.attack) continue;
       const group = enemies.get(e.who) || { hits: 0, damage: 0, taken: 0, kills: 0 };
+      if (!e.miss) {
+        const name = e.element || "Unspecified";
+        const total = elements.get(name) || { dealt: 0, taken: 0 };
+        total[e.code === 2 ? "dealt" : "taken"] += e.value;
+        elements.set(name, total);
+      }
       if (e.code === 2 && !e.miss) {
+        if (!biggest || e.value > biggest.value) biggest = e;
+        if (e.crit) critDamage += e.value;
         group.hits++;
         group.damage += e.value;
         if (e.kill) group.kills++;
       }
       if (e.code === 5) {
+        if (!e.miss && (!hardest || e.value > hardest.value)) hardest = e;
         group.taken += e.value;
         if (e.split) {
           absorbed += e.split.absorbed;
@@ -510,25 +623,26 @@
         }
       }
       enemies.set(e.who, group);
-      for (const detail of e.extra) {
-        const heal = detail.match(
-          /^(Lifesteal|Bloodthirst(?:er)?|Blood Siphon|Crimson Feast|Second Wind|Vampirism|Runic): \+([\d,]{1,15})$/i,
-        );
-        if (!heal) continue;
-        const stat = heals.get(heal[1]) || { count: 0, amount: 0 };
-        stat.count++;
-        stat.amount += Number(heal[2].replaceAll(",", ""));
-        heals.set(heal[1], stat);
-      }
     }
-    if (!run.scoped) {
-      for (let i = 1; i < run.health.length; i++)
-        recovered += Math.max(0, run.health[i].hp - run.health[i - 1].hp);
+    if (recovered != null) {
+      for (let i = 1; i < run.health.length; i++) {
+        const p = run.health[i];
+        if (!p.respawn) recovered += Math.max(0, p.hp - run.health[i - 1].hp);
+      }
     }
     const misses = incoming.filter((e) => e.miss).length;
     return {
       enemies,
       heals,
+      effects,
+      elements,
+      statuses,
+      tickDamage, tickHP, tickShield,
+      biggest, hardest, missed,
+      ...combatRate(run.attacks, run.deaths),
+      accuracy: outgoing.length + missed ? 100 * outgoing.length / (outgoing.length + missed) : null,
+      meanCrit: run.critN ? critDamage / run.critN : null,
+      meanHit: outgoing.length > run.critN ? (run.hitSum - critDamage) / (outgoing.length - run.critN) : null,
       itemPickups,
       items: itemPickups.length,
       recovered,
@@ -878,6 +992,7 @@
     indexAt,
     sample,
     summarize,
+    encounters,
     selectOpponents,
     locationAt,
     setCatalog(data) {

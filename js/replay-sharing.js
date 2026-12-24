@@ -231,17 +231,17 @@
     $("clipEditor").hidden = !clip;
     updateBounds();
   }
-  function open(run, at, data, comparing) {
+  function open(run, at, data, comparing, range) {
     source = run;
     catalog = data;
     point = Math.floor(at);
     if (run.link) return result(run.link, point, point > 0);
     signedIn(() => {
       setup();
-      prepare(run, comparing);
+      prepare(run, comparing, range);
     });
   }
-  function prepare(run, comparing) {
+  function prepare(run, comparing, range) {
     $("primaryOnly").hidden = !comparing;
     $("uploadLimits").open = false;
     $("atMoment").checked = true;
@@ -249,9 +249,9 @@
     $("withCombat").checked = true;
     $("withGear").checked = $("withBag").checked = false;
     $("cutIn").max = $("cutOut").max = run.duration;
-    $("clipStart").value = stamp(Math.max(0, point - 10000));
-    $("clipEnd").value = stamp(Math.min(run.duration, point + 10000));
-    mode(false);
+    $("clipStart").value = stamp(range?.from ?? Math.max(0, point - 10000));
+    $("clipEnd").value = stamp(range?.to ?? Math.min(run.duration, point + 10000));
+    mode(!!range);
   }
   function setup(item = null) {
     modifying = item;
@@ -521,5 +521,5 @@
     $("shareReplay").hidden = false;
     $("myShares").hidden = $("browseActive").hidden = $("browseReplays").hidden = false;
   }
-  window.ReplaySharing = { open, target, clearTarget, read, historyList, browse };
+  window.ReplaySharing = { open, target, clearTarget, read, historyList, browse, parseTime };
 })();

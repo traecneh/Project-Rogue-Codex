@@ -9,20 +9,24 @@
   const types = {
     START: 0, STEP: 1, HP: 2, LOOK: 3, MOB: 4, PLAYER: 5, NPC: 6, PORTAL: 7, LOOT: 8,
     EXIT: 9, GEAR: 10, BAG: 11, HIT: 12, HURT: 13, EFFECT: 14, GOLD: 15, PICKUP: 16,
+    DEATH: 17, STANDALONE: 18,
   };
   const flags = { combat: 1, gear: 2, bag: 4, clip: 8 };
   const elements = ["", "Fire", "Cold", "Ice", "Electric", "Holy", "Dark", "Acid", "Poison", "Disease"];
   const effects = ["Critical", "Lifesteal", "Bloodthirster", "Bloodthirst", "Blood Siphon", "Crimson Feast",
-    "Second Wind", "Vampirism", "Runic", "Overshield"];
-  const widths = [4, 4, 5, 4, 8, 5, 6, 5, 8, 4, 0, 0, 5, 5, 4, 3, 5];
+    "Second Wind", "Vampirism", "Runic", "Overshield",
+    "Burning", "Disease", "Flame Buffet", "Parry", "Juggernaut"];
+  const reductions = new Set(["Parry", "Juggernaut"]);
+  const widths = [4, 4, 5, 4, 8, 5, 6, 5, 8, 4, 0, 0, 5, 5, 4, 3, 5, 2, 4];
   const uint = (v) => Number.isSafeInteger(v) && v >= 0 && v <= 0xffffffff;
   const { START, STEP, HP, LOOK, MOB, PLAYER, NPC, PORTAL, LOOT, EXIT, GEAR, BAG, HIT, HURT, EFFECT, GOLD } = types;
 
-  // v1 = [version, durationMs, options, [[timeMs, type, ...values], ...]]
+  // v2 adds anonymous death markers, standalone effects and reductions.
+  // Keep v1 readable. Its combat data omitted deaths and some ticks.
   function valid(body) {
     if (!Array.isArray(body) || body.length !== 4) return false;
     const [version, duration, options, rows] = body;
-    if (version !== 1 || !uint(duration) || duration < 1 ||
+    if ((version !== 1 && version !== 2) || !uint(duration) || duration < 1 ||
         !uint(options) || options > 15 || !Array.isArray(rows) ||
         rows[0]?.[0] !== 0 || rows[0]?.[1] !== START) return false;
     let last = 0;
@@ -52,13 +56,16 @@
         if (type === LOOT && (row[6] > 65535 || row[7] > 65535)) return false;
       }
       if (type === EXIT && (a < MOB || a > LOOT || b > 65535)) return false;
-      if (type >= HIT && type <= EFFECT && !(options & flags.combat)) return false;
+      if (version === 1 && type > types.PICKUP) return false;
+      if (((type >= HIT && type <= EFFECT) || type >= types.DEATH) && !(options & flags.combat)) return false;
       if ((type === HIT || type === HURT) && (a > 65536 || c >= elements.length)) return false;
-      if (type === EFFECT && a >= effects.length) return false;
-      if (type >= GOLD && !(options & flags.bag)) return false;
+      if (type === EFFECT || type === types.STANDALONE) {
+        if (a >= (version === 1 ? 10 : effects.length) || (reductions.has(effects[a]) && b > 100)) return false;
+      }
+      if ((type === GOLD || type === types.PICKUP) && !(options & flags.bag)) return false;
     }
     return true;
   }
 
-  globalThis.ReplayFormat = Object.freeze({ maxBytes, storage, perMinute, perDay, types, flags, elements, effects, valid });
+  globalThis.ReplayFormat = Object.freeze({ maxBytes, storage, perMinute, perDay, types, flags, elements, effects, reductions, valid });
 })();
