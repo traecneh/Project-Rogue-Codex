@@ -1564,12 +1564,21 @@ async function runReplaysSpec(browser, baseUrl) {
     await page.locator('[data-panel="backpack"]').click();
     await page.locator("#backpack").getByText("Broad Sword").waitFor();
     await page.locator("#analyze").click();
-    await page.locator("#analysis").getByText("Damage dealt").waitFor();
-    if (!(await page.locator("#analysis").innerText()).includes("370")) throw new Error("Unexpected sample damage");
+    const dealt = page.locator("#analysis .headlines .dealt");
+    await dealt.getByText("Damage dealt", {exact: true}).waitFor();
+    await dealt.getByText("370", {exact: true}).waitFor();
+    const chart = page.getByRole("region", {name: "Combat timeline", exact: true});
+    await chart.getByLabel("Window start").fill("00:14.300");
+    await chart.getByLabel("Window end").fill("00:17.300");
+    await chart.getByRole("button", {name: "Apply", exact: true}).click();
+    await dealt.getByText("128", {exact: true}).waitFor();
+    await page.locator(".headlines .dps").getByText("42.7", {exact: true}).waitFor();
+    await chart.getByRole("button", {name: "Reset", exact: true}).click();
+    await dealt.getByText("370", {exact: true}).waitFor();
     const loot = page.locator(".report").filter({has: page.getByText("Gold collected", {exact: true})});
     const toggle = loot.getByRole("button", {name: "Item pickups"});
     const pickups = loot.locator(".pickup-list");
-    await loot.locator("tr").filter({hasText: "Gold / hour"}).getByText("10,800").waitFor();
+    await loot.locator("tr").filter({hasText: "Est. gold / hour"}).getByText("10,800").waitFor();
     if (await loot.getByText("Items / hour").count() || await pickups.count()) throw new Error("Unexpected initial loot display");
     await toggle.press("Enter");
     await pickups.getByText("Likely from Orc Warrior").waitFor();
@@ -1580,17 +1589,19 @@ async function runReplaysSpec(browser, baseUrl) {
     await toggle.click();
     const filters = page.locator("#opponentFilters");
     await filters.getByRole("button", {name: "Orc", exact: true}).click();
-    await page.locator("#analysisData tr").filter({hasText: "Damage dealt"}).getByText("130").waitFor();
+    await dealt.getByText("130", {exact: true}).waitFor();
     if (await pickups.count() || await toggle.count()) throw new Error("Orc loot should only contain gold");
     await filters.getByRole("button", {name: "Humanoid"}).click();
-    await page.locator("#analysisData tr").filter({hasText: "Damage dealt"}).getByText("370").waitFor();
+    await dealt.getByText("370", {exact: true}).waitFor();
     if (await pickups.getByText(/Player/).count()) throw new Error("Player drops leaked into monster loot");
     await filters.getByRole("button", {name: "All", exact: true}).click();
     await pickups.getByRole("button", {name: /View Broad Sword at/}).click();
     if (await page.locator("#seek").inputValue() !== "24500") throw new Error("Pickup link missed its backpack update");
     await page.locator("#backpack").getByText("Broad Sword").waitFor();
     await page.locator("#analyze").click();
-    await page.locator("#analysis button.plot").press("Enter");
+    await chart.getByRole("button", {name: "Lowest HP"}).press("Enter");
+    await chart.getByRole("button", {name: "Watch", exact: true}).press("Enter");
+    if (await page.locator("#seek").inputValue() !== "14310") throw new Error("Lowest HP missed its recorded time");
     await page.locator("#health").getByText("462 / 500 HP").waitFor();
     await page.locator("#file").setInputFiles({
       name: "invalid.rpl", mimeType: "application/octet-stream", buffer: Buffer.from("truncated")
