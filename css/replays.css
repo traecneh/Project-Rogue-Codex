@@ -125,6 +125,330 @@
   margin-bottom: 12px;
   border-radius: 6px;
 }
+#shareReplay {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #ffdb9d;
+  background: #332c25;
+  border-color: #776044;
+}
+#shareReplay:hover {
+  background: #493b2c;
+  border-color: var(--gold);
+}
+#sharing {
+  width: min(446px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+  margin: auto;
+  padding: 20px;
+  border: 1px solid #536171;
+  border-radius: 14px;
+  background: #18212b;
+  color: #edf3fc;
+  box-shadow: 0 24px 75px #0009;
+  font-size: 14px;
+  line-height: 1.45;
+  scrollbar-width: thin;
+  scrollbar-color: #526578 transparent;
+  overscroll-behavior: contain;
+}
+#sharing::backdrop {
+  background: #05090fcc;
+}
+.replay-page:has(#switcher[hidden]) #browseActive {
+  display: none;
+}
+#sharing.isLibrary {
+  width: min(590px, calc(100vw - 24px));
+}
+#sharing footer {
+  flex-wrap: wrap;
+}
+#localNotice {
+  margin-right: auto;
+}
+#sharing #discordLogin {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 10px;
+  color: #fff;
+  background: #4a55c8;
+  border-color: #8993ff;
+}
+#sharing #discordLogin:hover {
+  background: #5661df;
+}
+#demoLogin {
+  margin: 14px 0;
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px solid #524c40;
+  background: #111a24;
+}
+#sharing #demoLogin p {
+  margin-top: 5px;
+}
+#sharing .titleField {
+  display: grid;
+  margin-top: 14px;
+}
+#sharing #publishingAs {
+  display: block;
+  margin: -10px 0 12px;
+  overflow-wrap: anywhere;
+}
+#sharing label.shareField:has(input), #sharing #publicOptions label.shareField {
+  justify-content: flex-start;
+}
+#sharing #publicOptions p {
+  color: var(--gold);
+}
+#sharing :is(#accountName, #shareSummary, #shareHistory) {
+  overflow-wrap: anywhere;
+}
+#sharing #accountBar, #pageControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#accountControls {
+  margin-top: 16px;
+}
+#accountControls button {
+  margin: 2px;
+  font-size: 12px;
+}
+#shareHistory {
+  margin: 14px 0;
+  color: #bdcbd8;
+}
+#sharing #shareHistory > div > div {
+  flex: 1 0 min(185px, 100%);
+}
+#sharing #shareHistory img {
+  border-radius: 50%;
+  margin-right: 5px;
+  width: 32px;
+  height: 32px;
+}
+#sharing #shareHistory a {
+  font-weight: 600;
+  text-decoration: none;
+}
+#sharing #shareHistory a:hover {
+  text-decoration: underline;
+}
+#sharing #shareHistory a.watchPublic {
+  padding: 6px 12px;
+  font-size: 13px;
+  border: 1px solid #776044;
+  border-radius: 6px;
+  background: #332c25;
+  color: var(--gold);
+}
+#sharing :is(header, footer, .shareField, #clipHint, #shareHistory > div, .copyRow) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#sharing header {
+  margin-bottom: 16px;
+}
+#sharing h2 {
+  font-size: 21px;
+  letter-spacing: -0.035em;
+}
+#sharing #dismissShare {
+  font-size: 22px;
+  line-height: 1;
+  padding: 3px 7px 5px;
+  color: #c3d0dd;
+  background: transparent;
+  border: 0;
+}
+#sharing #dismissShare:hover {
+  background: #354251;
+}
+#sharing :is(.shareField, fieldset, p, .copyRow) {
+  margin: 13px 0;
+}
+#sharing label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+#sharing .shareField b {
+  margin-left: auto;
+}
+#sharing #copyAddress {
+  white-space: nowrap;
+}
+#sharing input[type="checkbox"] {
+  accent-color: var(--gold);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+#sharing :is(b, output, #shareNotice) {
+  color: var(--gold);
+}
+#sharing fieldset {
+  padding: 9px 12px 12px;
+  border-radius: 8px;
+  border: 1px solid #3b4b5d;
+  display: flex;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+#sharing :is(small, legend, p, footer) {
+  color: #b1bfce;
+  font-size: 13px;
+}
+#sharing legend {
+  padding: 0 6px;
+}
+#sharing footer {
+  border-top: 1px solid var(--edge-line);
+  padding-top: 12px;
+  margin-top: 16px;
+  font-size: 12px;
+}
+#sharing #createShare {
+  width: 100%;
+  padding-block: 10px;
+}
+#sharing :disabled, #sharing[aria-busy="true"] button {
+  opacity: .6;
+  cursor: default;
+}
+#sharing a {
+  color: #acdaff;
+  text-underline-offset: 3px;
+}
+#shareNotice:not(:empty), #ownerDelete:not(:empty) {
+  margin-top: 12px;
+}
+#sharing :is(#shareHistory > div, #shareHistory span, #ownerDelete span) {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#shareHistory > div {
+  padding: 12px 0;
+  border-top: 1px solid var(--edge-line);
+}
+#shareHistory > div > div {
+  margin-right: auto;
+}
+#shareHistory small {
+  display: block;
+  margin-top: 3px;
+}
+#sharing .deleteShare {
+  color: #ffbfb2;
+  border-color: #855657;
+  background: #3d282c;
+}
+#sharing .deleteShare:hover {
+  background: #592f34;
+}
+#sharing :is(#manageShares, #browseLibrary, #shareHistory button), #myShares, #browseActive {
+  padding: 5px 9px;
+}
+#sharing .cutInputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+#sharing .cutInputs label {
+  display: grid;
+  min-width: 0;
+  color: #bed0e1;
+  font-size: 13px;
+}
+#sharing input:not([type]) {
+  padding: 8px 9px;
+  min-width: 0;
+  width: 100%;
+  background: #10161e;
+  border: 1px solid #475665;
+  color: #edf3fc;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+#sharing .cutTrack {
+  position: relative;
+  margin: 21px 9px 14px;
+  height: 5px;
+  background: #435163;
+}
+#selectedRange {
+  position: absolute;
+  inset-block: 0;
+  background: var(--gold);
+}
+#sharing .cutTrack input {
+  appearance: none;
+  position: absolute;
+  height: 28px;
+  width: calc(100% + 18px);
+  left: -9px;
+  top: 50%;
+  margin: 0;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+#sharing .cutTrack input::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 20px;
+  border: 2px solid #18212b;
+  border-radius: 6px;
+  background: var(--gold);
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+#sharing .cutTrack input::-moz-range-thumb {
+  width: 14px;
+  height: 16px;
+  border: 2px solid #18212b;
+  border-radius: 6px;
+  background: var(--gold);
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+#sharing .cutTrack input:focus-visible {
+  z-index: 1;
+}
+@container (max-width: 390px) {
+  #switcher {
+    gap: 5px;
+  }
+  #switcher button {
+    padding-inline: 7px;
+  }
+  #shareReplay svg {
+    display: none;
+  }
+  #sharing {
+    padding: 15px;
+  }
+}
 .replay.dragging {
   outline: 2px dashed var(--accent);
   outline-offset: 6px;

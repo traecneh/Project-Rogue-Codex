@@ -17,6 +17,10 @@ dist/
 .worktrees/
 .superpowers/
 generated-output/
+tools/replay-sharing/.wrangler/
+tools/replay-sharing/.dev.vars*
+tools/replay-sharing/.env*
+output/playwright/replay-sharing-*.png
 *.rpl
 node_modules/
 *.log

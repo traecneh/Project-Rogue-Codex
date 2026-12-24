@@ -1,6 +1,18 @@
 (() => {
   const DEFAULT_JSON_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
   const PROJECT_ROGUE_MAP_URL = "https://traecneh.github.io/Project-Rogue-Map/";
+  const codexRoot = "https://traecneh.github.io/Project-Rogue-Codex/";
+  const replayRoot = "https://pr-replays.traecneh.workers.dev/";
+  const replayPath = "pages/General/replays.html";
+
+  // The production viewer and its API share one origin. Keep links relative
+  // on the local previews and when navigating within the same site.
+  function pageHref(path) {
+    if (window.location.href.startsWith(codexRoot) && path === replayPath) return replayRoot + path;
+    if (window.location.href.startsWith(replayRoot) && path !== replayPath &&
+        (path === "index.html" || path.startsWith("pages/"))) return codexRoot + path;
+    return path;
+  }
   const PERKS_INDEX_SCHEMA_VERSION = 4;
   const ALLOWLISTS_SCHEMA_VERSION = 5;
   const FORCE_JSON_REFRESH = false;
@@ -648,6 +660,7 @@
     ALLOWLISTS_SCHEMA_VERSION,
     DROP_SOURCES_SCHEMA_VERSION,
     FORCE_JSON_REFRESH,
+    pageHref,
     getAbsoluteUrl,
     buildProjectRogueMapUrl,
     loadReleaseManifest,

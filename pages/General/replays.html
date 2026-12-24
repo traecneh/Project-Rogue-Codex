@@ -13,18 +13,21 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-loot-sources" />
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-replay-sharing" />
 
-    <script src="js/utils.js?v=codex-2026-12-23-loot-sources" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-23-loot-sources" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-23-loot-sources" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-23-loot-sources" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-23-loot-sources" defer></script>
-    <script src="js/replay-reader.js?v=codex-2026-12-23-loot-sources" defer></script>
-    <script src="js/replays.js?v=codex-2026-12-23-loot-sources" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-loot-sources" />
-    <script src="js/refresh.js?v=codex-2026-12-23-loot-sources" defer></script>
-    <link rel="stylesheet" href="css/replays.css?v=codex-2026-12-23-loot-sources" />
+    <script src="js/utils.js?v=codex-2026-12-23-replay-sharing" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-23-replay-sharing" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-23-replay-sharing" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-23-replay-sharing" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-23-replay-sharing" defer></script>
+    <script src="js/replay-reader.js?v=codex-2026-12-23-replay-sharing" defer></script>
+    <script src="js/replay-format.js?v=codex-2026-12-23-replay-sharing" defer></script>
+    <script src="js/replay-copy.js?v=codex-2026-12-23-replay-sharing" defer></script>
+    <script src="js/replay-sharing.js?v=codex-2026-12-23-replay-sharing" defer></script>
+    <script src="js/replays.js?v=codex-2026-12-23-replay-sharing" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-replay-sharing" />
+    <script src="js/refresh.js?v=codex-2026-12-23-replay-sharing" defer></script>
+    <link rel="stylesheet" href="css/replays.css?v=codex-2026-12-23-replay-sharing" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
@@ -42,6 +45,12 @@
               <button id="watch" aria-pressed="true">Viewer</button>
               <button id="analyze" aria-pressed="false">Analysis</button>
             </div>
+            <button id="shareReplay" hidden aria-haspopup="dialog">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/>
+                <path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/>
+              </svg>Share
+            </button>
             <button id="replace">Open .rpl</button>
           </div>
         </header>
@@ -49,6 +58,113 @@
           <input id="file" type="file" hidden accept=".rpl" aria-label="Open replay" />
           <input id="second" type="file" hidden accept=".rpl" aria-label="Choose comparison replay" />
           <div id="status" role="status"></div>
+          <dialog id="sharing" aria-labelledby="sharingTitle">
+            <header>
+              <h2 id="sharingTitle">Share replay</h2>
+              <button id="dismissShare" aria-label="Close sharing" autofocus>×</button>
+            </header>
+            <div id="signInPanel" hidden>
+              <p>Sign in to upload and manage your replays. Anyone can browse or watch a link.</p>
+              <!-- Discord mark from Simple Icons (CC0). -->
+              <button id="discordLogin" hidden>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>
+                Sign in with Discord
+              </button>
+              <div id="demoLogin" hidden>
+                <b>Local test accounts</b>
+                <p>Discord isn’t connected. Pick a profile to try sharing on this computer.</p>
+                <div class="actions">
+                  <button class="primary" id="demoRanger">Demo Ranger</button>
+                  <button id="demoMage">Demo Mage</button>
+                </div>
+              </div>
+              <p id="accountPrivacy">The Codex stores your Discord ID, display name and avatar reference. Your profile stays private unless you add it to a public replay. Delete your Codex account in My replays.</p>
+            </div>
+            <div id="shareSetup" hidden>
+              <small id="publishingAs"></small>
+              <div id="uploadOptions">
+                <div class="segmented" role="group" aria-label="What to share">
+                  <button id="shareFull" aria-pressed="true">Full replay</button>
+                  <button id="shareClip" aria-pressed="false">Clip</button>
+                </div>
+                <div id="clipEditor" hidden>
+                  <div class="cutInputs">
+                    <label>Start<input id="clipStart" autocomplete="off" aria-describedby="clipHint" /></label>
+                    <label>End<input id="clipEnd" autocomplete="off" aria-describedby="clipHint" /></label>
+                  </div>
+                  <div class="cutTrack">
+                    <div id="selectedRange"></div>
+                    <input type="range" id="cutIn" min="0" step="1" aria-label="Adjust clip start" />
+                    <input type="range" id="cutOut" min="0" step="1" aria-label="Adjust clip end" />
+                  </div>
+                  <div id="clipHint"><small>Minutes and seconds or total seconds</small><output id="clipLength"></output></div>
+                </div>
+                <label class="shareField"><input id="atMoment" type="checkbox" checked />Open at <b id="momentTime"></b></label>
+                <fieldset>
+                  <legend>Include</legend>
+                  <label><input id="withCombat" type="checkbox" checked />Combat</label>
+                  <label><input id="withGear" type="checkbox" />Gear</label>
+                  <label><input id="withBag" type="checkbox" />Backpack &amp; pickups</label>
+                </fieldset>
+                <p>The copy includes the map, movement, ground items, appearance and HP. Player names and raw messages stay out.</p>
+                <p id="primaryOnly" hidden>Only recording A will be shared.</p>
+              </div>
+              <div class="segmented" role="group" aria-label="Visibility">
+                <button id="unlistedMode" aria-pressed="true">Unlisted</button>
+                <button id="publicMode" aria-pressed="false">Public</button>
+              </div>
+              <div id="unlistedOptions">
+                <label class="shareField">Anyone with the link · Expires in
+                  <select id="shareDays">
+                    <option value="1">24 hours</option>
+                    <option value="7" selected>7 days</option>
+                    <option value="30">30 days</option>
+                  </select>
+                </label>
+              </div>
+              <div id="publicOptions" hidden>
+                <label class="titleField">Public title<input id="replayTitle" placeholder="e.g. Siege of Garnea" maxlength="60" autocomplete="off" /></label>
+                <label class="shareField"><input id="showCredit" type="checkbox" />Show my name and avatar in Browse</label>
+                <p>Anyone can find and watch this in Browse. No expiration.</p>
+              </div>
+              <p id="changeNote" hidden></p>
+              <button id="createShare" class="primary">Create unlisted link</button>
+            </div>
+            <div id="shareResult" hidden>
+              <p id="shareSummary"></p>
+              <label class="shareField"><input type="checkbox" id="linkAt" />Open at <b id="linkTime"></b></label>
+              <div class="copyRow">
+                <input id="shareAddress" aria-label="Replay link" readonly />
+                <button class="primary" id="copyAddress">Copy link</button>
+              </div>
+              <a id="watchShare" target="_blank" rel="noopener noreferrer">Watch in new tab ↗</a>
+              <div id="ownerDelete"></div>
+            </div>
+            <div id="library" hidden>
+              <div id="accountBar" hidden>
+                <strong id="accountName"></strong>
+                <button id="logOut">Sign out</button>
+              </div>
+              <input id="findReplay" aria-label="Search public replays" placeholder="Search public titles…" maxlength="60" autocomplete="off" />
+              <div id="shareHistory" aria-live="polite"></div>
+              <div class="actions" id="pageControls" hidden>
+                <button id="previousPage">Previous</button>
+                <small id="pageNumber"></small>
+                <button id="nextPage">Next</button>
+              </div>
+              <div id="accountControls" hidden></div>
+              <small id="reportPublic" hidden>
+                <a href="https://github.com/traecneh/Project-Rogue-Codex/issues/new" target="_blank" rel="noopener noreferrer">Report a public replay</a>
+                on GitHub. Include only the public title and date.
+              </small>
+            </div>
+            <div id="shareNotice" role="status"></div>
+            <footer>
+              <span id="localNotice">Local preview · This computer only</span>
+              <button id="browseLibrary">Browse</button>
+              <button id="manageShares">My replays</button>
+            </footer>
+          </dialog>
           <section id="empty" aria-labelledby="drop-title">
             <svg class="route-art" viewBox="0 0 470 340" fill="none" aria-hidden="true">
               <path
@@ -90,6 +206,7 @@
                   >Open replay
                 </button>
                 <button id="demo">Try sample</button>
+                <button id="browseReplays" hidden aria-haspopup="dialog">Browse</button>
               </div>
             </div>
           </section>
@@ -206,8 +323,12 @@
               >
                 <rect x="5" y="10" width="14" height="11" rx="2" />
                 <path d="M8 10V7a4 4 0 018 0v3m-4 4v3" /></svg
-              >Files stay in this browser.</span
+              >Original files stay in this browser.</span
             >
+            <div class="actions">
+              <button id="browseActive" hidden aria-haspopup="dialog">Browse</button>
+              <button id="myShares" hidden aria-haspopup="dialog">My replays</button>
+            </div>
             <a href="pages/General/play-the-game.html#replays" target="_blank" rel="noopener noreferrer"
               >How to record with F9 ↗</a
             >

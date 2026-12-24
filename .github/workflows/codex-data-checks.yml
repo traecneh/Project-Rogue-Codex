@@ -25,7 +25,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
 
       - name: Install Python dependencies
@@ -59,7 +59,7 @@ jobs:
         run: python -m tools.browser_assets --check
 
       - name: Check browser caching and replay parsing
-        run: node --test tests/browser-cache.test.mjs tests/browser-deferred.test.mjs tests/replays.test.mjs
+        run: node --test tests/browser-cache.test.mjs tests/browser-deferred.test.mjs tests/replays.test.mjs tests/replay-sharing.test.mjs
 
       - name: Smoke test site pages
         run: python -m tools.codex_pipeline smoke-site --smoke-timeout-ms 60000

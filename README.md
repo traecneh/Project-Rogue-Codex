@@ -13,7 +13,11 @@ Static reference site for Project Rogue game data, including weapons, armors, mo
 
 ## Replay Viewer and Combat Analyzer
 
-Open `pages/General/replays.html` from a local HTTP server. **Try sample** uses a fictional encounter. The viewer reads PRRP v2 files in memory using the browser's Deflate decoder. There is no upload endpoint or replay store. The page requests the map, reference data and matching item icons from the site. Analytics are disabled on this page.
+Open the [Replay Viewer](https://pr-replays.traecneh.workers.dev/pages/General/replays.html) or serve `pages/General/replays.html` locally. **Try sample** uses a fictional encounter. The viewer reads PRRP v2 files in memory using the browser's Deflate decoder. Opening a file makes no upload. The page requests the map, reference data and matching item icons from the site. Analytics are disabled on this page.
+
+**Sharing** — Anyone can browse public replays or watch a link. Sign in with Discord and choose **Share** to upload a filtered copy of a replay or clip. Unlisted links expire after 1, 7 or 30 days. Public replays stay listed until their owner unlists or deletes them. Use **My replays** to manage uploads or delete your replay account. [Privacy and hosting details](docs/replay-sharing.md).
+
+**Local sharing preview** — Run `npm run preview:replays` with Node 22.13+ and visit [Replay Viewer](http://127.0.0.1:8787/pages/General/replays.html). Guests can browse public replays and follow timestamp links. Sign in to upload or manage a filtered copy. The preview uses two local demo accounts unless Discord is configured. [Review steps, Discord setup and privacy](docs/replay-sharing.md).
 
 - `js/replay-reader.js` parses the observed December 2026 format. Combat totals use the primary log entries. Likely kills require a recent hit, disappearance and loot on the same tile. These estimates cannot establish kill credit. Timing and item fields may change with the game.
 - `python -m tools.browser_assets` rebuilds the item lookup. `data/replay-world.json` is a separate snapshot of client NPC and monster template names and portal endpoints. Check its client release when refreshing game data. The two map images are local copies of the Project Rogue Map project's `img/Map_Combined.png` and `img/Map_Combined-preview.webp` named `images/replay-map.png` and `images/replay-overview.webp`.

@@ -108,6 +108,14 @@ function runOptionalInitializer(name) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  function routePageLinks(root) {
+    for (const link of root.querySelectorAll('a[href^="pages/"], a[href="index.html"]')) {
+      const path = link.getAttribute("href");
+      const href = window.RogueCodexUtils.pageHref(path);
+      if (href !== path) link.href = href;
+    }
+  }
+  routePageLinks(document);
   const sidebarRoot = document.getElementById("sidebar-root");
   const navPromise = fetch("nav.html")
     .then((response) => {
@@ -117,6 +125,7 @@ document.addEventListener("DOMContentLoaded", () => {
     .then((html) => {
       if (sidebarRoot) {
         sidebarRoot.outerHTML = html;
+        routePageLinks(document.querySelector(".sidebar"));
         setRandomLogo();
         void showClientRelease();
         initializeSidebar();

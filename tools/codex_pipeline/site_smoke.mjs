@@ -17,6 +17,10 @@ const PERKS_RUNIC_PATH = "/pages/systems/perks.html?perk=Runic";
 const QUESTS_INVESTIGATE_PATH = "/pages/General/quests.html?quest=investigate-the-undead";
 const QUESTS_MASTERY_PATH = "/pages/General/quests.html?quest=mastery-of-silvest";
 const QUESTS_GRAVE_CONSEQUENCES_PATH = "/pages/General/quests.html?quest=grave-consequences";
+const hostedReplays = "https://pr-replays.traecneh.workers.dev/pages/General/replays.html";
+function replayDestination(baseUrl) {
+  return new URL(baseUrl).origin === "https://traecneh.github.io" ? hostedReplays : joinUrl(baseUrl, "/pages/General/replays.html");
+}
 
 const smokeSpecs = [
   {
@@ -980,6 +984,13 @@ async function runPlayTheGameSpec(browser, baseUrl) {
     await page.locator("#logout[open]").waitFor({state: "visible"});
     await page.goto(joinUrl(baseUrl, "/pages/General/play-the-game.html#replays"));
     await page.locator("#replays[open] dd").first().waitFor({ state: "visible" });
+    await search.fill("Replay Viewer");
+    for (const selector of ["#replays a", ".nav-link", ".nav-search-result"]) {
+      const link = page.locator(selector).filter({hasText: "Replay Viewer"}).first();
+      if (await link.evaluate(a => a.href) !== replayDestination(baseUrl)) {
+        throw new Error("Replay Viewer destination mismatch for " + selector);
+      }
+    }
     await assertMobilePageFirstNavigation(page, baseUrl, "/pages/General/play-the-game.html");
 
     if (runtimeErrors.length) {
@@ -1468,6 +1479,14 @@ async function runReplaysSpec(browser, baseUrl) {
   page.on("pageerror", (error) => errors.push(formatError(error)));
   try {
     await page.goto(joinUrl(baseUrl, "/pages/General/replays.html"), { waitUntil: "load" });
+    if (replayDestination(baseUrl) === hostedReplays) {
+      await page.waitForURL(hostedReplays);
+      await page.locator("#browseReplays").click();
+      await page.getByRole("dialog", {name:"Public replays"}).waitFor();
+      await page.locator("#manageShares").click();
+      await page.locator("#discordLogin").waitFor();
+      await page.locator("#dismissShare").click();
+    }
     await page.locator("#demo").click();
     await page.locator("#deck").waitFor({ state: "visible" });
     await page.getByRole("button", { name: "Player View", pressed: true }).waitFor();

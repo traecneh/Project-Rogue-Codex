@@ -3,6 +3,9 @@
   "private": true,
   "scripts": {
     "build:browser": "python -m tools.browser_assets",
+    "build:replays": "node tools/replay-sharing/build-assets.mjs",
+    "preview:replays": "node tools/replay-sharing/preview.mjs",
+    "test:replays": "node --test tests/replays.test.mjs tests/replay-sharing.test.mjs",
     "test:browser-cache": "node --test tests/browser-cache.test.mjs tests/browser-deferred.test.mjs",
     "smoke-site": "python -m tools.codex_pipeline smoke-site",
     "smoke-site:live": "python -m tools.codex_pipeline smoke-site --live",

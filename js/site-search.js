@@ -68,8 +68,8 @@ const SITE_SEARCH_INDEX = [
     title: "Replay Viewer & Combat Analyzer",
     url: "pages/General/replays.html",
     category: "General",
-    description: "Watch .rpl files, review combat and compare runs.",
-    keywords: ["replays", "rpl", "combat log", "analyzer", "dps", "loot", "playback", "compare"],
+    description: "Watch and share replays, review combat and compare runs.",
+    keywords: ["replays", "rpl", "combat log", "analyzer", "dps", "loot", "playback", "compare", "clips", "browse", "upload", "sharing"],
   },
   {
     title: "Recording replays",
@@ -621,7 +621,7 @@ function initializeSiteSearch() {
     results.forEach((entry, index) => {
       const link = document.createElement("a");
       link.className = "nav-search-result";
-      link.href = entry.url;
+      link.href = window.RogueCodexUtils.pageHref(entry.url);
       link.id = `nav-search-result-${index}`;
       link.setAttribute("data-result-index", String(index));
       link.setAttribute("role", "option");

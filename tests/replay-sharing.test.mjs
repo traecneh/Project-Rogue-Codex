@@ -1,0 +1,478 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { openDatabase } from "../tools/replay-sharing/sqlite.mjs";
+import worker, { handle, cleanup } from "../tools/replay-sharing/worker.mjs";
+
+const read = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8");
+const catalog = { ...JSON.parse(read("data/replay-world.json")), items: JSON.parse(read("data/replay-items.json")) };
+const ctx = { TextDecoder, DecompressionStream };
+ctx.window = ctx;
+for (const js of ["replay-reader", "replay-format", "replay-copy"]) runInNewContext(read("js/" + js + ".js"), ctx);
+const { ReplayReader: reader, ReplayCopy: copy, ReplayFormat: format } = ctx;
+reader.setCatalog(catalog);
+const encode = (run, opts) => JSON.parse(JSON.stringify(copy.pack(run, catalog, opts)));
+const decode = (wire) => copy.unpack(wire, catalog);
+
+test("default share keeps combat and positions but never transports free text, original dates or inventories", () => {
+  const run = reader.sample();
+  run.filename = "Secret-Name.rpl";
+  run.snapshot.start = 1234567891011;
+  run.parts[0].events[0].fields.name = "Private NPC label";
+  run.logs.push({ time: 29000, txt: "whisper", code: 0 });
+  run.logs.push({ time: 29001, attack: true, code: 5, who: "Secret-Name", value: 2, extra: ["private text"] });
+  const wire = encode(run);
+  assert.match(JSON.stringify(wire), /^[\d,\[\]]+$/);
+  assert.equal(wire[2], format.flags.combat);
+  const shared = decode(wire);
+  assert.equal(shared.snapshot.start, null);
+  assert.equal(shared.parts[0].events[0].fields.name, "");
+  assert.equal(shared.attacks.at(-1).who, "Opponent");
+  assert.equal(shared.gears.length + shared.bags.length + shared.pickups.length, 0);
+  assert.equal(shared.hitSum, 370);
+  assert.equal(shared.critN, 1);
+  assert.equal(shared.gold, 0);
+  assert.equal(shared.kills.length, 2);
+  assert.equal(shared.parts[0].points.length, run.parts[0].points.length);
+  assert.equal(shared.appearances[0].name, run.appearances[0].name);
+  assert.equal(shared.parts[0].events.find(e => e.id === "L1").fields.gold, undefined);
+  assert.equal(run.pickups.length, 4);
+});
+
+test("independent permissions reproduce equipment, inferred sources, pickup history and gold", () => {
+  const run = reader.sample();
+  for (const gear of [true, false]) for (const bag of [true, false]) for (const combat of [true, false]) {
+    const share = decode(encode(run, { gear, bag, combat }));
+    assert.equal(share.gears.length, gear ? 1 : 0);
+    assert.equal(share.bags.length, bag ? 5 : 0);
+    assert.equal(share.gold, bag ? 90 : 0);
+    assert.equal(share.kills.length, combat ? 2 : 0);
+    assert.equal(share.attacks.length, combat ? run.attacks.length : 0);
+    if (gear) assert.deepEqual(reader.gearPayload(share.gears[0].rows), reader.gearPayload(run.gears[0].rows));
+    if (bag) {
+      assert.equal(share.pickups.length, 4);
+      assert.equal(share.pickups[0].drop.playerSource, "Player 2");
+      assert.equal(share.pickups[2].drop.playerSource, "Unknown Player");
+      assert.equal(share.pickups[3].drop.source, combat ? "Orc Warrior" : undefined);
+      assert.equal(reader.summarize(share).items, 3);
+    }
+  }
+});
+
+test("clips rebase timestamps, seed visible actors and health, discard prior movement and future inventory changes", () => {
+  const run = reader.sample();
+  const wire = encode(run, { from: 17310, to: 21500, bag: true });
+  assert.ok(wire[3].every(([time]) => time >= 0 && time <= 4190));
+  const share = decode(wire);
+  assert.equal(share.shared.clip, true);
+  assert.equal(share.duration, 4190);
+  assert.equal(share.hitSum, 112);
+  assert.equal(share.parts[0].points[0].time, 0);
+  assert.equal(share.parts[0].points[0].x, 1371);
+  assert.equal(share.parts[0].events.find(e => e.id === "M2").fields.hp, 112);
+  assert.equal(reader.lastAt(share.health, 3499).hp, 470);
+  assert.equal(reader.lastAt(share.health, 3500).hp, 478);
+  assert.equal(share.parts[0].events.find(e => e.id === "L2").time, 3500);
+  assert.equal(share.bags.at(-1).rows.some(i => i.name === "Broad Sword"), false);
+  assert.equal(share.pickups.length, 1);
+  assert.equal(share.kills.length, 1);
+  assert.throws(() => encode(run, { from: 120, to: 120 }), reader.ReplayError);
+  assert.throws(() => encode(run, { from: -1 }), reader.ReplayError);
+  assert.throws(() => encode(run, { to: 30001 }), reader.ReplayError);
+});
+
+test("a clip across a portal starts a fresh scene without retaining actors from another section", () => {
+  const run = reader.sample();
+  run.parts.push({ time: 26000, points: [{time: 26000, x: 50, y: 40}], events: [] });
+  const both = decode(encode(run, { from: 20000 }));
+  assert.equal(both.parts[1].time, 6000);
+  assert.equal(both.parts[1].points[0].time, 6000);
+  const last = decode(encode(run, { from: 26000 }));
+  assert.equal(last.parts.length, 1);
+  assert.equal(last.parts[0].events.length, 0);
+  assert.equal(last.parts[0].points[0].x, 50);
+});
+
+const origin = "http://127.0.0.1:8787";
+const now = 1800000000000;
+const day = 86400000;
+const path = "/replays";
+const listed = { "X-Replay-Visibility": "public", "X-Replay-Title": encodeURIComponent("Garnea · Raid") };
+const cookie = response => response.headers.get("Set-Cookie").split(";")[0];
+function service() {
+  const data = new Map();
+  const limit = { limit: () => ({success: true}) };
+  const env = {
+    VIEWER_ORIGIN: origin, LOCAL_DEMO: true, DB: openDatabase(),
+    READS: limit, WRITES: limit,
+    REPLAYS: {
+      put: (key, body) => data.set(key, {body}),
+      get: key => data.get(key),
+      delete: keys => [keys].flat().forEach(key => data.delete(key)),
+    },
+  };
+  let session = {};
+  const call = (method, url, headers = {}, body, time = now) =>
+    handle(new Request(origin + "/api" + url, {method, headers: {Origin: origin, ...session, ...headers}, body}), env, time);
+  const login = async (name = "Ranger") => {
+    session = {};
+    const res = await call("POST", "/auth/demo?as=" + name);
+    session.Cookie = cookie(res);
+    session["X-Replay-Session"] = (await (await call("GET", "/account")).json()).user.key;
+    return session;
+  };
+  const create = (days = 7, text = JSON.stringify(encode(reader.sample())), headers) =>
+    call("POST", path, { "Content-Type":"application/json", "Content-Length":String(Buffer.byteLength(text)),
+      ...(days ? {"X-Replay-Days": String(days)} : {}), ...headers }, text);
+  const list = async (query = "") => (await (await call("GET", path + "/public" + query)).json()).items;
+  const mine = async () => (await (await call("GET", path + "/mine")).json()).items;
+  return {call, create, data, env, login, list, mine};
+}
+
+test("guests can watch unlisted links but uploads, lists and edits require the right account", async () => {
+  const {call, create, data, login, list, mine} = service();
+  assert.equal((await create()).status, 401);
+  assert.equal((await call("GET", path + "/mine")).status, 401);
+  const first = await login();
+  const res = await create();
+  assert.equal(res.status, 201);
+  const {id, secret} = await res.json();
+  assert.match(id, /^[0-9a-f]{32}$/);
+  assert.equal(secret, undefined);
+  const url = path + "/" + id;
+  assert.equal((await mine()).length, 1);
+  assert.deepEqual(await list(), []);
+  assert.equal((await call("POST", "/logout")).status, 200);
+  const get = await call("GET", url, { Cookie: "" });
+  assert.match(get.headers.get("Cache-Control"), /no-store/);
+  assert.deepEqual(await get.json(), encode(reader.sample()));
+  assert.equal((await call("DELETE", url, first)).status, 401);
+  await login("Mage");
+  assert.deepEqual(await mine(), []);
+  assert.equal((await call("DELETE", url)).status, 404);
+  assert.equal((await call("PATCH", url, listed)).status, 404);
+  assert.equal((await create(7, undefined, {"X-Replay-Session":first["X-Replay-Session"]})).status, 401);
+  await login();
+  assert.equal((await mine())[0].id, id);
+  assert.equal((await call("DELETE", url)).status, 200);
+  assert.equal((await call("GET", url)).status, 404);
+  assert.equal(data.size, 0);
+});
+
+test("D1 stores the filtered copy atomically, omits it from listings and removes it with the owner", async () => {
+  const {call, create, env, login, list, mine} = service();
+  delete env.REPLAYS;
+  const session = await login();
+  const text = JSON.stringify(encode(reader.sample()));
+  const link = await (await create(0, text, listed)).json();
+  const url = path + "/" + link.id;
+  const record = () => env.DB.prepare("SELECT payload,ready FROM replays WHERE id=?").bind(link.id).first();
+  assert.equal(record().payload, text);
+  assert.equal(record().ready, 1);
+  assert.equal((await list())[0].payload, undefined);
+  assert.equal((await mine())[0].payload, undefined);
+  assert.equal(await (await call("GET", url, { Cookie: "" })).text(), text);
+  await login("Mage");
+  assert.equal((await call("DELETE", url)).status, 404);
+  assert.equal((await call("PATCH", url, {"X-Replay-Days":"1"})).status, 404);
+  assert.equal((await call("DELETE", "/account", session)).status, 200);
+  assert.equal(record(), null);
+  assert.equal((await call("GET", url)).status, 404);
+});
+
+test("D1 expiry, quota and scheduled cleanup leave ongoing public links intact", async () => {
+  const {call, create, env, login, mine} = service();
+  delete env.REPLAYS;
+  await login();
+  const {id} = await (await create(1)).json();
+  for (let i = 0; i < 24; i++) assert.equal((await create(0, undefined, listed)).status, 201);
+  assert.equal((await create()).status, 409);
+  assert.equal((await call("GET", path + "/" + id, {}, undefined, now + day)).status, 410);
+  await cleanup(env, now + day);
+  assert.equal((await call("GET", path + "/" + id)).status, 404);
+  assert.equal((await mine()).length, 24);
+  assert.equal((await create()).status, 201);
+});
+
+test("live Codex links cross origins only for the hosted viewer and its return links", () => {
+  const codex = "https://traecneh.github.io/Project-Rogue-Codex/";
+  const worker = "https://pr-replays.traecneh.workers.dev/";
+  const viewer = "pages/General/replays.html";
+  const monster = "pages/enemies/monsters.html?monster=minion";
+  const location = {href: codex + "index.html"};
+  const window = {location};
+  runInNewContext(read("js/utils.js"), {window, URL, fetch: async () => ({ok:false})});
+  const {pageHref} = window.RogueCodexUtils;
+  assert.equal(pageHref(viewer), worker + viewer);
+  assert.equal(pageHref(monster), monster);
+  let destination;
+  location.href = codex + viewer + "?ignore=this";
+  location.replace = url => {destination = url;};
+  const id = "a".repeat(32);
+  const ReplaySharing = {target: () => ({id, at:3010})};
+  runInNewContext(read("js/replays.js"), {window, location, ReplaySharing});
+  assert.equal(destination, worker + viewer + "#replay=" + id + "&t=3.01");
+  location.href = worker + viewer;
+  assert.equal(pageHref(viewer), viewer);
+  assert.equal(pageHref("index.html"), codex + "index.html");
+  assert.equal(pageHref(monster), codex + monster);
+  assert.equal(pageHref("https://example.org/"), "https://example.org/");
+  location.href = origin + "/index.html";
+  assert.equal(pageHref(viewer), viewer);
+  assert.equal(pageHref(monster), monster);
+});
+
+test("hosted viewer routes preserve Codex navigation and do not redirect API calls", async () => {
+  const {env} = service();
+  const get = url => worker.fetch(new Request(origin + url), env);
+  assert.equal((await get("/")).headers.get("Location"), origin + "/pages/General/replays.html");
+  assert.equal((await get("/pages/enemies/monsters.html?monster=example")).headers.get("Location"),
+    "https://traecneh.github.io/Project-Rogue-Codex/pages/enemies/monsters.html?monster=example");
+  assert.equal((await get("/api/account")).status, 200);
+  assert.equal((await get("/tools/replay-sharing/worker.mjs")).status, 404);
+});
+
+test("expiration boundaries, scheduled cleanup and account quota", async () => {
+  const {call, create, data, env, login} = service();
+  await login();
+  for (const days of [1, 7, 30]) {
+    const {id, expires} = await (await create(days)).json();
+    const url = path + "/" + id;
+    assert.equal(expires, now + days * day);
+    assert.equal((await call("GET", url, {}, undefined, expires - 1)).status, 200);
+    assert.equal((await call("GET", url, {}, undefined, expires)).status, 410);
+    assert.notEqual((await call("PATCH", url, listed, undefined, expires)).status, 200);
+  }
+  for (let i = 3; i < 25; ++i) assert.equal((await create(0, undefined, listed)).status, 201);
+  assert.equal((await create()).status, 409);
+  assert.equal(data.size, 25);
+  await cleanup(env, now + 31 * day);
+  assert.equal(data.size, 22);
+  assert.equal((await call("GET", path + "/mine")).status, 401);
+});
+
+test("public titles are explicit, searchable and permanent, with optional credit and reversible visibility", async () => {
+  const {call, create, list, mine, login} = service();
+  await login();
+  for (const title of ["", " ", "%", "%0d", "<img>", "x".repeat(61)]) {
+    assert.equal((await create(0, undefined, {...listed,"X-Replay-Title":title})).status, 400);
+  }
+  assert.equal((await create(7, undefined, listed)).status, 400);
+  assert.equal((await create(7, undefined, {"X-Replay-Credit":"1"})).status, 400);
+  const { id, expires } = await (await create(0, undefined, {...listed, "X-Replay-At": "9010"})).json();
+  assert.equal(expires, 0);
+  const url = path + "/" + id;
+  const get = await call("GET", url, { Cookie: "" }, undefined, now + 365 * day);
+  assert.equal(get.status, 200);
+  assert.equal(get.headers.get("X-Replay-Expires"), "0");
+  const [item] = await list("?q=raId");
+  assert.equal(item.title, "Garnea · Raid");
+  assert.equal(item.start, 9010);
+  assert.equal(item.author, null);
+  assert.equal(item.owner, undefined);
+  assert.deepEqual(await list("?q=%25"), []);
+  assert.equal((await call("PATCH", url, {...listed, "X-Replay-Credit": "1"})).status, 200);
+  assert.equal((await list())[0].author, "Demo Ranger");
+  assert.equal((await call("PATCH", url, {"X-Replay-Days":"1"})).status, 200);
+  assert.deepEqual(await list(), []);
+  assert.equal((await mine())[0].credit, 0);
+  assert.equal((await call("GET", url)).status, 200);
+  assert.equal((await call("PATCH", url, listed)).status, 200);
+  assert.equal((await list())[0].author, null);
+  assert.equal((await call("GET", url + "/avatar")).status, 404);
+});
+
+test("account erasure revokes all sessions, cleans only its uploads and retries failed object deletion", async () => {
+  const {call, create, data, login, env, list} = service();
+  const otherSession = await login();
+  await create(1);
+  await create(0, undefined, listed);
+  await login("Mage");
+  const { id } = await (await create(0, undefined, listed)).json();
+  await login();
+  const remove = env.REPLAYS.delete;
+  env.REPLAYS.delete = () => { throw Error("offline"); };
+  await assert.rejects(call("DELETE", "/account"), /offline/);
+  assert.equal((await call("GET", path + "/mine", otherSession)).status, 401);
+  assert.equal((await list()).length, 1);
+  assert.equal(data.size, 3);
+  env.REPLAYS.delete = remove;
+  await cleanup(env, now);
+  assert.deepEqual([...data.keys()], ["shares/" + id]);
+});
+
+test("Discord OAuth requires single-use browser-bound state and PKCE, with no demo or public Discord ID", async () => {
+  const {call, env, list, create} = service();
+  const discordId = "123456789012345678";
+  env.DISCORD_CLIENT_ID = "test-app";
+  env.DISCORD_CLIENT_SECRET = "test-secret";
+  assert.equal((await call("POST", "/auth/demo?as=Mage")).status, 404);
+  const auth = await call("GET", "/auth/discord");
+  const params = new URL(auth.headers.get("Location")).searchParams;
+  assert.equal(params.get("scope"), "identify");
+  assert.equal(params.get("redirect_uri"), origin + "/api/auth/callback");
+  assert.equal(params.get("code_challenge_method"), "S256");
+  assert.match(auth.headers.get("Set-Cookie"), /HttpOnly; SameSite=Lax/);
+  const callback = "/auth/callback?code=example&state=" + params.get("state");
+  const proof = { Cookie: cookie(auth) };
+  assert.equal((await call("GET", callback)).status, 403);
+  assert.equal((await call("GET", callback + "a", proof)).status, 403);
+  const requests = [];
+  env.discordFetch = async (url, opts) => {
+    requests.push(url);
+    assert.equal(opts.redirect, "manual");
+    if (url.endsWith("/token")) {
+      const body = new URLSearchParams(opts.body);
+      assert.equal(opts.headers["Content-Type"], "application/x-www-form-urlencoded");
+      const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body.get("code_verifier")));
+      assert.equal(Buffer.from(hash).toString("base64url"), params.get("code_challenge"));
+      assert.equal(body.get("client_secret"), "test-secret");
+      return Response.json({access_token:"discard-me"});
+    }
+    if (url.includes("cdn.discordapp.com")) return new Response("PNG", {headers:{"Content-Type":"image/png"}});
+    assert.equal(opts.headers.Authorization, "Bearer discard-me");
+    return Response.json({id: discordId, global_name:"A mage", avatar:"a".repeat(32)});
+  };
+  const result = await call("GET", callback, proof);
+  assert.match(result.headers.get("Location"), /#signed-in$/);
+  assert.equal((await call("GET", callback, proof)).status, 403);
+  assert.equal(requests.length, 2);
+  const signed = {Cookie: cookie(result)};
+  const {user} = await (await call("GET", "/account", signed)).json();
+  assert.equal(user.name, "A mage");
+  assert.equal(user.id, undefined);
+  const {id} = await (await create(0, undefined, {...listed,...signed,"X-Replay-Session":user.key,"X-Replay-Credit":"1"})).json();
+  assert.ok(!JSON.stringify(await list()).includes(discordId));
+  assert.equal((await call("GET", path + "/" + id + "/avatar")).status, 200);
+  assert.equal((await call("GET", "/account", signed, undefined, now + 7 * day)).status, 200);
+  assert.equal((await (await call("GET", "/account", signed, undefined, now + 7 * day)).json()).user, null);
+});
+
+test("local Discord sign-in uses only the application ID and S256 PKCE, with no fallback to demo", async () => {
+  const {call, env} = service();
+  env.DISCORD_CLIENT_ID = "123456789012345678";
+  assert.equal((await call("GET", "/auth/discord")).status, 404);
+  assert.equal((await call("POST", "/auth/demo?as=Ranger")).status, 404);
+  env.LOCAL_PKCE = true;
+  assert.deepEqual(await (await call("GET", "/account")).json(), { user: null, discord: true, demo: false });
+  const start = await call("GET", "/auth/discord");
+  const params = new URL(start.headers.get("Location")).searchParams;
+  const state = params.get("state");
+  assert.equal(params.get("client_id"), env.DISCORD_CLIENT_ID);
+  assert.equal(params.get("scope"), "identify");
+  assert.equal(params.get("code_challenge_method"), "S256");
+  const proof = { Cookie: cookie(start) };
+  const redirect = "/auth/callback?state=" + state + "&code=example&iss=";
+  assert.equal((await call("GET", redirect + "https://other.invalid", proof)).status, 403);
+  let body;
+  env.discordFetch = async (url, opts) => {
+    if (url.endsWith("/token")) {
+      body = new URLSearchParams(opts.body);
+      return Response.json({access_token:"example"});
+    }
+    return Response.json({id:"123456789012345679",username:"Wizard"});
+  };
+  const result = await call("GET", redirect + encodeURIComponent("https://discord.com"), proof);
+  assert.equal(body.get("client_id"), env.DISCORD_CLIENT_ID);
+  assert.equal(body.has("client_secret"), false);
+  assert.equal(body.get("redirect_uri"), origin + "/api/auth/callback");
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body.get("code_verifier")));
+  assert.equal(Buffer.from(hash).toString("base64url"), params.get("code_challenge"));
+  assert.equal(result.headers.get("Location"), origin + "/pages/General/replays.html#signed-in");
+  assert.equal((await (await call("GET", "/account", {Cookie:cookie(result)})).json()).user.name, "Wizard");
+  env.VIEWER_ORIGIN = "https://example.org";
+  const response = await handle(new Request(env.VIEWER_ORIGIN + "/api/account"), env, now);
+  assert.deepEqual(await response.json(), {user:null, discord:false, demo:false});
+});
+
+test("hosted Discord sign-in uses server-side PKCE only on explicit HTTPS opt-in", async () => {
+  const {env} = service();
+  env.DISCORD_CLIENT_ID = "123456789012345678";
+  env.DISCORD_PKCE_ONLY = true;
+  env.VIEWER_ORIGIN = "http://example.org";
+  const get = (path, headers) => handle(new Request(env.VIEWER_ORIGIN + "/api" + path, {headers}), env, now);
+  assert.equal((await get("/auth/discord")).status, 404);
+  env.VIEWER_ORIGIN = "https://example.org";
+  assert.deepEqual(await (await get("/account")).json(), {user:null, discord:true, demo:false});
+  const start = await get("/auth/discord");
+  const params = new URL(start.headers.get("Location")).searchParams;
+  assert.equal(params.get("code_challenge_method"), "S256");
+  assert.equal(params.get("redirect_uri"), env.VIEWER_ORIGIN + "/api/auth/callback");
+  assert.match(start.headers.get("Set-Cookie"), /HttpOnly; SameSite=Lax;.*Secure/);
+  let body;
+  env.discordFetch = async (url, opts) => {
+    if (url.endsWith("/token")) {
+      body = new URLSearchParams(opts.body);
+      return Response.json({access_token:"example"});
+    }
+    return Response.json({id:"123456789012345679",username:"Wizard"});
+  };
+  const callback = "/auth/callback?state=" + params.get("state") + "&code=example";
+  const proof = {Cookie:cookie(start)};
+  const result = await get(callback, proof);
+  assert.equal(body.has("client_secret"), false);
+  assert.equal(body.get("client_id"), env.DISCORD_CLIENT_ID);
+  assert.equal(body.get("redirect_uri"), params.get("redirect_uri"));
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body.get("code_verifier")));
+  assert.equal(Buffer.from(hash).toString("base64url"), params.get("code_challenge"));
+  assert.match(result.headers.get("Set-Cookie"), /HttpOnly; SameSite=Lax;.*Secure/);
+  assert.equal((await (await get("/account", {Cookie:cookie(result)})).json()).user.name, "Wizard");
+  assert.equal((await get(callback, proof)).status, 403);
+});
+
+test("declining Discord consent consumes state without creating a session or exchanging tokens", async () => {
+  const {call, env} = service();
+  env.DISCORD_CLIENT_ID = "123456789012345678";
+  env.LOCAL_PKCE = true;
+  const start = await call("GET", "/auth/discord");
+  const state = new URL(start.headers.get("Location")).searchParams.get("state");
+  const proof = { Cookie: cookie(start) };
+  const redirect = "/auth/callback?state=" + state;
+  let requests = 0;
+  env.discordFetch = async () => { requests++; };
+  const denied = await call("GET", redirect + "&error=access_denied", proof);
+  assert.match(denied.headers.get("Location"), /#signin-cancelled$/);
+  assert.equal((await call("GET", redirect + "&code=test", proof)).status, 403);
+  assert.equal(requests, 0);
+  assert.equal((await (await call("GET", "/account")).json()).user, null);
+});
+
+test("Discord redirects are rejected and failure messages contain no provider data", async () => {
+  const {call, env} = service();
+  env.DISCORD_CLIENT_ID = "123456789012345678";
+  env.LOCAL_PKCE = true;
+  for (const [status, step] of [[302, "exchange"], [403, "profile"], [429, "exchange"]]) {
+    const start = await call("GET", "/auth/discord");
+    const state = new URL(start.headers.get("Location")).searchParams.get("state");
+    const redirects = [];
+    env.discordFetch = async (url, opts) => {
+      redirects.push(opts.redirect);
+      if (step === "profile" && url.endsWith("/token")) return Response.json({access_token:"test"});
+      return new Response("sensitive", {status, headers:{Location:"https://example.org/private"}});
+    };
+    const res = await call("GET", "/auth/callback?state=" + state + "&code=test", {Cookie:cookie(start)});
+    assert.deepEqual(redirects, step === "profile" ? ["manual", "manual"] : ["manual"]);
+    const reason = status === 429 ? "busy" : step + "-" + status;
+    assert.equal(res.headers.get("Location"), origin + "/pages/General/replays.html#signin-" + reason);
+    assert.equal((await (await call("GET", "/account")).json()).user, null);
+  }
+});
+
+test("reject raw replay bytes, unrecognized fields, cross-origin writes, oversize payloads and invalid permissions", async () => {
+  const {create, data, env, login} = service();
+  await login();
+  for (const text of ["PRRP", "not JSON", "null", "{}", '["name"]', "[1,0,0,[]]",
+    "[1,5,0,[[0,0,0,0],[1,11]]]", "[1,5,0,[[0,0,0,0],[1,12,3,4,1]]]",
+    "[1,5,1,[[0,0,2,3],[9,2,1,1,0]]]", "[1,5,1,[[0,0,0,0],[1,99,0]]]",
+    "[1,5,1,[[0,0,8192,0]]]", "[1,5,1,[[0,0,1,1],[3,1,1,2],[1,1,2,2]]]"]) {
+    assert.equal((await create(1, text)).status, 400, text);
+  }
+  assert.equal((await create(2)).status, 400);
+  assert.equal((await create(1, "[]", {Origin:"https://other.invalid"})).status, 403);
+  assert.equal((await create(1, "[]", {"Content-Type":"application/octet-stream"})).status, 415);
+  assert.equal((await create(1, "[]", {"Content-Length":String(format.maxBytes + 1)})).status, 413);
+  env.WRITES = {limit: () => ({success:false})};
+  assert.equal((await create()).status, 429);
+  assert.equal(data.size, 0);
+});

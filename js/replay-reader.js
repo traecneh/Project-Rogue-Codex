@@ -46,6 +46,7 @@
     const item = { key, name, img, qty, slot, rarity };
     // Tattered Imbuements store the effect in the same field as an equipment roll.
     if (key === "3/20/75" && additional) {
+      item.additionalCode = additional;
       item.imbuement = replayCatalog.perks?.[additional] || "Unknown perk (" + additional + ")";
     }
     if (innate != null) {
@@ -800,6 +801,9 @@
   window.ReplayReader = {
     ReplayError,
     viewRadius,
+    analyze,
+    inventoryItem,
+    playerAppearance,
     loadCatalog,
     gearPayload,
     plannerEquipment,

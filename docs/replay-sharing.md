@@ -1,0 +1,91 @@
+# Replay sharing
+
+The Codex sidebar, search and Play the Game page link to the [hosted viewer](https://pr-replays.traecneh.workers.dev/pages/General/replays.html). Existing GitHub Pages bookmarks forward replay IDs and timestamps. Opening a local file stays private. Sharing requires an explicit upload.
+
+## Local review
+
+Run `npm run preview:replays` with Node 22.13+ and open the [Replay Viewer](http://127.0.0.1:8787/pages/General/replays.html). This server listens only on this computer. The regular static preview and GitHub Pages have no sharing endpoint.
+
+- **Browse** searches public titles, newest uploads first. Anyone can watch a replay or copy a timestamp link. **Watch** opens a new tab if you already have a recording open.
+- To try an upload, choose **Try sample → Share**. Pick **Demo Ranger** or **Demo Mage**. These are shared test profiles accessible to anyone using this computer. Use fictional samples for testing. Real sign-in uses a separate database and disables both profiles.
+- **Unlisted** is the default. Choose 24 hours, 7 days or 30 days. Anyone with the link can watch until it expires.
+- **Public** requires a title and appears in Browse without expiration. Your profile is hidden unless you check **Show my name and avatar in Browse**. Choose a title that does not reveal private information.
+- To try a timestamped clip, start with the sample paused at its first hit. Choose **Clip**, set start to `00:06`, end to `00:12` and keep **Open at** checked. The link opens 3.010 seconds into the six-second clip. Viewers can scrub across the entire shared interval.
+- **My replays** shows this account's active uploads, up to 25 total. Use **Link** to copy, **Edit** to change visibility or attribution, or **Delete** to revoke access. Unlisting removes the title and profile from Browse and starts a new expiration. Existing links still work until expiry. Delete to disable them immediately.
+- Sign out and select the other account to check ownership. Deleting a Codex replay account revokes its sessions and removes its uploads. This does not affect the Discord account. Deletion and expiry cannot take back copies already saved.
+
+## Connecting Discord locally
+
+1. In the [Discord Developer Portal](https://discord.com/developers/applications), choose **New Application**. Enter **Project Rogue Codex Local**, review the terms and choose **Create**.
+2. Open **OAuth2 → Redirects → Add Redirect**, paste `http://127.0.0.1:8787/api/auth/callback` exactly and click **Save Changes**. Keep the default client settings. Skip bot setup, installations and the URL generator.
+3. Copy the numeric **Application ID** from **General Information**. The local test uses [Discord’s authorization code exchange with S256 PKCE](https://docs.discord.com/developers/topics/oauth2) and never requests a refresh. Only the public ID is needed. Keep the client secret and bot token private.
+4. Stop any previous preview on port 8787. From the project folder in PowerShell, run the following and paste the ID when prompted.
+
+```powershell
+$env:DISCORD_CLIENT_ID = (Read-Host "Discord Application ID").Trim()
+npm run preview:replays
+```
+
+5. Open the [local viewer](http://127.0.0.1:8787/pages/General/replays.html) in a regular browser. Choose **My replays → Sign in with Discord**. Allow the popup and review the basic profile permission. After **Authorize**, the popup should close and your display name should appear in **My replays**.
+6. Use **Try sample → Share** to create an unlisted link. Sign out, verify that the link plays and that Browse omits it, then sign in again to check that the upload is still yours. Delete the sample after testing.
+
+The Node preview enables ID-only sign-in on the loopback address. To return to demo accounts, stop the server with Ctrl+C and start it from a fresh PowerShell window with neither variable set. Demo accounts are unavailable on the hosted viewer.
+
+The server requests only [Discord's identify scope](https://docs.discord.com/developers/topics/oauth2), uses single-use browser-bound state and S256 PKCE, and fetches [the current Discord user](https://docs.discord.com/developers/resources/user#get-current-user). The Codex stores the Discord ID as the owner, display name and avatar hash. The name and avatar refresh at sign-in. The server discards OAuth tokens after fetching the profile. No Discord ID goes into watch links, public results or avatar URLs. Opted-in avatars are served through the same-origin API.
+
+The login window communicates completion to the original tab, which checks the server session and resumes the open recording. A session lasts seven days, uses an HttpOnly SameSite=Lax cookie and is stored as a digest. Writes require the configured origin. Management and upload requests also prove they still have the session that opened the panel. Sign out revokes the current session.
+
+## Replay data and retention
+
+Opening a file, signing in and editing a clip leave the original recording in the viewer. Only an explicit upload sends a numeric copy. The copy includes the selected interval, initial scene, route, ground items, character appearance and health. It excludes filenames, recording dates, player names, NPC custom names, chat, raw text and unknown packets. Coordinates and equipment can still identify a player indirectly. The title is entered separately for public listings.
+
+Combat is on by default. Gear and backpack are opt-in. Backpack includes pickup history and gold. Only recording A can be shared during comparison. Missing data and clip boundaries can change inferred kills, pickups and other totals. Shared recordings do not update drop tables.
+
+The server checks the numeric schema, options, duration, origin, account and rate limits. Copies are limited to 1 MiB of JSON, 30,000 rows and 18,000 inventory entries. Long recordings may need trimming. Watch URLs use `#replay=<id>&t=<seconds>` relative to the copy.
+
+Local SQLite and filtered files live outside the website under `%LOCALAPPDATA%\ProjectRogueCodex\replay-demo` or `replay-discord` on Windows. The home directory is the fallback on other systems. The earlier browser-key experiment had no account ownership. Those temporary links are separate and are never added to Browse or claimed by an account.
+
+Reads stop immediately at expiration. Cleanup runs on startup and every minute in the Node preview. The Worker stores each filtered copy in D1 with its owner and visibility settings. Scheduled cleanup runs every 15 minutes. Deleting a replay removes its row. Deleting an account removes its sessions and uploads. Local accounts and recordings stay on this computer.
+
+## Cloudflare setup
+
+The [hosted Replay Viewer](https://pr-replays.traecneh.workers.dev/) runs on the `pr-replays` Worker. It serves the viewer and API together so Discord sessions stay on one origin. Other Codex page links redirect to GitHub Pages. The local preview configuration and the live Worker configuration are separate.
+
+1. Use the existing `pr-codex-replays` D1 database. Its binding is `DB` in `tools/replay-sharing/wrangler.live.toml`. No R2 subscription, domain transfer or DNS change is required.
+2. In the [Discord Developer Portal](https://discord.com/developers/applications/1585444504524300482/oauth2), add `https://pr-replays.traecneh.workers.dev/api/auth/callback` under **OAuth2 → Redirects** and save. Keep the local callback as a separate entry. If using a separate production app, set its public Application ID in the live config.
+3. Sign in to [Wrangler](https://developers.cloudflare.com/workers/wrangler/commands/general/) on the deployment computer. Browser and CLI logins are separate. Review the permissions and verify the intended account. Keep login URLs, codes and credentials private.
+
+```powershell
+npx wrangler@4.75.0 login --scopes account:read user:read workers_scripts:write d1:write
+npx wrangler@4.75.0 whoami
+```
+
+### Local checks
+
+Run from the repository root. The builder copies public viewer dependencies into `generated-output/replay-sharing-cloudflare/public`. It excludes the local database, uploads and development files. Rebuild after viewer, map, item or search changes.
+
+```powershell
+npm run test:replays
+npm run build:replays
+npx wrangler@4.75.0 deploy --dry-run --config tools/replay-sharing/wrangler.live.toml --outdir generated-output/replay-sharing-cloudflare/bundle
+```
+
+For local D1 emulation, initialize a new local database with `npx wrangler@4.75.0 d1 execute pr-codex-replays --local --config tools/replay-sharing/wrangler.live.toml --file tools/replay-sharing/schema.sql`. The Node adapter handles older preview database files.
+
+### Live steps
+
+The following commands change the cloud account. Confirm the account and database before initializing the schema in the new, empty database. The deployment publishes the viewer and API at the Worker URL. GitHub Pages is updated separately.
+
+```powershell
+npx wrangler@4.75.0 d1 execute pr-codex-replays --remote --config tools/replay-sharing/wrangler.live.toml --file tools/replay-sharing/schema.sql
+npx wrangler@4.75.0 deploy --config tools/replay-sharing/wrangler.live.toml
+```
+
+The HTTPS Worker opts into [Discord’s S256 PKCE flow](https://docs.discord.com/developers/topics/oauth2#pkce) with `DISCORD_PKCE_ONLY = true`. Each sign-in uses a fresh verifier held on the server. The viewer never refreshes Discord tokens, so the public application ID and registered callback are sufficient. Leave the client secret and Discord’s Public Client setting unchanged. If the Worker name or subdomain changes, update both `VIEWER_ORIGIN` and Discord’s callback before testing.
+
+### Deployment checks
+
+- Check the hosted viewer and **My replays** in a regular browser. Check **Browse** in a signed-out window. Verify the login and callback on the Worker origin.
+- Upload a fictional sample. Test an expiring unlisted link, timestamp playback, optional public credit, unlisting, ownership and deletion. Confirm the deleted link is unavailable. **Browse → Report a public replay** opens a public GitHub issue form. Share only the public title and date. Keep private links and personal details out of issues.
+- Check **Build Planner**, search and sidebar links back to GitHub Pages. Verify the public Codex separately after publishing. Changes to shared scripts and data require rebuilding and deploying the Worker as well as publishing GitHub Pages.
+- Monitor [D1 usage](https://developers.cloudflare.com/d1/platform/pricing/), [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) and [Worker limits](https://developers.cloudflare.com/workers/platform/limits/). The free database limit is 500 MB per database. The daily limits are 5 million rows read and 100,000 rows written for D1, plus 100,000 Worker requests with 10 ms CPU per invocation. Measure real CPU use for large replays. Public replays persist until unlisted and expired or deleted.

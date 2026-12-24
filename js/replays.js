@@ -1,5 +1,16 @@
 (() => {
   "use strict";
+  // Keep old GitHub Pages bookmarks working. Forward only replay fragments,
+  // never sign-in results or arbitrary query parameters.
+  const viewerPath = "pages/General/replays.html";
+  const viewerUrl = window.RogueCodexUtils.pageHref(viewerPath);
+  if (viewerUrl !== viewerPath) {
+    const link = ReplaySharing.target();
+    const hash = link && /^[a-f0-9]{32}$/.test(link.id)
+      ? "#replay=" + link.id + (link.at ? "&t=" + link.at / 1000 : "") : "";
+    location.replace(viewerUrl + hash);
+    return;
+  }
   const $ = (id) => document.getElementById(id);
   const atlas = new Image();
   const sprites = new Image();
@@ -274,7 +285,9 @@
         ? "Jump to first event · " + shortTime(visible[0].time)
         : clip.logs.length
           ? "Turn on Misses to see these events."
-          : "No combat or pickups in this clip.";
+          : clip.shared && !clip.shared.combat
+            ? "Combat was left out of this share."
+            : "No combat or pickups in this clip.";
       if (visible.length)
         p.onclick = () => {
           pause();
@@ -345,7 +358,7 @@
       if (gear?.rows.length) {
         const link = node("a", "Open in Planner ↗");
         const payload = ReplayReader.gearPayload(gear.rows);
-        link.href = "pages/General/build-planner.html#gear=" + encodeURIComponent(JSON.stringify(payload));
+        link.href = window.RogueCodexUtils.pageHref("pages/General/build-planner.html") + "#gear=" + encodeURIComponent(JSON.stringify(payload));
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         link.title = "Open the equipment at this moment in a new Build Planner tab";
@@ -358,12 +371,13 @@
   }
   function preparePanels() {
     $("totals").replaceChildren();
-    for (const [value, label, color] of [
-      [clip.hitSum, "dealt", "#95c9f4"],
-      [clip.hurtSum, "incoming", "#ff9d8e"],
-      [clip.kills.length, "likely kills", "#e5ebf1"],
-      [clip.gold, "gold looted", "#edc789"],
+    for (const [value, label, color, group] of [
+      [clip.hitSum, "dealt", "#95c9f4", "combat"],
+      [clip.hurtSum, "incoming", "#ff9d8e", "combat"],
+      [clip.kills.length, "likely kills", "#e5ebf1", "combat"],
+      [clip.gold, "gold looted", "#edc789", "bag"],
     ]) {
+      if (clip.shared && !clip.shared[group]) continue;
       const el = document.createElement("span"),
         b = document.createElement("b");
       b.textContent = fmt(value);
@@ -371,7 +385,13 @@
       el.append(b, " " + label);
       $("totals").append(el);
     }
-    setPanel(clip.lines.length ? "combat" : "equipment");
+    for (const button of $("tabs").children) {
+      const panel = button.dataset.panel;
+      button.hidden = !!clip.shared && (panel === "equipment" ? !clip.shared.gear : panel === "backpack" && !clip.shared.bag);
+    }
+    $("tabs").hidden = !!clip.shared && !clip.shared.bag && !clip.shared.gear;
+    $("side").querySelector(".summaryHead").textContent = clip.shared?.clip ? "Shared clip" : "Full recording";
+    setPanel(clip.lines.length || clip.shared ? "combat" : "equipment");
     $("misses").checked = false;
     setCamera(true);
   }
@@ -1141,7 +1161,7 @@
       ? selection.size === 1
         ? [...selection][0]
         : selection.size + " opponents selected"
-      : "Full recording";
+      : clip.shared?.clip ? "Shared clip" : "Full recording";
     const letters = ["A", "B"];
     const box = $("analysisData");
     const pct = (v) => (v == null ? "—" : v.toFixed(1) + "%");
@@ -1186,7 +1206,8 @@
       tile.title = hint;
       tile.append(node("span", title));
       runs.forEach((r, i) => {
-        const value = node("strong", scoped && !r.attacks.length ? "—" : read(r));
+        const omitted = r.shared && !r.shared[title === rateLabel ? "bag" : "combat"];
+        const value = node("strong", omitted || (scoped && !r.attacks.length) ? "—" : read(r));
         if (comparison) value.prepend(node("small", letters[i]));
         tile.append(value);
       });
@@ -1227,13 +1248,17 @@
       grid.append(area);
       return body;
     }
-    function stats(title, fields, note, wide = false) {
+    function stats(title, fields, note, wide = false, section = "combat") {
       return table(
         title,
         ["", ...(comparison ? letters : ["Total"])],
         fields.map(([key, get]) => [
           key,
-          ...runs.map((r) => (scoped && !r.attacks.length ? "—" : get(r, r.metrics))),
+          ...runs.map((r) => {
+            const visible = ["Duration", "Recording length", "HP recovered", "Lowest HP", "Low point", "Final HP"];
+            if (r.shared && !r.shared[section] && !visible.includes(key)) return "—";
+            return scoped && !r.attacks.length ? "—" : get(r, r.metrics);
+          }),
         ]),
         note,
         wide,
@@ -1279,7 +1304,7 @@
       [rateLabel, goldPerHour],
       ...(scoped ? [] : [["Backpack slots used", (r) => r.bags.at(-1)?.rows.length ?? "—"]]),
       ["Item pickups", (_, m) => m.items],
-    ]);
+    ], clip.shared && !clip.shared.bag ? "Backpack and pickups were left out of this share." : "", false, "bag");
     addPickupDetails(loot.lastElementChild, runs);
     const effects = new Set(runs.flatMap((r) => [...r.metrics.heals.keys()]));
     if (effects.size) {
@@ -1385,7 +1410,7 @@
   function displayRun(result, isSample) {
     resetState();
     clip = result;
-    position = isSample ? 9010 : 0;
+    position = result.link?.at ?? (isSample ? 9010 : 0);
     $("filename").textContent = clip.filename;
     $("activeHeader").hidden = $("switcher").hidden = false;
     $("empty").hidden = true;
@@ -1400,6 +1425,11 @@
         clip.missN +
         (clip.missN === 1 ? " miss" : " misses")
       : clip.count + " positions · " + clip.parts.filter((p) => p.linked).length + " matched portals";
+    if (clip.shared) {
+      const included = ["Map & HP", clip.shared.combat && "Combat", clip.shared.gear && "Gear", clip.shared.bag && "Backpack"];
+      $("stats").textContent = included.filter(Boolean).join(" · ") + (clip.link.expires
+        ? " · Expires " + new Date(clip.link.expires).toLocaleDateString() : " · Public");
+    }
     $("chapters").replaceChildren(
       ...clip.chapters.map((part) => {
         const btn = node("button");
@@ -1419,8 +1449,8 @@
         encodeURIComponent(replayCatalog.spriteRevision || replayCatalog.clientRelease);
   }
 
-  async function loadFile(file, compare = false, isSample = false) {
-    if (!file && !isSample) return;
+  async function loadFile(file, compare = false, isSample = false, link = null) {
+    if (!file && !isSample && !link) return;
     const id = ++pending;
     pause();
     $("status").textContent = "Reading replay…";
@@ -1431,25 +1461,31 @@
         replayCatalog = catalog;
         monsterRoles = new Set(Object.values(catalog.monsters));
       }
-      const result = isSample ? ReplayReader.sample() : await ReplayReader.parse(file);
+      const result = link ? await ReplaySharing.read(link, replayCatalog)
+        : isSample ? ReplayReader.sample() : await ReplayReader.parse(file);
       if (id !== pending) return;
-      result.filename = isSample ? "Sample · Garnea" : file.name;
+      result.filename = link ? (result.link.title || (result.shared.clip ? "Unlisted clip" : "Unlisted replay"))
+        : isSample ? "Sample · Garnea" : file.name;
       result.metrics = ReplayReader.summarize(result);
       $("status").textContent = "";
       if (compare && clip) {
         comparison = result;
         openView(true);
-      } else displayRun(result, isSample);
+      } else {
+        if (!link) ReplaySharing.clearTarget();
+        displayRun(result, isSample);
+      }
     } catch (e) {
       if (id === pending)
         $("status").textContent =
-          e instanceof ReplayReader.ReplayError
+          link || e instanceof ReplayReader.ReplayError
             ? e.message
             : "Could not read this file. Try an original Project Rogue v2 recording.";
     }
   }
 
   $("close").onclick = () => {
+    ReplaySharing.clearTarget();
     ++pending;
     pause();
     resetState();
@@ -1459,6 +1495,27 @@
     $("pick").focus();
   };
   $("demo").onclick = () => loadFile(null, false, true);
+  $("shareReplay").onclick = () => {
+    pause();
+    hideItemTip();
+    ReplaySharing.open(clip, position, replayCatalog, !!comparison);
+  };
+  $("myShares").onclick = () => { pause(); ReplaySharing.historyList(); };
+  $("browseActive").onclick = $("browseReplays").onclick = () => { pause(); ReplaySharing.browse(); };
+  function openSharedLink() {
+    const link = ReplaySharing.target();
+    if (link) {
+      if ($("sharing").open) $("sharing").close();
+      pause();
+      resetState();
+      $("switcher").hidden = $("deck").hidden = $("analysis").hidden = $("activeHeader").hidden = true;
+      $("empty").hidden = false;
+      loadFile(null, false, false, link);
+    } else if (clip?.link) $("close").click();
+  }
+  window.addEventListener("hashchange", openSharedLink);
+  ReplaySharing.reload = openSharedLink;
+  openSharedLink();
   $("pick").onclick = $("replace").onclick = () => $("file").click();
   $("compare").onclick = () => $("second").click();
   $("watch").onclick = () => openView(false);
@@ -1487,13 +1544,14 @@
   window.addEventListener("drop", (e) => {
     e.preventDefault();
     surface.classList.remove("dragging");
+    if ($("sharing").open) return;
     loadFile(e.dataTransfer.files[0], !$("analysis").hidden);
   });
   $("play").onclick = toggle;
   $("seek").oninput = (e) => jump(Number(e.target.value));
   window.addEventListener("keydown", (e) => {
     if (
-      !clip ||
+      !clip || $("sharing").open ||
       $("deck").hidden ||
       e.altKey ||
       e.ctrlKey ||
