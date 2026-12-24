@@ -28,6 +28,10 @@
   const idPattern = /^[a-f0-9]{32}$/;
   const $ = (id) => document.getElementById(id);
   const dialog = $("sharing");
+  const { maxBytes, storage, perMinute, perDay } = ReplayFormat;
+  $("uploadPolicy").textContent = size(maxBytes) + " per saved copy · " + size(storage) +
+    " per account. Public and unlisted uploads share these limits. " +
+    perMinute + " uploads per minute, " + perDay + " per 24 hours. No duration limit.";
   const notice = (msg) => { $("shareNotice").textContent = msg; };
   const date = (ms) => new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
   function size(bytes) {
@@ -38,7 +42,7 @@
   const stamp = (ms) => String(Math.floor(ms / 60000)).padStart(2, "0") + ":" +
     ((ms % 60000) / 1000).toFixed(3).padStart(6, "0").replace(/\.000$/, "");
   function parseTime(text) {
-    const m = /^(?:(\d{1,2}):)?(\d{1,4})(?:\.(\d{1,3}))?$/.exec(text.trim());
+    const m = /^(?:(\d{1,5}):)?(\d{1,7})(?:\.(\d{1,3}))?$/.exec(text.trim());
     if (!m || (m[1] && Number(m[2]) >= 60)) return NaN;
     return (Number(m[1] || 0) * 60 + Number(m[2])) * 1000 + Number((m[3] || "").padEnd(3, "0"));
   }
@@ -52,7 +56,7 @@
     const params = new URLSearchParams(location.hash.slice(1));
     if (!params.has("replay")) return null;
     const id = params.get("replay"), seconds = params.get("t") || "0";
-    const ms = /^\d{1,5}(\.\d{1,3})?$/.test(seconds) ? Math.round(Number(seconds) * 1000) : 0;
+    const ms = /^\d{1,7}(\.\d{1,3})?$/.test(seconds) ? Math.round(Number(seconds) * 1000) : 0;
     return { id, at: ms };
   }
   function clearTarget() {
@@ -72,11 +76,9 @@
     if (response.status === 401) throw new Error("Your session changed. Close this panel and sign in again.");
     if ([409, 413, 429].includes(response.status)) {
       const { limit, retryAt } = await response.json().catch(() => ({}));
-      if (limit === "active") throw new Error("You have 25 active replays. Delete one to upload another.");
-      if (limit === "storage") throw new Error("This would exceed 5 MiB. Shorten the clip or delete a replay in My replays.");
-      if (limit === "duration") throw new Error("Choose a clip of 30 minutes or less.");
-      if (limit === "day") throw new Error("10 uploads in 24 hours. Try again after " + date(retryAt) + ".");
-      if (limit === "minute") throw new Error("3 uploads in one minute. Try again in " + response.headers.get("Retry-After") + " seconds.");
+      if (limit === "storage") throw new Error("This would exceed " + size(storage) + ". Shorten the clip or delete a replay in My replays.");
+      if (limit === "day") throw new Error(perDay + " uploads in 24 hours. Try again after " + date(retryAt) + ".");
+      if (limit === "minute") throw new Error(perMinute + " uploads in one minute. Try again in " + response.headers.get("Retry-After") + " seconds.");
       if (response.status === 413) throw new Error("Shorten the clip or leave out inventory.");
       if (response.status === 429) throw new Error("Too many requests. Please wait a minute.");
       throw new Error("Your uploads changed. Try again.");
@@ -189,7 +191,6 @@
       if (!output.title) output.textContent = "—";
     }
     if (!ok) return warn("Choose a start before the end, between 00:00 and " + stamp(source.duration) + ".");
-    if (to - from > ReplayFormat.maxShareMs) return warn("Choose a clip of 30 minutes or less.");
     // Don't repeatedly rebuild a busy scene while the user drags a handle.
     output.textContent = "Calculating…";
     sizeTimer = setTimeout(() => {
@@ -201,6 +202,7 @@
       } catch (err) {
         if (err.bytes) display(err.bytes);
         warn(err.message);
+        if (err.overLimit) output.textContent = "> " + size(maxBytes);
       }
     }, 90);
   }
@@ -400,9 +402,9 @@
       else if (item.author) details.push(item.author);
       details.push(new Date(item.created).toLocaleDateString());
     }
+    if (mine) details.push(size(item.bytes));
     info.append(watch, node("small", details.join(" · ")));
     if (mine) {
-      details.push(size(item.bytes));
       entry.append(info, button("Link", () => result(item, item.start, !!item.start)),
         button("Edit", () => setup(item)), deleteButton(item));
     } else {
@@ -434,23 +436,21 @@
     notice("");
     try {
       const query = new URLSearchParams({ page, q: $("findReplay").value });
-      const res = mine ? await request("/replays/mine", accountAction("GET")) : await request("/replays/public?" + query);
-      const { items, quota, storage, more } = await res.json();
+      const res = mine ? await request("/replays/mine?page=" + page, accountAction("GET")) : await request("/replays/public?" + query);
+      const { items, count, used, storage, more } = await res.json();
       if (version !== check) return;
       box.replaceChildren(...items.map(item => row(item, mine)));
       if (!items.length) box.textContent = mine ? "No active uploads. Open a replay and choose Share."
         : $("findReplay").value ? "No matching replays." : "No public replays yet. Try the sample, then choose Share → Public.";
       if (mine) {
-        const used = items.reduce((sum, item) => sum + item.bytes, 0);
-        $("accountName").textContent = session.name + " · " + items.length + "/" + quota +
+        $("accountName").textContent = session.name + " · " + count + (count === 1 ? " replay" : " replays") +
           " · " + size(used) + " / " + size(storage);
         $("accountControls").replaceChildren(deleteButton(null));
-      } else {
-        $("pageControls").hidden = !page && !more;
-        $("previousPage").disabled = !page;
-        $("nextPage").disabled = !more;
-        $("pageNumber").textContent = "Page " + (page + 1);
       }
+      $("pageControls").hidden = !page && !more;
+      $("previousPage").disabled = !page;
+      $("nextPage").disabled = !more;
+      $("pageNumber").textContent = "Page " + (page + 1);
     } catch (err) {
       if (check === version) box.textContent = err.message;
     }
@@ -474,8 +474,8 @@
     page = 0;
     searchTimer = setTimeout(() => list(false), 200);
   };
-  $("previousPage").onclick = () => { page--; list(false); };
-  $("nextPage").onclick = () => { page++; list(false); };
+  $("previousPage").onclick = () => { page--; list($("findReplay").hidden); };
+  $("nextPage").onclick = () => { page++; list($("findReplay").hidden); };
   $("logOut").onclick = () => signOut();
   $("publicMode").onclick = () => visibility(true);
   $("unlistedMode").onclick = () => visibility(false);

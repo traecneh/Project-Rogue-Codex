@@ -13,21 +13,21 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-replay-players" />
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-23-replay-limits" />
 
-    <script src="js/utils.js?v=codex-2026-12-23-replay-players" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-23-replay-players" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-23-replay-players" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-23-replay-players" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-23-replay-players" defer></script>
-    <script src="js/replay-reader.js?v=codex-2026-12-23-replay-players" defer></script>
-    <script src="js/replay-format.js?v=codex-2026-12-23-replay-players" defer></script>
-    <script src="js/replay-copy.js?v=codex-2026-12-23-replay-players" defer></script>
-    <script src="js/replay-sharing.js?v=codex-2026-12-23-replay-players" defer></script>
-    <script src="js/replays.js?v=codex-2026-12-23-replay-players" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-replay-players" />
-    <script src="js/refresh.js?v=codex-2026-12-23-replay-players" defer></script>
-    <link rel="stylesheet" href="css/replays.css?v=codex-2026-12-23-replay-players" />
+    <script src="js/utils.js?v=codex-2026-12-23-replay-limits" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-23-replay-limits" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-23-replay-limits" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-23-replay-limits" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-23-replay-limits" defer></script>
+    <script src="js/replay-reader.js?v=codex-2026-12-23-replay-limits" defer></script>
+    <script src="js/replay-format.js?v=codex-2026-12-23-replay-limits" defer></script>
+    <script src="js/replay-copy.js?v=codex-2026-12-23-replay-limits" defer></script>
+    <script src="js/replay-sharing.js?v=codex-2026-12-23-replay-limits" defer></script>
+    <script src="js/replays.js?v=codex-2026-12-23-replay-limits" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-23-replay-limits" />
+    <script src="js/refresh.js?v=codex-2026-12-23-replay-limits" defer></script>
+    <link rel="stylesheet" href="css/replays.css?v=codex-2026-12-23-replay-limits" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
@@ -108,7 +108,7 @@
                 </fieldset>
                 <details id="uploadLimits">
                   <summary><span>Estimated upload</span><output id="uploadSize" aria-label="Estimated upload size"></output></summary>
-                  <small>Up to 30 minutes and 1 MiB per copy. Each account can share 3 per minute and 10 per 24 hours, with up to 25 active copies totaling 5 MiB.</small>
+                  <small id="uploadPolicy"></small>
                 </details>
                 <p id="uploadHint" role="status" hidden></p>
                 <p>Includes the map, movement, ground items, player appearances and your HP. Combat adds nearby players’ HP and shields. Names and raw messages stay out.</p>
@@ -329,7 +329,7 @@
               >
                 <rect x="5" y="10" width="14" height="11" rx="2" />
                 <path d="M8 10V7a4 4 0 018 0v3m-4 4v3" /></svg
-              >Original files stay in this browser.</span
+              >Original files stay in this browser. Size limits apply only to uploads.</span
             >
             <div class="actions">
               <button id="browseActive" hidden aria-haspopup="dialog">Browse</button>

@@ -13,7 +13,7 @@ Static reference site for Project Rogue game data, including weapons, armors, mo
 
 ## Replay Viewer and Combat Analyzer
 
-Open the [Replay Viewer](https://pr-replays.traecneh.workers.dev/pages/General/replays.html) or serve `pages/General/replays.html` locally. **Try sample** uses a fictional encounter. The viewer reads PRRP v2 files in memory using the browser's Deflate decoder. Opening a file makes no upload. The page requests the map, reference data and matching item icons from the site. Analytics are disabled on this page.
+Open the [Replay Viewer](https://pr-replays.traecneh.workers.dev/pages/General/replays.html) or serve `pages/General/replays.html` locally. **Try sample** uses a fictional encounter. The viewer streams PRRP v2 files through the browser's Deflate decoder. Local playback and analysis have no Codex size or duration limit. Opening a file makes no upload. The page requests the map, reference data and matching item icons from the site. Analytics are disabled on this page.
 
 **Sharing** — Anyone can browse public replays or watch a link. Sign in with Discord and choose **Share** to upload a filtered copy of a replay or clip. Unlisted links expire after 1, 7 or 30 days. Public replays stay listed until their owner unlists or deletes them. Use **My replays** to manage uploads or delete your replay account. [Privacy and hosting details](docs/replay-sharing.md).
 

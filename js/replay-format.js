@@ -2,9 +2,10 @@
 // this boundary. No arbitrary strings, HTML, URLs, file names or original bytes.
 (() => {
   "use strict";
-  const maxBytes = 1024 * 1024;
-  // Existing links can still play up to one hour. Limit only new shares.
-  const maxShareMs = 30 * 60 * 1000;
+  // A D1 row can hold 2,000,000 bytes including the title and other metadata.
+  const maxBytes = 1792 * 1024;
+  const storage = 16 * 1024 * 1024;
+  const perMinute = 3, perDay = 10;
   const types = {
     START: 0, STEP: 1, HP: 2, LOOK: 3, MOB: 4, PLAYER: 5, NPC: 6, PORTAL: 7, LOOT: 8,
     EXIT: 9, GEAR: 10, BAG: 11, HIT: 12, HURT: 13, EFFECT: 14, GOLD: 15, PICKUP: 16,
@@ -21,10 +22,10 @@
   function valid(body) {
     if (!Array.isArray(body) || body.length !== 4) return false;
     const [version, duration, options, rows] = body;
-    if (version !== 1 || !uint(duration) || duration < 1 || duration > 3600000 ||
-        !uint(options) || options > 15 || !Array.isArray(rows) || rows.length > 30000 ||
+    if (version !== 1 || !uint(duration) || duration < 1 ||
+        !uint(options) || options > 15 || !Array.isArray(rows) ||
         rows[0]?.[0] !== 0 || rows[0]?.[1] !== START) return false;
-    let last = 0, sections = 0, points = 0, inventories = 0;
+    let last = 0;
     for (const row of rows) {
       if (!Array.isArray(row) || !row.every(uint)) return false;
       const [time, type, a, b, c, d] = row;
@@ -33,8 +34,6 @@
       if (type === GEAR || type === BAG) {
         if (!(options & (type === GEAR ? flags.gear : flags.bag)) || row.length < 2 ||
             (row.length - 2) % 10 || row.length > (type === GEAR ? 72 : 2552)) return false;
-        inventories += (row.length - 2) / 10;
-        if (inventories > 18000) return false;
         for (let i = 2; i < row.length; i++) if (row[i] > 65535) return false;
         continue;
       }
@@ -45,8 +44,7 @@
         if (row.length === 10 && (!(options & flags.combat) || row[8] <= 1 ||
             row[7] > row[8] || row[8] > 65535 || row[9] > 65535)) return false;
       } else if (row.length !== widths[type]) return false;
-      if (type === START && ++sections > 150) return false;
-      if (type <= STEP && (++points > 20000 || a >= 8192 || b >= 4096)) return false;
+      if (type <= STEP && (a >= 8192 || b >= 4096)) return false;
       if (type === HP && (!b || a > b || b > 65535 || c > 65535)) return false;
       if (type === LOOK && (a > 255 || b > 65535)) return false;
       if (type >= MOB && type <= LOOT) {
@@ -62,5 +60,5 @@
     return true;
   }
 
-  globalThis.ReplayFormat = Object.freeze({ maxBytes, maxShareMs, types, flags, elements, effects, valid });
+  globalThis.ReplayFormat = Object.freeze({ maxBytes, storage, perMinute, perDay, types, flags, elements, effects, valid });
 })();

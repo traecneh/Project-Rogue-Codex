@@ -101,15 +101,15 @@
       };
     });
   }
-  function readItems(view, start, length, gear) {
+  function readItems(view, length, gear) {
     const h = gear ? 4 : 2;
     if (length < h) return null;
-    const count = view.getUint8(start + h - 2),
-      width = view.getUint8(start + h - 1);
+    const count = view.getUint8(h - 2),
+      width = view.getUint8(h - 1);
     if (width !== 72 || length !== h + (width + Number(gear)) * count) return null;
     const rows = [];
     for (let i = 0; i < count; i++) {
-      const first = start + h + i * (width + Number(gear)),
+      const first = h + i * (width + Number(gear)),
         p = first + Number(gear);
       const word = (offset) => view.getUint16(p + offset, true);
       const key = [word(14), word(12), word(10)].join("/");
@@ -403,9 +403,15 @@
     }
     const low = data.health.reduce((best, next) => (!best || next.hp < best.hp ? next : best), null);
     for (const part of parts) {
-      const xs = part.points.map((pt) => pt.x),
-        ys = part.points.map((pt) => pt.y);
-      part.bounds = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      // Long routes can exceed the argument limit of Math.min(...points).
+      let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+      for (const { x, y } of part.points) {
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
+      }
+      part.bounds = [left, right, top, bottom];
     }
     const chapters = parts.map((s) => ({
       time: s.time,
@@ -504,7 +510,6 @@
         }
       }
       enemies.set(e.who, group);
-      requireValid(enemies.size <= 1024, limitMessage);
       for (const detail of e.extra) {
         const heal = detail.match(
           /^(Lifesteal|Bloodthirst(?:er)?|Blood Siphon|Crimson Feast|Second Wind|Vampirism|Runic): \+([\d,]{1,15})$/i,
@@ -548,41 +553,64 @@
   ) {
     if (!ok) throw new ReplayError(message);
   }
-  const limitMessage = "This recording is too large. Trim it in the game and try again.";
+  // Decode one PRRP record at a time. Both the 5-byte header and its payload
+  // can straddle deflate chunks. Never allocate from a file-supplied length.
+  async function readRecords(file, length, visit) {
+    const reader = file.slice(12).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
+    const header = new Uint8Array(5);
+    const headerView = new DataView(header.buffer);
+    // The largest recognized packet is a full 255-slot gear snapshot.
+    const payload = new Uint8Array(4 + 255 * 73);
+    const view = new DataView(payload.buffer);
+    let consumed = 0, headerBytes = 0, payloadBytes = 0, size = 0;
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        requireValid(consumed + value.length <= length);
+        for (let pos = 0; pos < value.length; ) {
+          if (headerBytes < header.length) {
+            const n = Math.min(header.length - headerBytes, value.length - pos);
+            header.set(value.subarray(pos, pos + n), headerBytes);
+            pos += n;
+            headerBytes += n;
+            if (headerBytes < header.length) break;
+            size = headerView.getUint32(1, true);
+            requireValid(consumed + pos + size <= length);
+          }
+          const n = Math.min(size - payloadBytes, value.length - pos);
+          if (size <= payload.length) payload.set(value.subarray(pos, pos + n), payloadBytes);
+          payloadBytes += n;
+          pos += n;
+          if (payloadBytes === size) {
+            // Unknown oversized packets are skipped, but malformed time and
+            // end records must still be rejected by the parser.
+            visit(header[0], size, payload, view);
+            headerBytes = payloadBytes = 0;
+          }
+        }
+        consumed += value.length;
+      }
+      requireValid(consumed === length && headerBytes === 0);
+    } finally {
+      await reader.cancel().catch(() => {});
+    }
+  }
+
   async function parse(file) {
     requireValid(
       typeof DecompressionStream === "function",
       "Replay playback needs a browser with DecompressionStream support.",
     );
     requireValid(/\.rpl$/i.test(file.name), "Choose a Project Rogue .rpl file.");
-    requireValid(file.size <= 8 * 1024 * 1024, "Recordings over 8 MiB need to be trimmed in the game first.");
     requireValid(file.size >= 14);
     const header = new DataView(await file.slice(0, 12).arrayBuffer());
     requireValid(header.getUint32(0) === 0x50525250, "Choose a Project Rogue .rpl file.");
     requireValid(header.getUint32(4, true) === 2, "Only Project Rogue replay format v2 is supported.");
     const length = header.getUint32(8, true);
     requireValid(length > 0);
-    requireValid(length <= 16 * 1024 * 1024, limitMessage);
-    const data = new Uint8Array(length);
-    const reader = file.slice(12).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
-    let used = 0;
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      if (used + value.length > length) {
-        await reader.cancel();
-        requireValid(false);
-      }
-      data.set(value, used);
-      used += value.length;
-    }
-    requireValid(used === length);
-    const view = new DataView(data.buffer);
-    const u16 = (i) => view.getUint16(i, true),
-      u32 = (i) => view.getUint32(i, true);
     let time = 0,
       ended = false,
-      records = 0,
       count = 0,
       track;
     // Kind 14 duplicates part of the kind 15 log. Count each event only once.
@@ -599,78 +627,74 @@
       if (previous) track.events.push({ time, id: "U" + previous.number, fields: null });
       nearby.set(slot, null);
     }
-    for (let pos = 0; pos < length; ) {
-      requireValid(pos + 5 <= length && !ended);
-      requireValid(++records <= 180000, limitMessage);
-      const kind = data[pos],
-        n = u32(pos + 1),
-        p = pos + 5;
-      pos = p + n;
-      requireValid(pos <= length);
+    await readRecords(file, length, (kind, n, data, view) => {
+      requireValid(!ended);
+      const u16 = (i) => view.getUint16(i, true),
+        u32 = (i) => view.getUint32(i, true);
       if (kind === 1) {
-        requireValid(n === 4 && u32(p) >= time && u32(p) <= 3600000);
-        time = u32(p);
+        requireValid(n === 4 && u32(0) >= time);
+        time = u32(0);
       }
       if (kind === 9) {
         requireValid(n === 0);
         ended = true;
       }
       if (kind === 8 && n === 8 && time === 0) {
-        const start = Number(view.getBigUint64(p, true));
-        if (start > 0 && start < 8640000000000000 - 3600000) snapshot.start = start;
+        const start = Number(view.getBigUint64(0, true));
+        if (start > 0 && start <= 8640000000000000 - 0xffffffff) snapshot.start = start;
       }
-      if (kind === 10 && n >= 4 && u16(p) === 0) {
-        const rows = readItems(view, p, n, true);
+      if (n > data.length) return;
+      if (kind === 10 && n >= 4 && u16(0) === 0) {
+        const rows = readItems(view, n, true);
         if (rows) combat.gears.push({ time, rows });
       }
       if (kind === 16) {
-        const rows = readItems(view, p, n, false);
+        const rows = readItems(view, n, false);
         if (rows) combat.bags.push({ time, rows });
       }
       if (kind === 15 && n > 1 && n <= 1024) {
         const txt = decoder
-          .decode(data.subarray(p + 1, p + n))
+          .decode(data.subarray(1, n))
           .replace(/@[0-9a-f]{2}/gi, "")
           .replace(/[\0-\x1f]/g, "")
           .trim();
-        if (txt) combat.lines.push({ time, code: data[p], txt });
+        if (txt) combat.lines.push({ time, code: data[0], txt });
       }
-      if (kind !== 3 || n < 4 || u16(p) !== 0) continue;
-      const type = view.getUint16(p + 2);
+      if (kind !== 3 || n < 4 || u16(0) !== 0) return;
+      const type = view.getUint16(2);
       const playerState = (type === 0x0301 || type === 0x0306) && n === 52;
       const playerMove = type === 0x0303 && n === 10;
-      const playerId = playerState ? u16(p + 34) : playerMove ? u16(p + 8) : 0;
+      const playerId = playerState ? u16(34) : playerMove ? u16(8) : 0;
       // Appearance can change without movement. In particular, the first
       // packet after removing an item may still have HP above the new max.
       if (playerState && playerId === 1) {
-        const override = data[p + 36],
-          base = u16(p + 38);
+        const override = data[36],
+          base = u16(38);
         const last = combat.appearances.at(-1);
         if (last?.override !== override || last.base !== base)
           combat.appearances.push({ time, ...playerAppearance(override, base) });
       }
       if (type === 0x0301 && playerId === 1) {
-        const max = u16(p + 46),
-          hp = u16(p + 48),
+        const max = u16(46),
+          hp = u16(48),
           previous = combat.health.at(-1);
         // A max-HP decrease can arrive one tick before the corresponding
         // current-HP cap. Only bridge this when the prior HP is repeated.
         if (max && (hp <= max || (previous?.hp === hp && previous.max > max))) {
-          combat.health.push({ time, max, hp: Math.min(hp, max), shield: u16(p + 50) });
+          combat.health.push({ time, max, hp: Math.min(hp, max), shield: u16(50) });
         }
       }
-      const xy = (offset) => ({ x: u16(p + offset), y: u16(p + offset + 2) });
+      const xy = (offset) => ({ x: u16(offset), y: u16(offset + 2) });
       if (playerId === 1 && ((type === 0x0301 && !track) || playerMove)) {
         const point = { ...xy(type === 0x0301 ? 40 : 4), time };
         requireValid(point.x < 8192 && point.y < 4096);
-        requireValid(++count <= 20000, limitMessage);
+        count++;
         const prev = track?.points.at(-1);
         if (!prev || Math.max(Math.abs(point.x - prev.x), Math.abs(point.y - prev.y)) > 1) {
           nearby.clear();
           const link =
             prev && replayCatalog.portals.find((port) => near(prev, port.entry) && near(point, port.exit));
           if (link) track.name = link.from;
-          requireValid(parts.length < 150, limitMessage);
           track = {
             name: link?.to || "Section " + (parts.length + 1),
             time,
@@ -685,47 +709,47 @@
         const event = (id, fields) => track.events.push({ time, id, fields });
         if (playerId > 1) {
           const pos = xy(playerState ? 40 : 4);
-          if (pos.x >= 8192 || pos.y >= 4096) continue;
+          if (pos.x >= 8192 || pos.y >= 4096) return;
           let actor = nearby.get(playerId);
-          if (playerMove && actor === null) continue; // Late move after an exit.
+          if (playerMove && actor === null) return; // Late move after an exit.
           if (playerMove && actor) {
             event("U" + actor.number, pos);
-            continue;
+            return;
           }
           let localName, look, health;
           if (playerState) {
             // The adjacent tag and the name never enter the shared copy.
-            const name = decoder.decode(data.subarray(p + 4, p + 30)).split("\0")[0].trim();
+            const name = decoder.decode(data.subarray(4, 30)).split("\0")[0].trim();
             if (/^[\p{L}\p{M}\p{N} ._'-]+$/u.test(name)) localName = name;
             if (actor?.localName && localName && actor.localName !== localName) {
               leavePlayer(playerId);
               actor = null;
             }
-            look = playerAppearance(data[p + 36], u16(p + 38));
-            const max = u16(p + 46), hp = u16(p + 48);
+            look = playerAppearance(data[36], u16(38));
+            const max = u16(46), hp = u16(48);
             // The client sends 1/1 before another player's health is visible.
-            if (max > 1 && hp <= max) health = { hp, max, shield: u16(p + 50) };
+            if (max > 1 && hp <= max) health = { hp, max, shield: u16(50) };
           }
           if (!actor) actor = { number: nextPlayer++ };
           if (localName) actor.localName = localName;
           nearby.set(playerId, actor);
           event("U" + actor.number, nearbyPlayer(actor.number, pos, look, health, actor.localName));
         }
-        if (type === 0x0302 && (n === 6 || n === 8) && u16(p + 4) > 1) leavePlayer(u16(p + 4));
+        if (type === 0x0302 && (n === 6 || n === 8) && u16(4) > 1) leavePlayer(u16(4));
         if (type === 0x0401 && n === 24)
-          event("M" + u16(p + 4), {
+          event("M" + u16(4), {
             ...xy(6),
             mob: true,
-            kind: u16(p + 20),
-            hp: u32(p + 12),
-            max: u32(p + 16),
+            kind: u16(20),
+            hp: u32(12),
+            max: u32(16),
             name: "",
           });
-        if (type === 0x0402 && n === 6) event("M" + u16(p + 4), null);
-        if (type === 0x0403 && n === 10) event("M" + u16(p + 8), xy(4));
+        if (type === 0x0402 && n === 6) event("M" + u16(4), null);
+        if (type === 0x0403 && n === 10) event("M" + u16(8), xy(4));
         if (type === 0x0c01 && n === 76) {
-          const key = [u16(p + 18), u16(p + 16), u16(p + 14)].join("/");
-          event("L" + u16(p + 12), {
+          const key = [u16(18), u16(16), u16(14)].join("/");
+          event("L" + u16(12), {
             ...xy(22),
             ground: true,
             key,
@@ -733,19 +757,19 @@
             img: replayCatalog.items[key]?.[1],
           });
         }
-        if (type === 0x0c0b && n === 6) event("L" + u16(p + 4), null);
-        if (type === 0x0501 && n === 16) event(u16(p + 12), { ...xy(4), kind: u16(p + 14), name: "" });
-        if (type === 0x0502 && n === 10) event(u16(p + 8), xy(4));
-        if (type === 0x0503 && n === 6) event(u16(p + 4), null);
+        if (type === 0x0c0b && n === 6) event("L" + u16(4), null);
+        if (type === 0x0501 && n === 16) event(u16(12), { ...xy(4), kind: u16(14), name: "" });
+        if (type === 0x0502 && n === 10) event(u16(8), xy(4));
+        if (type === 0x0503 && n === 6) event(u16(4), null);
         if (type === 0x0505 && n === 44) {
-          const name = decoder.decode(data.subarray(p + 7, p + 32)).split("\0")[0];
-          if (/^[a-zA-Z0-9 .'-]{1,25}$/.test(name)) event(u16(p + 4), { name });
+          const name = decoder.decode(data.subarray(7, 32)).split("\0")[0];
+          if (/^[a-zA-Z0-9 .'-]{1,25}$/.test(name)) event(u16(4), { name });
         }
-        if (type === 0x0701 && n === 16 && [24, 26, 28].includes(u16(p + 8)))
-          event("P" + u16(p + 4), { ...xy(10), portal: true });
-        if (type === 0x0702 && n === 8) event("P" + u16(p + 4), null);
+        if (type === 0x0701 && n === 16 && [24, 26, 28].includes(u16(8)))
+          event("P" + u16(4), { ...xy(10), portal: true });
+        if (type === 0x0702 && n === 8) event("P" + u16(4), null);
       }
-    }
+    });
     requireValid(ended && time > 0 && parts.length > 0 && parts[0].time === 0);
     combat.count = count;
     return analyze(combat, parts, snapshot.start, time);

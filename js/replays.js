@@ -610,6 +610,39 @@
     return lootImages.get(src);
   }
 
+  // Keep long portal runs cheap to scrub, even with thousands of sections.
+  let activeChapter = -1;
+  function showChapter() {
+    const index = indexAt(clip.chapters, position);
+    if (index === activeChapter) return;
+    const box = $("chapters");
+    const pageSize = 100;
+    const start = Math.floor(index / pageSize) * pageSize;
+    if (activeChapter < start || activeChapter >= start + pageSize) {
+      const end = Math.min(start + pageSize, clip.chapters.length);
+      const buttons = document.createDocumentFragment();
+      function buttonAt(i, label) {
+        const part = clip.chapters[i];
+        const btn = node("button");
+        btn.append(node("small", shortTime(part.time)), node("b", label));
+        if (part.item) btn.title = part.item;
+        btn.onclick = () => jump(part.time);
+        buttons.append(btn);
+      }
+      if (start) buttonAt(start - 1, "← Previous");
+      for (let i = start; i < end; i++) {
+        const part = clip.chapters[i];
+        buttonAt(i, labels[part.slot] ? part.name + " " + labels[part.slot].toLowerCase() : part.name);
+      }
+      if (end < clip.chapters.length) buttonAt(end, "Next →");
+      box.replaceChildren(buttons);
+      box.scrollTop = index === end - 1 ? box.scrollHeight : 0;
+    }
+    box.querySelector('[aria-current="true"]')?.removeAttribute("aria-current");
+    box.children[index - start + Number(start > 0)].setAttribute("aria-current", "true");
+    activeChapter = index;
+  }
+
   function render(force = false) {
     if (!clip || $("deck").hidden) return;
     const index = indexAt(clip.parts, position);
@@ -626,11 +659,7 @@
       $("date").dataset.second = clockSec;
     }
     showFrame();
-    const chapter = lastAt(clip.chapters, position);
-    for (const [i, btn] of [...$("chapters").children].entries()) {
-      const active = String(clip.chapters[i] === chapter);
-      if (btn.getAttribute("aria-current") !== active) btn.setAttribute("aria-current", active);
-    }
+    showChapter();
     const eventIndex = indexAt(part.events, position);
     const frame = playerView && !reducedMotion.matches ? Math.floor(position / 200) : 0;
     const player = lastAt(clip.appearances, position);
@@ -1416,6 +1445,7 @@
     nearbyKey = null;
     actorPart = lastHP = lastGear = lastBag = highlightedPickup = lastLog = lastPoint = clip = comparison = null;
     actorCursor = -1;
+    activeChapter = -1;
     $("hint").hidden = true;
     for (const id of [
       "analysisData",
@@ -1469,16 +1499,6 @@
       $("stats").textContent = included.filter(Boolean).join(" · ") + (clip.link.expires
         ? " · Expires " + new Date(clip.link.expires).toLocaleDateString() : " · Public");
     }
-    $("chapters").replaceChildren(
-      ...clip.chapters.map((part) => {
-        const btn = node("button");
-        const label = labels[part.slot] ? part.name + " " + labels[part.slot].toLowerCase() : part.name;
-        btn.append(node("small", shortTime(part.time)), node("b", label));
-        if (part.item) btn.title = part.item;
-        btn.onclick = () => jump(part.time);
-        return btn;
-      }),
-    );
     preparePanels();
     openView(false);
     if (!atlas.naturalWidth) atlas.src = "images/replay-map.png";

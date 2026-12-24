@@ -2,11 +2,9 @@
 import "../../js/replay-format.js";
 import { auth, account, clearSession, day, headers, reply, sql, token } from "./auth.mjs";
 
-const { valid, maxBytes, maxShareMs, flags } = globalThis.ReplayFormat;
+const { valid, maxBytes, storage, perMinute, perDay, flags } = globalThis.ReplayFormat;
 const route = /^\/api\/replays\/([0-9a-f]{32})(\/avatar)?$/;
-const quota = 25;
-const storage = 5 * 1024 * 1024;
-const perMinute = 3, perDay = 10, minute = 60000;
+const minute = 60000;
 const pageSize = 8;
 
 async function purge(env) {
@@ -27,10 +25,10 @@ export async function cleanup(env, now = Date.now()) {
 }
 
 // Include pending reservations, and count deleted copies only for rate limits.
-// Check all four limits in the INSERT so simultaneous requests can't race.
+// Check storage and both rates in the INSERT so simultaneous requests can't race.
 const usage = `
   SELECT * FROM (
-    SELECT count(*) AS active, coalesce(sum(coalesce(size_bytes, ?)), 0) AS used
+    SELECT coalesce(sum(coalesce(size_bytes, ?)), 0) AS used
     FROM replays WHERE owner=? AND (expires=0 OR expires>?)
   ) CROSS JOIN (
     SELECT count(*) AS daily, min(created) AS firstDay,
@@ -45,7 +43,6 @@ const usage = `
 
 async function explainLimit(env, values, length, now) {
   const stats = await sql(env, usage, ...values).first();
-  if (stats.active >= quota) return reply(409, { limit: "active" });
   if (stats.used + length > storage) return reply(409, { limit: "storage" });
   const daily = stats.daily >= perDay;
   if (!daily && stats.recent < perMinute) return reply(409, { limit: "changed" });
@@ -70,7 +67,6 @@ async function upload(request, env, user, now, settings) {
     if (text.length !== length || /[^0-9,\[\]]/.test(text)) return reply(400);
     body = JSON.parse(text);
     if (!valid(body)) return reply(400);
-    if (body[1] > maxShareMs) return reply(413, { limit: "duration" });
   } catch {
     return reply(400);
   }
@@ -80,9 +76,9 @@ async function upload(request, env, user, now, settings) {
   const { title, credit, expires } = settings;
   const values = [maxBytes, user.id, now, now - minute, now - minute, user.id, now - day, user.id, now - day];
   const added = await sql(env, "INSERT INTO replays(id,owner,title,credit,created,expires,duration,clip,start,payload,ready,size_bytes) " +
-    "SELECT ?,?,?,?,?,?,?,?,?,?,?,? FROM (" + usage + ") WHERE active<? AND used+?<=? AND recent<? AND daily<?",
+    "SELECT ?,?,?,?,?,?,?,?,?,?,?,? FROM (" + usage + ") WHERE used+?<=? AND recent<? AND daily<?",
     id, user.id, title, credit, now, expires, body[1], Number(Boolean(body[2] & flags.clip)), start,
-    env.REPLAYS ? null : text, env.REPLAYS ? 0 : 1, length, ...values, quota, length, storage, perMinute, perDay).run();
+    env.REPLAYS ? null : text, env.REPLAYS ? 0 : 1, length, ...values, length, storage, perMinute, perDay).run();
   if (!added.meta.changes) return explainLimit(env, values, length, now);
   if (!env.REPLAYS) return reply(201, { id, title, expires, start });
   try {
@@ -115,13 +111,16 @@ function visibility(req, now) {
 }
 
 async function list(env, url, user, now) {
-  if (user) {
-    const { results } = await sql(env, "SELECT id,title,created,expires,duration,clip,start,credit,size_bytes AS bytes FROM replays " +
-      "WHERE owner=? AND ready=1 AND (expires=0 OR expires>?) ORDER BY created DESC", user.id, now).all();
-    return reply(200, { items: results, quota, storage });
-  }
   const page = Number(url.searchParams.get("page") || 0);
   if (!Number.isSafeInteger(page) || page < 0 || page > 100000) return reply(400);
+  if (user) {
+    const active = " FROM replays WHERE owner=? AND ready=1 AND (expires=0 OR expires>?)";
+    const { count, used } = await sql(env, "SELECT count(*) AS count, coalesce(sum(size_bytes),0) AS used" +
+      active, user.id, now).first();
+    const { results } = await sql(env, "SELECT id,title,created,expires,duration,clip,start,credit,size_bytes AS bytes" +
+      active + " ORDER BY created DESC,id LIMIT ? OFFSET ?", user.id, now, pageSize, page * pageSize).all();
+    return reply(200, { items: results, count, used, storage, more: count > (page + 1) * pageSize });
+  }
   const search = (url.searchParams.get("q") || "").trim().slice(0, 60);
   const { results } = await sql(env, "SELECT r.id,r.title,r.created,r.duration,r.clip,r.start," +
     "CASE WHEN r.credit=1 THEN a.name END AS author, (r.credit=1 AND a.avatar<>'') AS avatar " +

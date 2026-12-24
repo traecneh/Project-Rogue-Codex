@@ -130,12 +130,26 @@ test("estimates use the uploaded bytes, change with inclusions and clips, and pr
     sizes.push(text.length);
   }
   assert.ok(sizes[1] > sizes[0] && sizes[2] > sizes[0] && sizes[3] < sizes[0] && sizes[4] < sizes[0]);
-  run.duration = 3600000;
-  assert.throws(() => copy.serialize(run, catalog), /30 minutes/);
-  const wire = encode(run, { to: 1800000 });
-  assert.equal(wire[1], 1800000);
-  wire[1] = 3600000;
-  assert.equal(decode(wire).duration, 3600000);
+  run.duration = 0xffffffff;
+  assert.equal(decode(encode(run)).duration, run.duration);
+  assert.equal(decode(encode(run, { from: 100000000, to: 110000000 })).duration, 10000000);
+  assert.equal(format.valid([1, 0x100000000, 0, [[0,0,0,0]]]), false);
+});
+
+test("busy copies are limited by bytes rather than event, route or inventory counts", () => {
+  const run = reader.sample();
+  run.duration = 7200000;
+  run.parts[0].points = Array.from({length: 30001}, (_, time) => ({time,x:100,y:200}));
+  const rows = Array(100).fill(run.bags[0].rows[0]);
+  run.bags = Array.from({length: 181}, (_, time) => ({time,rows}));
+  const copyText = copy.serialize(run, catalog, {bag:true});
+  assert.ok(copyText.length <= format.maxBytes);
+  assert.equal(decode(JSON.parse(copyText)).count, 30001);
+  const manyPortals = [1, 4000000, 0, Array.from({length: 151}, (_, i) => [i,0,10,10])];
+  assert.equal(decode(manyPortals).parts.length, 151);
+  run.bags = Array.from({length: 800}, (_, time) => ({time,rows}));
+  assert.throws(() => copy.serialize(run, catalog, {bag:true}), /1.75 MiB/);
+  assert.ok(copy.serialize(run, catalog, {to: 100,bag:true}).length < format.maxBytes);
 });
 
 test("a clip across a portal starts a fresh scene without retaining actors from another section", () => {
@@ -237,20 +251,31 @@ test("D1 stores the filtered copy atomically, omits it from listings and removes
   assert.equal((await call("GET", url)).status, 404);
 });
 
-test("D1 expiry, quota and scheduled cleanup leave ongoing public links intact", async () => {
-  const {call, create, env, login, mine} = service();
+test("a library over 25 uploads paginates with account-wide storage and excludes expired links", async () => {
+  const {call, create, env, login} = service();
   delete env.REPLAYS;
   await login();
-  for (let i = 0; i < 24; i++) assert.equal((await create(0, undefined, listed, now + i * day / 8)).status, 201);
-  const end = now + 3 * day;
+  const sample = copy.serialize(reader.sample(), catalog);
+  for (let i = 0; i < 26; i++) assert.equal((await create(0, sample, listed, now + i * day / 8)).status, 201);
+  const end = now + 4 * day;
   const {id} = await (await create(1, undefined, {}, end)).json();
-  const denied = await create(7, undefined, {}, end);
-  assert.equal(denied.status, 409);
-  assert.equal((await denied.json()).limit, "active");
+  const page = async (n, time = end) => (await call("GET", path + "/mine?page=" + n, {}, undefined, time)).json();
+  const seen = new Set();
+  for (let i = 0; i < 4; i++) {
+    const result = await page(i);
+    assert.equal(result.count, 27);
+    assert.equal(result.used, sample.length * 27);
+    assert.equal(result.storage, 16 * 1048576);
+    assert.equal(result.more, i < 3);
+    for (const item of result.items) seen.add(item.id);
+  }
+  assert.equal(seen.size, 27);
+  assert.equal((await page(0, end + day)).used, sample.length * 26);
+  assert.equal((await call("GET", path + "/mine?page=-1")).status, 400);
   assert.equal((await call("GET", path + "/" + id, {}, undefined, end + day)).status, 410);
   await cleanup(env, end + day);
   assert.equal((await call("GET", path + "/" + id)).status, 404);
-  assert.equal((await mine()).length, 24);
+  assert.equal((await page(0, end + day)).count, 26);
   assert.equal((await create(7, undefined, {}, end + day)).status, 201);
 });
 
@@ -282,12 +307,12 @@ test("rolling limits follow the account across sessions, types of link and delet
   assert.equal(env.DB.prepare("SELECT count(*) AS n FROM deleted_uploads").bind().first().n, 0);
 });
 
-test("duration and storage include exact boundaries, and allow reuse after deletion or expiry", async () => {
-  // Fill a valid 1 MiB copy with inventory rows, varying the last few digits for exact size.
-  const wire = [1, 1800000, format.flags.bag, [[0, 0, 0, 0]]];
+function inventoryCopy(bytes) {
+  // Fill a valid copy with inventory rows, varying the last few digits for exact size.
+  const wire = [1, 7200000, format.flags.bag, [[0, 0, 0, 0]]];
   const row = [1, format.types.BAG, ...Array(2500).fill(65535)];
   const rowBytes = JSON.stringify(row).length + 1;
-  let left = 1048576 - JSON.stringify(wire).length;
+  let left = bytes - JSON.stringify(wire).length;
   while (left > rowBytes) { wire[3].push(row); left -= rowBytes; }
   const fields = Math.ceil((left - 7) / 60) * 10;
   const last = [1, format.types.BAG, ...Array(fields).fill(65535)];
@@ -295,26 +320,39 @@ test("duration and storage include exact boundaries, and allow reuse after delet
     last[i] = 1234;
   wire[3].push(last);
   const full = JSON.stringify(wire);
-  assert.equal(full.length, 1048576);
+  assert.equal(full.length, bytes);
+  return full;
+}
+
+test("public and unlisted copies use the same byte limits without a duration cutoff", async () => {
+  assert.equal(format.maxBytes, 1792 * 1024);
+  const full = inventoryCopy(format.maxBytes);
+  const remainder = inventoryCopy(format.storage % format.maxBytes);
   for (const disk of [true, false]) {
-    const {call, create, env, login, mine} = service();
+    const {call, create, env, login} = service();
     if (!disk) delete env.REPLAYS;
     await login();
-    const tooLong = await create(1, "[1,1800001,0,[[0,0,0,0]]]");
-    assert.equal(tooLong.status, 413);
-    assert.equal((await tooLong.json()).limit, "duration");
-    assert.equal((await create(1, full + "0")).status, 413);
-    for (let i = 0; i < 5; i++)
-      assert.equal((await create(i ? 0 : 1, full, i ? listed : {}, now + i * 60000)).status, 201);
-    const items = await mine();
-    assert.equal(items.reduce((n, item) => n + item.bytes, 0), 5 * 1048576);
-    const at = now + 300000;
+    const tooBig = inventoryCopy(format.maxBytes + 1);
+    assert.equal((await create(1, tooBig)).status, 413);
+    assert.equal((await create(0, tooBig, listed)).status, 413);
+    const first = await create(1, full, {"X-Replay-At":"7199999"});
+    assert.equal(first.status, 201);
+    const {id} = await first.json();
+    const shared = await call("GET", path + "/" + id, {Cookie:""});
+    assert.equal(await shared.text(), full);
+    // Space out the public copies across the rolling upload windows.
+    for (let i = 1; i <= 8; i++)
+      assert.equal((await create(0, full, listed, now + i * 60000)).status, 201);
+    const at = now + 9 * 60000;
+    assert.equal((await create(0, remainder, listed, at)).status, 201);
+    const {items,used} = await (await call("GET", path + "/mine", {}, undefined, at)).json();
+    assert.equal(used, 16 * 1048576);
     const denied = await create(1, undefined, {}, at);
     assert.equal(denied.status, 409);
     assert.equal((await denied.json()).limit, "storage");
     assert.equal((await call("DELETE", path + "/" + items[0].id, {}, undefined, at)).status, 200);
-    assert.equal((await create(0, full, listed, at)).status, 201);
-    assert.equal((await create(1, full, {}, now + day)).status, 201);
+    assert.equal((await create(0, remainder, listed, now + day)).status, 201);
+    assert.equal((await create(1, full, {}, now + day + 60000)).status, 201);
   }
 });
 

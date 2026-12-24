@@ -1,32 +1,41 @@
 // Build a share from selected state and events, never from the original file.
 (() => {
   "use strict";
-  const { types: T, flags, elements, effects, valid, maxBytes, maxShareMs } = ReplayFormat;
+  const { types: T, flags, elements, effects, valid, maxBytes } = ReplayFormat;
   const { lastAt, inventoryItem, playerAppearance, nearbyPlayer, analyze, ReplayError } = ReplayReader;
   const prefixes = { [T.MOB]: "M", [T.PLAYER]: "U", [T.NPC]: "", [T.PORTAL]: "P", [T.LOOT]: "L" };
   const idFor = (type, n) => type === T.NPC ? n : prefixes[type] + n;
   const numbers = (key) => key.split("/").map(Number);
   const typeOf = (a) => a.mob ? T.MOB : a.player ? T.PLAYER : a.ground ? T.LOOT : a.portal ? T.PORTAL : T.NPC;
-  const tooLarge = "This copy is too large. Shorten the clip or leave out inventory.";
+  const tooLarge = "Over " + maxBytes / 1048576 + " MiB. Shorten the clip or leave out inventory.";
 
   function prepare(run, catalog, { from = 0, to = run.duration, combat = true, gear = false, bag = false } = {}) {
     if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to > run.duration || from >= to)
       throw new ReplayError("Choose a start before the end, inside the recording.");
-    if (to - from > maxShareMs) throw new ReplayError("Choose a clip of 30 minutes or less.");
     const options = (combat ? flags.combat : 0) | (gear ? flags.gear : 0) | (bag ? flags.bag : 0) |
       (from > 0 || to < run.duration ? flags.clip : 0);
     const rows = [];
+    let minimumBytes = 0;
     function add(time, ...data) {
-      if (rows.length >= 30000) throw new ReplayError(tooLarge);
+      // Even single-digit fields need a digit and a separator. Stop building
+      // oversized copies before duplicating a large local replay in memory.
+      minimumBytes += 2 * (1 + data.length) + 2;
+      if (minimumBytes > maxBytes) {
+        const error = new ReplayError(tooLarge);
+        error.overLimit = true;
+        throw error;
+      }
       rows.push([Math.max(time - from, 0), ...data]);
     }
     function snapshots(series, emit) {
       const first = lastAt(series, from);
       if (first) emit(first);
-      for (const row of series) if (row.time > from && row.time <= to) emit(row);
+      for (let i = ReplayReader.indexAt(series, from) + 1; i < series.length && series[i].time <= to; i++)
+        emit(series[i]);
     }
 
-    for (const part of run.parts.slice(ReplayReader.indexAt(run.parts, from))) {
+    for (let i = ReplayReader.indexAt(run.parts, from); i < run.parts.length; i++) {
+      const part = run.parts[i];
       if (part.time > to) break;
       let start = true;
       snapshots(part.points, ({ time, x, y }) => {
@@ -106,11 +115,11 @@
     }
     rows.sort((a, b) => a[0] - b[0]);
     const body = [1, to - from, options, rows];
-    if (!valid(body)) throw new ReplayError(tooLarge);
+    if (!valid(body)) throw new ReplayError("This recording contains unsupported replay data.");
     // Numeric JSON is ASCII. The string length is the exact UTF-8 body size.
     const text = JSON.stringify(body);
     if (text.length > maxBytes) {
-      const error = new ReplayError("Over 1 MiB. Shorten the clip or leave out inventory.");
+      const error = new ReplayError(tooLarge);
       error.bytes = text.length;
       throw error;
     }

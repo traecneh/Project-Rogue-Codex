@@ -543,19 +543,50 @@ test("multi-select scopes combat, matched healing and likely drops without chang
   assert.equal(reader.selectOpponents(run, new Set(["Absent"])).metrics.critRate, null);
 });
 
-test("the reader checks both the original .rpl extension and the 8 MiB input limit", async () => {
+test("the reader validates the file type without applying sharing limits", async () => {
   const file = recording([state(), time(100), record(9)]);
   await reader.parse(new File([file], "test.RPL"));
   await assert.rejects(reader.parse(new File([file], "test.rpl.txt")), /Choose a Project Rogue/);
-  await assert.rejects(reader.parse({ name: "test.rpl", size: 8 * 1024 * 1024 + 1 }), /8 MiB/);
 });
 
-test("unsupported, oversized, truncated, nonmonotonic or corrupt files fail safely", async () => {
+test("streamed playback handles large files, split packet headers and long timestamps", async () => {
+  // Uncompressed deflate blocks let us cross both former byte limits cheaply.
+  const body = Buffer.concat([record(99, Buffer.alloc(16377)), state(),
+    record(99, Buffer.alloc(17 * 1024 * 1024)), time(0xffffffff), log(2, "Orc: 15"), record(9)]);
+  const header = Buffer.alloc(12);
+  header.write("PRRP");
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(body.length, 8);
+  const file = new File([header, deflateSync(body, {level: 0})], "long.rpl");
+  assert.ok(file.size > 8 * 1024 * 1024);
+  const run = await reader.parse(file);
+  assert.equal(run.duration, 0xffffffff);
+  assert.equal(run.health[0].hp, 200);
+  assert.equal(run.hitSum, 15);
+  assert.equal(run.attacks[0].time, run.duration);
+});
+
+test("long routes and busy recordings do not hit record or argument-count limits", async () => {
+  const step = Buffer.alloc(10);
+  step.writeUInt16BE(0x0303, 2);
+  step.writeUInt16LE(31, 4);
+  step.writeUInt16LE(60, 6);
+  step.writeUInt16LE(1, 8);
+  const path = Buffer.concat(Array(180001).fill(record(3, step)));
+  const run = await reader.parse(recording([state(), path, time(7200000), record(9)]));
+  assert.equal(run.count, 180002);
+  assert.deepEqual([...run.parts[0].bounds], [30,31,60,60]);
+});
+
+test("unsupported, truncated, nonmonotonic or corrupt files fail safely", async () => {
   const ok = [state(), time(100), record(9)];
   for (const file of [
     new File(["this is unrelated text"], "fake.rpl"),
     recording(ok, 3),
     recording(ok, 2, 16777217),
+    recording(ok, 2, 0xffffffff),
+    recording([state(), time(55), Buffer.from([9,0,0])]),
+    recording([state(), time(55), record(9, Buffer.alloc(20000))]),
     recording(ok, 2, 1),
     recording(ok, 2, 123),
     new File([recording(ok).slice(0, -2)], "short.rpl"),
