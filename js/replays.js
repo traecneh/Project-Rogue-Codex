@@ -23,6 +23,7 @@
   let replayCatalog, monsterRoles, comparison;
   const mobName = (id) => replayCatalog.monsters[id] || "Monster " + id;
   const fmt = (v) => v.toLocaleString("en-US");
+  const playerBlue = "#85c6ff";
   const actors = new Map();
   const selection = new Set();
   let actorPart = null,
@@ -50,7 +51,7 @@
   const npcRole = (id) =>
     typeof id === "string" ? id.replace("Monster|", "") : replayCatalog.npcs[id] || "NPC " + id;
   const npcColor = (role) =>
-    role === "Loot"
+    role === "Player" ? playerBlue : role === "Loot"
       ? "#e8bd72"
       : monsterRoles.has(role)
         ? "#ff8d79"
@@ -223,7 +224,7 @@
   function setCamera(next) {
     playerView = next;
     $("deck").classList.toggle("player-view", next);
-    $("trailToggle").hidden = !next;
+    $("mapOverlays").hidden = !next;
     $("map").setAttribute(
       "aria-label",
       next
@@ -405,7 +406,7 @@
     setCamera(false);
     render(true);
   };
-  $("trail").onchange = () => render(true);
+  $("trail").onchange = $("grid").onchange = () => render(true);
   reducedMotion.addEventListener("change", () => render(true));
   function lootSource(drop) {
     if (!drop) return "Log only";
@@ -426,8 +427,20 @@
     return { name: names.join(", ") + (items.length > shown.length ? "…" : ""), source: mixed ? "" : source };
   }
 
+  function playerDetails({ look, health }) {
+    const details = [];
+    if (look) {
+      details.push(["Race", look.race || "Unknown"], ["Gender", look.gender || "Unknown"]);
+      details.push(["Appearance", look.frames ? look.name : "Unknown"]);
+    }
+    if (health) {
+      details.push(["HP", fmt(health.hp) + " / " + fmt(health.max)], ["Overshield", fmt(health.shield)]);
+    }
+    return details;
+  }
+
   let nearbyKey;
-  function showNPCs(markers) {
+  function showNearby(markers) {
     const near = $("near"),
       zone = $("hotspots"),
       tip = $("hint");
@@ -440,9 +453,10 @@
     }
     function show(btn) {
       const entry = btn.info;
-      const a = document.createElement("small");
-      a.textContent = entry.extra;
-      tip.replaceChildren(entry.name, a);
+      const compact = entry.details && zone.clientHeight < 440;
+      tip.classList.toggle("nearby-player", !!entry.details);
+      tip.classList.toggle("compact-player", !!compact);
+      tip.replaceChildren(node("strong", entry.name));
       if (entry.sprite != null) {
         if (tip.sprite !== entry.sprite) {
           tip.sprite = entry.sprite;
@@ -450,13 +464,28 @@
         }
         tip.prepend(tip.icon);
       }
+      if (entry.details?.length) {
+        let fields = entry.details;
+        if (compact && entry.look) {
+          tip.append(node("span", [entry.look.race, entry.look.gender].filter(Boolean).join(" · "), "identity"));
+          fields = fields.slice(2);
+        }
+        const stats = node("dl");
+        for (const [label, value] of fields) stats.append(node("dt", label), node("dd", value));
+        tip.append(stats);
+      }
+      tip.append(node("small", entry.extra));
       tip.hidden = false;
       const x = entry.x,
         y = entry.y;
       tip.style.left =
         Math.max(4, Math.min(zone.clientWidth - tip.offsetWidth - 4, x - tip.offsetWidth / 2)) + "px";
       const gap = btn.offsetHeight / 2 + 5;
-      tip.style.top = (y < tip.offsetHeight + gap ? y + gap : y - tip.offsetHeight - gap) + "px";
+      const above = y - tip.offsetHeight - gap;
+      const below = y + gap;
+      const bottom = zone.clientHeight - tip.offsetHeight - 4;
+      const top = above >= 4 || (below > bottom && y > zone.clientHeight / 2) ? above : below;
+      tip.style.top = Math.max(4, Math.min(top, bottom)) + "px";
     }
     for (const m of markers) {
       const role = npcRole(m.kind);
@@ -487,19 +516,17 @@
       }
       const name = m.name || role;
       const prefix = m.source || (name === role || name.startsWith(role + " · ") || m.player ? "" : role);
-      const extra = [prefix, role !== "Loot" && loot.get(tile), tile].filter(Boolean).join(" · ");
-      btn.info = { name, extra, x: m.left, y: m.top, sprite: m.sprite };
-      btn.setAttribute("aria-label", name + " · " + extra);
+      const extra = [prefix, role !== "Loot" && loot.get(tile), m.onCenter && "On your tile", tile].filter(Boolean).join(" · ");
+      const details = m.player ? playerDetails(m) : null;
+      btn.info = { name, extra, details, look: m.look, x: m.left, y: m.top, sprite: m.sprite };
+      btn.setAttribute("aria-label", [name, extra, ...(details || []).map(pair => pair.join(" "))].join(" · "));
       btn.style.left = m.left + "px";
       btn.style.top = m.top + "px";
     }
-    for (const [key, btn] of current)
-      if (!wanted.has(key)) {
-        btn.remove();
-        hide();
-      }
+    for (const [key, btn] of current) if (!wanted.has(key)) btn.remove();
     const active = zone.querySelector("button:hover, button:focus");
     if (active && !tip.hidden) show(active);
+    else if (!active) hide();
     // Movement changes coordinates much more often than the nearby roster.
     const key = JSON.stringify([...counts]);
     if (nearbyKey === key) return;
@@ -564,7 +591,7 @@
   // Animation is reconstructed at the Codex's approximate 200 ms sprite cadence.
   // Using the playhead keeps pause, speed changes and backward jumps deterministic.
   function drawSprite(actor, id, tick, x, y, size) {
-    const frames = replayCatalog.sprites?.[actor.mob ? "monsters" : "npcs"]?.[actor.kind];
+    const frames = actor.player ? actor.look?.frames : replayCatalog.sprites?.[actor.mob ? "monsters" : "npcs"]?.[actor.kind];
     if (!playerView || !sprites.naturalWidth || !frames?.length) return null;
     const phase = typeof id === "number" ? id : Number(id.slice(1));
     const index = frames[(tick + phase) % frames.length];
@@ -673,19 +700,21 @@
       ctx.fillStyle = "#07132255";
       ctx.fillRect(0, 0, w, h);
     }
-    ctx.beginPath();
-    const step = playerView ? scale : scale * (scale < 7 ? 8 : 4);
-    for (let x = playerView ? step : (-originX * scale) % step; x < w; x += step) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
+    if (!playerView || $("grid").checked) {
+      ctx.beginPath();
+      const step = playerView ? scale : scale * (scale < 7 ? 8 : 4);
+      for (let x = playerView ? step : (-originX * scale) % step; x < w; x += step) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+      }
+      for (let y = playerView ? step : (-originY * scale) % step; y < h; y += step) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+      }
+      ctx.strokeStyle = playerView ? "#a5c9dc10" : "#abdbff16";
+      ctx.lineWidth = 1;
+      ctx.stroke();
     }
-    for (let y = playerView ? step : (-originY * scale) % step; y < h; y += step) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-    }
-    ctx.strokeStyle = playerView ? "#a5c9dc10" : "#abdbff16";
-    ctx.lineWidth = 1;
-    ctx.stroke();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     function path(until, color, width, dash) {
@@ -779,7 +808,17 @@
     for (const [id, a] of actors) {
       if (nearby.length >= maxMarkers) break;
       if (a.ground || !inView(a)) continue;
-      if (a.mob) {
+      if (a.player) {
+        // Keep both characters visible when they share a tile.
+        const onCenter = a.x === current.x && a.y === current.y;
+        const size = playerView ? scale : 16;
+        const offset = onCenter ? size * 0.73 : 0;
+        const left = X(a.x) + offset, top = Y(a.y) + offset;
+        const sprite = drawSprite(a, id, frame, left, top, size);
+        if (sprite == null) dot(left, top, size * 0.27, playerBlue, "#12263d", 1);
+        nearby.push({ id, ...a, left, top, sprite, onCenter });
+        marks.push({ ...a, left, top });
+      } else if (a.mob) {
         const left = X(a.x),
           top = Y(a.y);
         if (left < 0 || top < 0 || left > w || top > h) continue;
@@ -823,14 +862,14 @@
         if (a.name) marks.push(a);
       }
     }
-    if (changed) showNPCs(nearby);
+    if (changed) showNearby(nearby);
     ctx.font = '600 12px "Segoe UI", sans-serif';
     const labels = [];
     const gap = playerView ? scale / 2 : 7;
     const obstacles = [...nearby, { left: X(current.x), top: Y(current.y) }];
     for (const a of marks.slice(0, 60)) {
-      const x = X(a.x),
-        y = Y(a.y);
+      const x = a.left ?? X(a.x),
+        y = a.top ?? Y(a.y);
       if (x < 0 || y < 0 || x > w || y > h) continue;
       const label = ctx.measureText(a.name).width + 16;
       const left = Math.max(2, Math.min(w - label - 2, x - label / 2));
@@ -859,25 +898,25 @@
         ctx.strokeStyle = "#ffcec2";
         ctx.stroke();
       }
-      ctx.fillStyle = "#0b1826eb";
+      ctx.fillStyle = a.player ? "#0b2744f5" : "#0b1826eb";
       ctx.beginPath();
       ctx.roundRect(left, base, label, 22, 5);
       ctx.fill();
-      ctx.fillStyle = "#cae8ff";
+      if (a.player && a.health) {
+        ctx.fillStyle = "#33506a";
+        ctx.fillRect(left + 5, base + 20, label - 10, 2);
+        ctx.fillStyle = playerBlue;
+        ctx.fillRect(left + 5, base + 20, (label - 10) * a.health.hp / a.health.max, 2);
+      }
+      ctx.fillStyle = a.player ? "#a5d7ff" : "#cae8ff";
       ctx.fillText(a.name, left + 8, base + 15);
     }
     if (playerView && player?.frames?.length && sprites.naturalWidth) {
-      const x = X(current.x),
-        y = Y(current.y);
-      ctx.save();
-      ctx.shadowColor = "#ffca5a";
-      ctx.shadowBlur = scale * 0.35;
-      dot(x, y, scale * 0.58, "#36260db0", "#ffe2a1", 1.5);
-      ctx.restore();
-      // The centered cell always lands on whole backing pixels.
       const size = width / viewTiles;
+      ctx.save();
       ctx.resetTransform();
       paintCell(ctx, player.frames[frame % player.frames.length], viewRadius * size, viewRadius * size, size);
+      ctx.restore();
       return;
     }
     const radius = playerView ? Math.min(14, scale * 0.47) : 12;
@@ -1575,6 +1614,6 @@
     if (clip) $("status").textContent = "Sprite images unavailable. Showing character markers.";
   };
   atlas.onerror = () => {
-    if (clip) $("status").textContent = "Map unavailable. Showing the route on a grid.";
+    if (clip) $("status").textContent = "Map unavailable. Replay markers still work.";
   };
 })();

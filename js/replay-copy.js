@@ -1,17 +1,18 @@
 // Build a share from selected state and events, never from the original file.
 (() => {
   "use strict";
-  const { types: T, flags, elements, effects, valid, maxBytes } = ReplayFormat;
-  const { lastAt, inventoryItem, playerAppearance, analyze, ReplayError } = ReplayReader;
+  const { types: T, flags, elements, effects, valid, maxBytes, maxShareMs } = ReplayFormat;
+  const { lastAt, inventoryItem, playerAppearance, nearbyPlayer, analyze, ReplayError } = ReplayReader;
   const prefixes = { [T.MOB]: "M", [T.PLAYER]: "U", [T.NPC]: "", [T.PORTAL]: "P", [T.LOOT]: "L" };
   const idFor = (type, n) => type === T.NPC ? n : prefixes[type] + n;
   const numbers = (key) => key.split("/").map(Number);
   const typeOf = (a) => a.mob ? T.MOB : a.player ? T.PLAYER : a.ground ? T.LOOT : a.portal ? T.PORTAL : T.NPC;
   const tooLarge = "This copy is too large. Shorten the clip or leave out inventory.";
 
-  function pack(run, catalog, { from = 0, to = run.duration, combat = true, gear = false, bag = false } = {}) {
+  function prepare(run, catalog, { from = 0, to = run.duration, combat = true, gear = false, bag = false } = {}) {
     if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to > run.duration || from >= to)
       throw new ReplayError("Choose a start before the end, inside the recording.");
+    if (to - from > maxShareMs) throw new ReplayError("Choose a clip of 30 minutes or less.");
     const options = (combat ? flags.combat : 0) | (gear ? flags.gear : 0) | (bag ? flags.bag : 0) |
       (from > 0 || to < run.duration ? flags.clip : 0);
     const rows = [];
@@ -40,6 +41,10 @@
         const n = typeof id === "number" ? id : Number(id.slice(1));
         const fields = [type, n, a.x, a.y];
         if (type === T.MOB) fields.push(a.kind, a.hp, a.max);
+        if (type === T.PLAYER && a.look) {
+          fields.push(a.look.override, a.look.base);
+          if (combat && a.health) fields.push(a.health.hp, a.health.max, a.health.shield);
+        }
         if (type === T.NPC) fields.push(a.kind);
         if (type === T.LOOT) fields.push(...numbers(a.key));
         add(time, ...fields);
@@ -101,8 +106,15 @@
     }
     rows.sort((a, b) => a[0] - b[0]);
     const body = [1, to - from, options, rows];
-    if (!valid(body) || JSON.stringify(body).length > maxBytes) throw new ReplayError(tooLarge);
-    return body;
+    if (!valid(body)) throw new ReplayError(tooLarge);
+    // Numeric JSON is ASCII. The string length is the exact UTF-8 body size.
+    const text = JSON.stringify(body);
+    if (text.length > maxBytes) {
+      const error = new ReplayError("Over 1 MiB. Shorten the clip or leave out inventory.");
+      error.bytes = text.length;
+      throw error;
+    }
+    return { body, text };
   }
 
   function unpack(body, catalog) {
@@ -134,7 +146,11 @@
       } else if (type === T.EXIT) part.events.push({ time, id: idFor(a, b), fields: null });
       else if (type >= T.MOB && type <= T.LOOT) {
         const fields = { x: b, y: c, name: "" };
-        if (type === T.PLAYER) Object.assign(fields, { player: true, kind: "Player", name: "Player " + a });
+        if (type === T.PLAYER) {
+          const look = row.length >= 7 ? playerAppearance(d, e) : undefined;
+          const health = row.length === 10 ? { hp: f, max: row[8], shield: row[9] } : undefined;
+          Object.assign(fields, nearbyPlayer(a, { x: b, y: c }, look, health));
+        }
         if (type === T.MOB) Object.assign(fields, { mob: true, kind: d, hp: e, max: f });
         if (type === T.NPC) fields.kind = d;
         if (type === T.PORTAL) fields.portal = true;
@@ -160,5 +176,9 @@
     return result;
   }
 
-  window.ReplayCopy = { pack, unpack };
+  window.ReplayCopy = {
+    pack: (...args) => prepare(...args).body,
+    serialize: (...args) => prepare(...args).text,
+    unpack,
+  };
 })();

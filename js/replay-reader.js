@@ -41,6 +41,13 @@
     return { override, base, frames, name, race, gender };
   }
 
+  function nearbyPlayer(number, pos, look, health, localName) {
+    return {
+      ...pos, player: true, kind: "Player", name: localName || "Player " + number,
+      look, health,
+    };
+  }
+
   function inventoryItem(key, qty, slot, rarity, rolls, additional) {
     const [name, img, innate] = replayCatalog.items[key] || ["Unknown item " + key, null];
     const item = { key, name, img, qty, slot, rarity };
@@ -547,7 +554,8 @@
       typeof DecompressionStream === "function",
       "Replay playback needs a browser with DecompressionStream support.",
     );
-    requireValid(file.size <= 8 * 1024 * 1024, limitMessage);
+    requireValid(/\.rpl$/i.test(file.name), "Choose a Project Rogue .rpl file.");
+    requireValid(file.size <= 8 * 1024 * 1024, "Recordings over 8 MiB need to be trimmed in the game first.");
     requireValid(file.size >= 14);
     const header = new DataView(await file.slice(0, 12).arrayBuffer());
     requireValid(header.getUint32(0) === 0x50525250, "Choose a Project Rogue .rpl file.");
@@ -582,6 +590,15 @@
       snapshot = {},
       combat = { health: [], gears: [], bags: [], lines: [], appearances: [] };
     const decoder = new TextDecoder();
+    // A slot is only valid until departure or a change of scene. Give each
+    // encounter a separate anonymous number, even when the game reuses a slot.
+    const nearby = new Map();
+    let nextPlayer = 2;
+    function leavePlayer(slot) {
+      const previous = nearby.get(slot);
+      if (previous) track.events.push({ time, id: "U" + previous.number, fields: null });
+      nearby.set(slot, null);
+    }
     for (let pos = 0; pos < length; ) {
       requireValid(pos + 5 <= length && !ended);
       requireValid(++records <= 180000, limitMessage);
@@ -649,6 +666,7 @@
         requireValid(++count <= 20000, limitMessage);
         const prev = track?.points.at(-1);
         if (!prev || Math.max(Math.abs(point.x - prev.x), Math.abs(point.y - prev.y)) > 1) {
+          nearby.clear();
           const link =
             prev && replayCatalog.portals.find((port) => near(prev, port.entry) && near(point, port.exit));
           if (link) track.name = link.from;
@@ -665,13 +683,35 @@
         track.points.push(point);
       } else if (track) {
         const event = (id, fields) => track.events.push({ time, id, fields });
-        // Treat other player slots as anonymous, replay-local markers.
         if (playerId > 1) {
           const pos = xy(playerState ? 40 : 4);
-          if (pos.x < 8192 && pos.y < 4096)
-            event("U" + playerId, { ...pos, player: true, kind: "Player", name: "Player " + playerId });
+          if (pos.x >= 8192 || pos.y >= 4096) continue;
+          let actor = nearby.get(playerId);
+          if (playerMove && actor === null) continue; // Late move after an exit.
+          if (playerMove && actor) {
+            event("U" + actor.number, pos);
+            continue;
+          }
+          let localName, look, health;
+          if (playerState) {
+            // The adjacent tag and the name never enter the shared copy.
+            const name = decoder.decode(data.subarray(p + 4, p + 30)).split("\0")[0].trim();
+            if (/^[\p{L}\p{M}\p{N} ._'-]+$/u.test(name)) localName = name;
+            if (actor?.localName && localName && actor.localName !== localName) {
+              leavePlayer(playerId);
+              actor = null;
+            }
+            look = playerAppearance(data[p + 36], u16(p + 38));
+            const max = u16(p + 46), hp = u16(p + 48);
+            // The client sends 1/1 before another player's health is visible.
+            if (max > 1 && hp <= max) health = { hp, max, shield: u16(p + 50) };
+          }
+          if (!actor) actor = { number: nextPlayer++ };
+          if (localName) actor.localName = localName;
+          nearby.set(playerId, actor);
+          event("U" + actor.number, nearbyPlayer(actor.number, pos, look, health, actor.localName));
         }
-        if (type === 0x0302 && n === 6 && u16(p + 4) > 1) event("U" + u16(p + 4), null);
+        if (type === 0x0302 && (n === 6 || n === 8) && u16(p + 4) > 1) leavePlayer(u16(p + 4));
         if (type === 0x0401 && n === 24)
           event("M" + u16(p + 4), {
             ...xy(6),
@@ -742,7 +782,8 @@
     act(0, 1, { x: 1358, y: 1901, kind: 75, name: "" });
     loot(1960, "L3", 1372, 1895, "3/20/7"); // Already on the eastern edge.
     act(2100, "M1", { x: 1371, y: 1894, mob: true, kind: 109, hp: 130, max: 130, name: "" });
-    act(3300, "U2", { x: 1370, y: 1897, player: true, kind: "Player", name: "Player 2" });
+    act(3300, "U2", nearbyPlayer(2, { x: 1370, y: 1897 }, playerAppearance(24, 8),
+      { hp: 420, max: 500, shield: 30 }));
     loot(4000, "L4", 1370, 1896, "3/20/5");
     act(4800, "M2", { x: 1375, y: 1892, mob: true, kind: 112, hp: 240, max: 240, name: "" });
     act(6420, "M1", { x: 1370, y: 1895 });
@@ -804,6 +845,7 @@
     analyze,
     inventoryItem,
     playerAppearance,
+    nearbyPlayer,
     loadCatalog,
     gearPayload,
     plannerEquipment,

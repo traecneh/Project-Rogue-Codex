@@ -3,6 +3,8 @@
 (() => {
   "use strict";
   const maxBytes = 1024 * 1024;
+  // Existing links can still play up to one hour. Limit only new shares.
+  const maxShareMs = 30 * 60 * 1000;
   const types = {
     START: 0, STEP: 1, HP: 2, LOOK: 3, MOB: 4, PLAYER: 5, NPC: 6, PORTAL: 7, LOOT: 8,
     EXIT: 9, GEAR: 10, BAG: 11, HIT: 12, HURT: 13, EFFECT: 14, GOLD: 15, PICKUP: 16,
@@ -36,7 +38,13 @@
         for (let i = 2; i < row.length; i++) if (row[i] > 65535) return false;
         continue;
       }
-      if (row.length !== widths[type]) return false;
+      // Legacy PLAYER rows have just the encounter number and position.
+      // New copies may append override/base and, with Combat, HP/max/shield.
+      if (type === PLAYER && row.length !== widths[PLAYER]) {
+        if ((row.length !== 7 && row.length !== 10) || d > 255 || row[6] > 65535) return false;
+        if (row.length === 10 && (!(options & flags.combat) || row[8] <= 1 ||
+            row[7] > row[8] || row[8] > 65535 || row[9] > 65535)) return false;
+      } else if (row.length !== widths[type]) return false;
       if (type === START && ++sections > 150) return false;
       if (type <= STEP && (++points > 20000 || a >= 8192 || b >= 4096)) return false;
       if (type === HP && (!b || a > b || b > 65535 || c > 65535)) return false;
@@ -54,5 +62,5 @@
     return true;
   }
 
-  globalThis.ReplayFormat = Object.freeze({ maxBytes, types, flags, elements, effects, valid });
+  globalThis.ReplayFormat = Object.freeze({ maxBytes, maxShareMs, types, flags, elements, effects, valid });
 })();

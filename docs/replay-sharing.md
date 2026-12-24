@@ -8,10 +8,11 @@ Run `npm run preview:replays` with Node 22.13+ and open the [Replay Viewer](http
 
 - **Browse** searches public titles, newest uploads first. Anyone can watch a replay or copy a timestamp link. **Watch** opens a new tab if you already have a recording open.
 - To try an upload, choose **Try sample → Share**. Pick **Demo Ranger** or **Demo Mage**. These are shared test profiles accessible to anyone using this computer. Use fictional samples for testing. Real sign-in uses a separate database and disables both profiles.
+- **Estimated upload** shows the filtered copy size. Change the clip or switch Combat, Gear or Backpack on and off to recalculate it locally. Expand the row to see the limits.
 - **Unlisted** is the default. Choose 24 hours, 7 days or 30 days. Anyone with the link can watch until it expires.
 - **Public** requires a title and appears in Browse without expiration. Your profile is hidden unless you check **Show my name and avatar in Browse**. Choose a title that does not reveal private information.
 - To try a timestamped clip, start with the sample paused at its first hit. Choose **Clip**, set start to `00:06`, end to `00:12` and keep **Open at** checked. The link opens 3.010 seconds into the six-second clip. Viewers can scrub across the entire shared interval.
-- **My replays** shows this account's active uploads, up to 25 total. Use **Link** to copy, **Edit** to change visibility or attribution, or **Delete** to revoke access. Unlisting removes the title and profile from Browse and starts a new expiration. Existing links still work until expiry. Delete to disable them immediately.
+- **My replays** shows your active upload count, storage used and individual copy sizes. Use **Link** to copy, **Edit** to change visibility or attribution, or **Delete** to revoke access. Unlisting removes the title and profile from Browse and starts a new expiration. Existing links still work until expiry. Delete to disable them immediately.
 - Sign out and select the other account to check ownership. Deleting a Codex replay account revokes its sessions and removes its uploads. This does not affect the Discord account. Deletion and expiry cannot take back copies already saved.
 
 ## Connecting Discord locally
@@ -39,9 +40,11 @@ The login window communicates completion to the original tab, which checks the s
 
 Opening a file, signing in and editing a clip leave the original recording in the viewer. Only an explicit upload sends a numeric copy. The copy includes the selected interval, initial scene, route, ground items, character appearance and health. It excludes filenames, recording dates, player names, NPC custom names, chat, raw text and unknown packets. Coordinates and equipment can still identify a player indirectly. The title is entered separately for public listings.
 
-Combat is on by default. Gear and backpack are opt-in. Backpack includes pickup history and gold. Only recording A can be shared during comparison. Missing data and clip boundaries can change inferred kills, pickups and other totals. Shared recordings do not update drop tables.
+Local playback uses nearby character names when available. Shared copies assign a numbered label to each encounter. They include nearby players’ base and active appearances when recorded. Combat is on by default and includes nearby HP and overshield when available. Older links and movement-only sightings use a blue marker. Gear and backpack are opt-in for the recording player. Backpack includes pickup history and gold. Only recording A can be shared during comparison. Missing data and clip boundaries can change inferred kills, pickups and other totals. Shared recordings do not update drop tables.
 
-The server checks the numeric schema, options, duration, origin, account and rate limits. Copies are limited to 1 MiB of JSON, 30,000 rows and 18,000 inventory entries. Long recordings may need trimming. Watch URLs use `#replay=<id>&t=<seconds>` relative to the copy.
+The viewer accepts Project Rogue v2 `.rpl` files up to 8 MiB. Each new share can include up to 30 minutes, 1 MiB of numeric JSON, 30,000 rows and 18,000 inventory entries. For longer recordings, choose **Clip**. Existing longer links still play. Watch URLs use `#replay=<id>&t=<seconds>` relative to the copy.
+
+The server checks the numeric schema, options, duration, origin, account and rate limits. Public and unlisted copies share the same account limits. Each account can upload 3 copies per rolling minute and 10 per rolling 24 hours, with up to 25 active copies totaling 5 MiB. Storage counts the filtered JSON body. Changing visibility costs no uploads. Deletion or expiry frees the slot and storage immediately. Deleted copies count toward upload rates until the original upload falls outside each window. Cleanup purges the remaining account and upload time records after 24 hours from upload. Deleting the account removes its rate history.
 
 Local SQLite and filtered files live outside the website under `%LOCALAPPDATA%\ProjectRogueCodex\replay-demo` or `replay-discord` on Windows. The home directory is the fallback on other systems. The earlier browser-key experiment had no account ownership. Those temporary links are separate and are never added to Browse or claimed by an account.
 
@@ -70,11 +73,19 @@ npm run build:replays
 npx wrangler@4.75.0 deploy --dry-run --config tools/replay-sharing/wrangler.live.toml --outdir generated-output/replay-sharing-cloudflare/bundle
 ```
 
-For local D1 emulation, initialize a new local database with `npx wrangler@4.75.0 d1 execute pr-codex-replays --local --config tools/replay-sharing/wrangler.live.toml --file tools/replay-sharing/schema.sql`. The Node adapter handles older preview database files.
+For local D1 emulation, initialize a new local database with `npx wrangler@4.75.0 d1 execute pr-codex-replays --local --config tools/replay-sharing/wrangler.live.toml --file tools/replay-sharing/schema.sql`. The Node adapter upgrades older preview database files and measures existing filtered copies on disk.
 
 ### Live steps
 
-The following commands change the cloud account. Confirm the account and database before initializing the schema in the new, empty database. The deployment publishes the viewer and API at the Worker URL. GitHub Pages is updated separately.
+The following commands change the cloud account. Confirm the account and database first. The deployment publishes the viewer and API at the Worker URL. GitHub Pages is updated separately.
+
+For an existing D1 database, check `PRAGMA table_info(replays)`. If the table exists and lacks `size_bytes`, run this one-time migration before applying the schema. It measures the filtered copies already stored in D1. Skip this step for new databases and databases with the column.
+
+```powershell
+npx wrangler@4.75.0 d1 execute pr-codex-replays --remote --config tools/replay-sharing/wrangler.live.toml --file tools/replay-sharing/add-replay-size.sql
+```
+
+Apply the schema to install the rate history table and trigger before deploying the Worker.
 
 ```powershell
 npx wrangler@4.75.0 d1 execute pr-codex-replays --remote --config tools/replay-sharing/wrangler.live.toml --file tools/replay-sharing/schema.sql

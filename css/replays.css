@@ -316,6 +316,44 @@
 #sharing legend {
   padding: 0 6px;
 }
+#uploadLimits {
+  padding: 9px 12px;
+  background: #101923;
+  border-radius: 8px;
+  font-size: 13px;
+}
+#uploadLimits summary {
+  cursor: pointer;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #c3d0dd;
+}
+#uploadLimits summary::before {
+  content: "";
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  width: 5px;
+  height: 5px;
+  margin-right: 3px;
+  transform: rotate(-45deg);
+}
+#uploadLimits[open] summary::before {
+  transform: rotate(45deg);
+}
+#uploadLimits small {
+  display: block;
+  margin-top: 7px;
+}
+#uploadSize {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#sharing #uploadHint {
+  margin-top: 6px;
+  color: #ffbc91;
+}
 #sharing footer {
   border-top: 1px solid var(--edge-line);
   padding-top: 12px;
@@ -552,8 +590,12 @@
   font-size: 12px;
   padding: 3px 9px;
 }
-#trailToggle {
+#mapOverlays {
   margin-left: auto;
+  display: flex;
+  gap: 10px;
+}
+#mapOverlays label {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -561,11 +603,11 @@
   color: var(--text-muted);
   cursor: pointer;
 }
-#trail {
+#mapOverlays input {
   margin: 0;
   accent-color: var(--gold);
 }
-#trailToggle[hidden] + #toggles {
+#mapOverlays[hidden] + #toggles {
   margin-left: auto;
 }
 #mapwrap {
@@ -700,6 +742,63 @@
   width: 34px;
   height: 34px;
   image-rendering: pixelated;
+}
+#hint.nearby-player {
+  border-color: #558cc1;
+  background: #0b1829;
+  width: max-content;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  padding: 9px 12px;
+}
+#hint.nearby-player strong {
+  color: #a5d7ff;
+  vertical-align: middle;
+}
+#hint.nearby-player canvas {
+  float: none;
+  width: 26px;
+  height: 26px;
+  margin: 0 7px 0 0;
+  vertical-align: middle;
+}
+#hint dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 16px;
+  margin: 7px 0;
+  padding: 6px 0;
+  border-block: 1px solid #2d455e;
+  font-size: 12px;
+}
+#hint dt {
+  color: #b2c6db;
+  font-weight: 400;
+}
+#hint dd {
+  margin: 0;
+  text-align: right;
+}
+#hint.compact-player {
+  padding: 4px 9px;
+  line-height: 1.16;
+}
+#hint.compact-player canvas {
+  width: 18px;
+  height: 18px;
+  margin-block: 0;
+}
+#hint.compact-player .identity {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 10px;
+  font-size: 12px;
+  color: #b2c6db;
+}
+#hint.compact-player dl {
+  row-gap: 0;
+  padding: 2px 0;
+  margin: 2px 0;
 }
 #near {
   display: flex;
@@ -1591,13 +1690,13 @@
   #date:empty {
     display: none;
   }
-  #view .subhead:has(#trailToggle:not([hidden])) {
+  #view .subhead:has(#mapOverlays:not([hidden])) {
     gap: 6px 8px;
   }
   #toggles {
     margin-left: auto;
   }
-  #view .subhead:has(#trailToggle:not([hidden])) #toggles {
+  #view .subhead:has(#mapOverlays:not([hidden])) #toggles {
     margin-left: 0;
   }
   #view .controls {
@@ -1648,10 +1747,10 @@
   #view .subhead > div:first-child {
     width: 100%;
   }
-  #trailToggle {
+  #mapOverlays {
     margin-left: 0;
   }
-  #view .subhead:has(#trailToggle:not([hidden])) #toggles {
+  #view .subhead:has(#mapOverlays:not([hidden])) #toggles {
     margin-left: auto;
   }
   #view .subhead #toggles button {
@@ -1666,5 +1765,19 @@
   }
   #clock {
     font-size: 12px;
+  }
+}
+@container (max-width:300px) {
+  #view .subhead {
+    padding-inline: 6px;
+  }
+  #mapOverlays {
+    gap: 7px;
+  }
+  #view #toggles {
+    gap: 2px;
+  }
+  #view .subhead #toggles button {
+    padding-inline: 4px;
   }
 }

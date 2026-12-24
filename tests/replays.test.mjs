@@ -69,7 +69,7 @@ function recording(records, version = 2, size) {
   header.write("PRRP");
   header.writeUInt32LE(version, 4);
   header.writeUInt32LE(size ?? body.length, 8);
-  return new Blob([header, deflateSync(body)]);
+  return new File([header, deflateSync(body)], "test.rpl");
 }
 
 test("portal jumps split the route and noncombat rates have no denominator", async () => {
@@ -225,6 +225,47 @@ const potion = (id, x, y) => packet(0x0c01, 76, [12, id], [14, 5], [16, 20], [18
 const orc = (id, x, y) => packet(0x0401, 24, [4, id], [6, x], [8, y], [20, 109]);
 const vanish = (id) => packet(0x0402, 6, [4, id]);
 const drops = (part) => Array.from(part.events, (e) => e.fields).filter((f) => f?.ground);
+
+test("nearby players retain looks on movement, skip placeholder health and retire reused slots", async () => {
+  function other(name, avatar, base, hp, max, type = 0x0301) {
+    const packet = state(hp, 12, 32, 60, avatar, type, max, base, 7);
+    packet.write(name, 5 + 4);
+    packet.write("TAG", 5 + 30);
+    return packet;
+  }
+  const run = await reader.parse(recording([
+    state(), other("Visitor", 24, 8, 1, 1),
+    time(100), other("Visitor", 24, 8, 1912, 3038),
+    time(200), move(7, 33, 60), potion(1, 33, 60),
+    time(300), other("Visitor", 0, 8, 1800, 3038, 0x0306),
+    time(400), packet(0x0302, 8, [4, 7]), move(7, 33, 60), potion(2, 33, 60),
+    time(500), other("Another", 0, 4, 1, 1),
+    time(600), other("Third", 250, 500, 50, 30),
+    time(700), packet(0x0302, 6, [4, 7]), time(800), record(9),
+  ]));
+  const events = run.parts[0].events.filter(e => e.id.startsWith("U"));
+  assert.deepEqual(Array.from(events, e => [e.time, e.id, !!e.fields]), [
+    [0, "U2", true], [100, "U2", true], [200, "U2", true], [300, "U2", true], [400, "U2", false],
+    [500, "U3", true], [600, "U3", false], [600, "U4", true], [700, "U4", false],
+  ]);
+  const first = events[0].fields;
+  assert.equal(first.name, "Visitor");
+  assert.equal(first.health, undefined);
+  assert.equal(first.look.race, "Orc");
+  assert.equal(first.look.gender, "Male");
+  assert.equal(first.look.name, "Male Warrior");
+  assert.deepEqual(first.look.frames, world.sprites.overrides[24]);
+  assert.deepEqual({ ...events[1].fields.health }, { hp: 1912, max: 3038, shield: 12 });
+  assert.deepEqual({ ...events[2].fields }, { x: 33, y: 60 });
+  assert.equal(events[3].fields.look.name, "Orc Male");
+  assert.equal(events[5].fields.look.race, "Dark Elf");
+  assert.equal(events[5].fields.health, undefined);
+  assert.equal(events[7].fields.look.frames, undefined);
+  assert.equal(events[7].fields.health, undefined);
+  assert.deepEqual(drops(run.parts[0]).map(d => d.playerSource), ["Visitor", undefined]);
+  assert.equal(run.appearances.length, 1);
+  assert.equal(run.health.length, 1);
+});
 
 test("player estimates use the nearest eligible player at first appearance, even when packets arrive out of order", async () => {
   const other = state(100, 0, 32, 60, 73, 0x0301, 200, 4, 2);
@@ -502,15 +543,22 @@ test("multi-select scopes combat, matched healing and likely drops without chang
   assert.equal(reader.selectOpponents(run, new Set(["Absent"])).metrics.critRate, null);
 });
 
+test("the reader checks both the original .rpl extension and the 8 MiB input limit", async () => {
+  const file = recording([state(), time(100), record(9)]);
+  await reader.parse(new File([file], "test.RPL"));
+  await assert.rejects(reader.parse(new File([file], "test.rpl.txt")), /Choose a Project Rogue/);
+  await assert.rejects(reader.parse({ name: "test.rpl", size: 8 * 1024 * 1024 + 1 }), /8 MiB/);
+});
+
 test("unsupported, oversized, truncated, nonmonotonic or corrupt files fail safely", async () => {
   const ok = [state(), time(100), record(9)];
   for (const file of [
-    new Blob(["this is unrelated text"]),
+    new File(["this is unrelated text"], "fake.rpl"),
     recording(ok, 3),
     recording(ok, 2, 16777217),
     recording(ok, 2, 1),
     recording(ok, 2, 123),
-    recording(ok).slice(0, -2),
+    new File([recording(ok).slice(0, -2)], "short.rpl"),
     recording([state(), time(100)]),
     recording([state(), time(100), time(50), record(9)]),
     recording([time(100), record(9)]),

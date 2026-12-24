@@ -106,7 +106,12 @@
                   <label><input id="withGear" type="checkbox" />Gear</label>
                   <label><input id="withBag" type="checkbox" />Backpack &amp; pickups</label>
                 </fieldset>
-                <p>The copy includes the map, movement, ground items, appearance and HP. Player names and raw messages stay out.</p>
+                <details id="uploadLimits">
+                  <summary><span>Estimated upload</span><output id="uploadSize" aria-label="Estimated upload size"></output></summary>
+                  <small>Up to 30 minutes and 1 MiB per copy. Each account can share 3 per minute and 10 per 24 hours, with up to 25 active copies totaling 5 MiB.</small>
+                </details>
+                <p id="uploadHint" role="status" hidden></p>
+                <p>Includes the map, movement, ground items, player appearances and your HP. Combat adds nearby players’ HP and shields. Names and raw messages stay out.</p>
                 <p id="primaryOnly" hidden>Only recording A will be shared.</p>
               </div>
               <div class="segmented" role="group" aria-label="Visibility">
@@ -219,9 +224,10 @@
             <div id="view">
               <div class="subhead">
                 <div><span id="place"></span><span id="xy"></span></div>
-                <label id="trailToggle" title="Show the path traveled so far">
-                  <input id="trail" type="checkbox" /> Trail
-                </label>
+                <div id="mapOverlays" role="group" aria-label="Player View overlays">
+                  <label title="Show the path traveled so far"><input id="trail" type="checkbox" /> Trail</label>
+                  <label title="Show tile boundaries"><input id="grid" type="checkbox" checked /> Grid</label>
+                </div>
                 <div class="segmented" id="toggles" role="group" aria-label="Map view">
                   <button id="follow" aria-pressed="true" title="29 × 29 tiles, centered on the player">
                     Player View

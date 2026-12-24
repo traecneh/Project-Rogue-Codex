@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS replays (
   clip INTEGER NOT NULL,
   start INTEGER NOT NULL,
   payload TEXT,
+  size_bytes INTEGER,
   ready INTEGER NOT NULL DEFAULT 0,
   CHECK (expires = 0 OR credit = 0),
   CHECK (expires > 0 OR length(title) > 0)
@@ -37,3 +38,17 @@ CREATE TABLE IF NOT EXISTS replays (
 CREATE INDEX IF NOT EXISTS replay_owner ON replays(owner, created DESC);
 CREATE INDEX IF NOT EXISTS replay_public ON replays(expires, ready, created DESC, id);
 CREATE INDEX IF NOT EXISTS replay_pending ON replays(ready, created);
+
+-- A deletion frees space immediately, but doesn't refund an upload. Keep only
+-- the account and original upload time until the rolling day has passed.
+CREATE TABLE IF NOT EXISTS deleted_uploads (
+  owner TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS deleted_owner ON deleted_uploads(owner, created);
+CREATE INDEX IF NOT EXISTS deleted_time ON deleted_uploads(created);
+CREATE TRIGGER IF NOT EXISTS count_deleted_upload BEFORE DELETE ON replays
+WHEN OLD.ready=1 AND EXISTS (SELECT 1 FROM accounts WHERE id=OLD.owner)
+BEGIN
+  INSERT INTO deleted_uploads(owner,created) VALUES(OLD.owner,OLD.created);
+END;

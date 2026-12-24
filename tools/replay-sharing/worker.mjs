@@ -2,9 +2,11 @@
 import "../../js/replay-format.js";
 import { auth, account, clearSession, day, headers, reply, sql, token } from "./auth.mjs";
 
-const { valid, maxBytes, flags } = globalThis.ReplayFormat;
+const { valid, maxBytes, maxShareMs, flags } = globalThis.ReplayFormat;
 const route = /^\/api\/replays\/([0-9a-f]{32})(\/avatar)?$/;
 const quota = 25;
+const storage = 5 * 1024 * 1024;
+const perMinute = 3, perDay = 10, minute = 60000;
 const pageSize = 8;
 
 async function purge(env) {
@@ -20,7 +22,36 @@ export async function cleanup(env, now = Date.now()) {
   await sql(env, "DELETE FROM sessions WHERE expires<=?", now).run();
   await sql(env, "DELETE FROM oauth WHERE expires<=?", now).run();
   await sql(env, "DELETE FROM replays WHERE (expires>0 AND expires<=?) OR (ready=0 AND created<=?)", now, now - day).run();
+  await sql(env, "DELETE FROM deleted_uploads WHERE created<=?", now - day).run();
   await purge(env);
+}
+
+// Include pending reservations, and count deleted copies only for rate limits.
+// Check all four limits in the INSERT so simultaneous requests can't race.
+const usage = `
+  SELECT * FROM (
+    SELECT count(*) AS active, coalesce(sum(coalesce(size_bytes, ?)), 0) AS used
+    FROM replays WHERE owner=? AND (expires=0 OR expires>?)
+  ) CROSS JOIN (
+    SELECT count(*) AS daily, min(created) AS firstDay,
+      count(CASE WHEN created>? THEN 1 END) AS recent,
+      min(CASE WHEN created>? THEN created END) AS firstMinute
+    FROM (
+      SELECT created FROM replays WHERE owner=? AND created>?
+      UNION ALL
+      SELECT created FROM deleted_uploads WHERE owner=? AND created>?
+    )
+  )`;
+
+async function explainLimit(env, values, length, now) {
+  const stats = await sql(env, usage, ...values).first();
+  if (stats.active >= quota) return reply(409, { limit: "active" });
+  if (stats.used + length > storage) return reply(409, { limit: "storage" });
+  const daily = stats.daily >= perDay;
+  if (!daily && stats.recent < perMinute) return reply(409, { limit: "changed" });
+  const retryAt = daily ? stats.firstDay + day : stats.firstMinute + minute;
+  return reply(429, { limit: daily ? "day" : "minute", retryAt },
+    { "Retry-After": String(Math.ceil((retryAt - now) / 1000)) });
 }
 
 // Store the validated numeric copy and ownership in a single D1 statement.
@@ -36,9 +67,10 @@ async function upload(request, env, user, now, settings) {
     const bytes = await request.arrayBuffer();
     if (bytes.byteLength !== length) return reply(400);
     text = new TextDecoder().decode(bytes);
-    if (/[^0-9,\[\]]/.test(text)) return reply(400);
+    if (text.length !== length || /[^0-9,\[\]]/.test(text)) return reply(400);
     body = JSON.parse(text);
     if (!valid(body)) return reply(400);
+    if (body[1] > maxShareMs) return reply(413, { limit: "duration" });
   } catch {
     return reply(400);
   }
@@ -46,14 +78,15 @@ async function upload(request, env, user, now, settings) {
   if (!Number.isSafeInteger(start) || start < 0 || start > body[1]) return reply(400);
   const id = token(), key = "shares/" + id;
   const { title, credit, expires } = settings;
-  const added = await sql(env, "INSERT INTO replays(id,owner,title,credit,created,expires,duration,clip,start,payload,ready) " +
-    "SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM replays WHERE owner=? AND (expires=0 OR expires>?))<?",
+  const values = [maxBytes, user.id, now, now - minute, now - minute, user.id, now - day, user.id, now - day];
+  const added = await sql(env, "INSERT INTO replays(id,owner,title,credit,created,expires,duration,clip,start,payload,ready,size_bytes) " +
+    "SELECT ?,?,?,?,?,?,?,?,?,?,?,? FROM (" + usage + ") WHERE active<? AND used+?<=? AND recent<? AND daily<?",
     id, user.id, title, credit, now, expires, body[1], Number(Boolean(body[2] & flags.clip)), start,
-    env.REPLAYS ? null : text, env.REPLAYS ? 0 : 1, user.id, now, quota).run();
-  if (!added.meta.changes) return reply(409);
+    env.REPLAYS ? null : text, env.REPLAYS ? 0 : 1, length, ...values, quota, length, storage, perMinute, perDay).run();
+  if (!added.meta.changes) return explainLimit(env, values, length, now);
   if (!env.REPLAYS) return reply(201, { id, title, expires, start });
   try {
-    await env.REPLAYS.put(key, JSON.stringify(body));
+    await env.REPLAYS.put(key, text);
     const done = await sql(env, "UPDATE replays SET ready=1 WHERE id=?", id).run();
     if (!done.meta.changes) {
       await env.REPLAYS.delete(key);
@@ -83,9 +116,9 @@ function visibility(req, now) {
 
 async function list(env, url, user, now) {
   if (user) {
-    const { results } = await sql(env, "SELECT id,title,created,expires,duration,clip,start,credit FROM replays " +
+    const { results } = await sql(env, "SELECT id,title,created,expires,duration,clip,start,credit,size_bytes AS bytes FROM replays " +
       "WHERE owner=? AND ready=1 AND (expires=0 OR expires>?) ORDER BY created DESC", user.id, now).all();
-    return reply(200, { items: results, quota });
+    return reply(200, { items: results, quota, storage });
   }
   const page = Number(url.searchParams.get("page") || 0);
   if (!Number.isSafeInteger(page) || page < 0 || page > 100000) return reply(400);

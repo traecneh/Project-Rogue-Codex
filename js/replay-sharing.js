@@ -30,6 +30,11 @@
   const dialog = $("sharing");
   const notice = (msg) => { $("shareNotice").textContent = msg; };
   const date = (ms) => new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  function size(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1048576) return +(bytes / 1024).toFixed(2) + " KiB";
+    return +(bytes / 1048576).toFixed(2) + " MiB";
+  }
   const stamp = (ms) => String(Math.floor(ms / 60000)).padStart(2, "0") + ":" +
     ((ms % 60000) / 1000).toFixed(3).padStart(6, "0").replace(/\.000$/, "");
   function parseTime(text) {
@@ -65,9 +70,17 @@
       throw new Error("Could not reach the sharing service. Please try again.");
     }
     if (response.status === 401) throw new Error("Your session changed. Close this panel and sign in again.");
-    if (response.status === 409) throw new Error("You have 25 active replays. Delete one to upload another.");
-    if (response.status === 429) throw new Error("Too many requests. Please wait a minute.");
-    if (response.status === 413) throw new Error("Shorten the clip or leave out inventory.");
+    if ([409, 413, 429].includes(response.status)) {
+      const { limit, retryAt } = await response.json().catch(() => ({}));
+      if (limit === "active") throw new Error("You have 25 active replays. Delete one to upload another.");
+      if (limit === "storage") throw new Error("This would exceed 5 MiB. Shorten the clip or delete a replay in My replays.");
+      if (limit === "duration") throw new Error("Choose a clip of 30 minutes or less.");
+      if (limit === "day") throw new Error("10 uploads in 24 hours. Try again after " + date(retryAt) + ".");
+      if (limit === "minute") throw new Error("3 uploads in one minute. Try again in " + response.headers.get("Retry-After") + " seconds.");
+      if (response.status === 413) throw new Error("Shorten the clip or leave out inventory.");
+      if (response.status === 429) throw new Error("Too many requests. Please wait a minute.");
+      throw new Error("Your uploads changed. Try again.");
+    }
     if (response.status === 404 || response.status === 410) {
       throw new Error(unavailable);
     }
@@ -88,8 +101,17 @@
 
   let source, catalog, point, editing, active, busy = false;
   let session, resume, modifying, page, searchTimer, version = 0;
+  let sizeTimer, prepared;
+  function resetEstimate() {
+    clearTimeout(sizeTimer);
+    prepared = null;
+    $("uploadHint").hidden = true;
+    $("uploadSize").title = "";
+    $("uploadSize").textContent = "";
+  }
   function show(section, title) {
     ++version;
+    resetEstimate();
     clearTimeout(searchTimer);
     for (const id of ["signInPanel", "shareSetup", "shareResult", "library"]) $(id).hidden = id !== section;
     $("sharingTitle").textContent = title;
@@ -153,10 +175,40 @@
   function bounds() {
     return editing ? [parseTime($("clipStart").value), parseTime($("clipEnd").value)] : [0, source.duration];
   }
+  function estimate(from, to, ok) {
+    resetEstimate();
+    $("createShare").disabled = true;
+    const output = $("uploadSize");
+    function display(bytes) {
+      output.textContent = size(bytes) + " / " + size(ReplayFormat.maxBytes);
+      output.title = bytes.toLocaleString() + " bytes in the shared copy";
+    }
+    function warn(message) {
+      $("uploadHint").textContent = message;
+      $("uploadHint").hidden = false;
+      if (!output.title) output.textContent = "—";
+    }
+    if (!ok) return warn("Choose a start before the end, between 00:00 and " + stamp(source.duration) + ".");
+    if (to - from > ReplayFormat.maxShareMs) return warn("Choose a clip of 30 minutes or less.");
+    // Don't repeatedly rebuild a busy scene while the user drags a handle.
+    output.textContent = "Calculating…";
+    sizeTimer = setTimeout(() => {
+      try {
+        prepared = ReplayCopy.serialize(source, catalog, { from, to, gear: $("withGear").checked,
+          bag: $("withBag").checked, combat: $("withCombat").checked });
+        display(prepared.length);
+        $("createShare").disabled = false;
+      } catch (err) {
+        if (err.bytes) display(err.bytes);
+        warn(err.message);
+      }
+    }, 90);
+  }
   function updateBounds() {
     const [from, to] = bounds();
     const ok = from >= 0 && to <= source.duration && from < to;
-    $("createShare").disabled = !ok;
+    notice("");
+    estimate(from, to, ok);
     $("clipLength").textContent = ok ? stamp(to - from) : "Check times";
     if (ok) {
       $("cutIn").value = from;
@@ -169,7 +221,6 @@
     $("atMoment").closest("label").hidden = !usePoint;
     $("momentTime").textContent = stamp(point);
     $("atMoment").closest("label").title = editing ? "The watch link is timed relative to the start of this clip." : "";
-    notice(ok ? "" : "Choose a start before the end, between 00:00 and " + stamp(source.duration) + ".");
   }
   function mode(clip) {
     editing = clip;
@@ -190,6 +241,7 @@
   }
   function prepare(run, comparing) {
     $("primaryOnly").hidden = !comparing;
+    $("uploadLimits").open = false;
     $("atMoment").checked = true;
 
     $("withCombat").checked = true;
@@ -238,7 +290,7 @@
     $("ownerDelete").replaceChildren();
   }
   async function publish() {
-    if (busy || (!modifying && (!source || source.link)) || $("createShare").disabled) return;
+    if (busy || (!modifying && (!source || source.link || !prepared)) || $("createShare").disabled) return;
     const headers = {};
     if ($("publicOptions").hidden) {
       headers["X-Replay-Days"] = $("shareDays").value;
@@ -260,15 +312,13 @@
         else await historyList();
         return;
       }
-      notice("Preparing copy…");
+      notice("Uploading copy…");
       const [from, to] = bounds();
       const at = point > from && point <= to ? point - from : 0;
       const startHere = at && $("atMoment").checked;
-      const copy = ReplayCopy.pack(source, catalog, { from, to, gear: $("withGear").checked,
-        bag: $("withBag").checked, combat: $("withCombat").checked });
       headers["Content-Type"] = "application/json";
       headers["X-Replay-At"] = String(startHere ? at : 0);
-      const res = await request("/replays", { ...accountAction("POST", headers), body: JSON.stringify(copy) });
+      const res = await request("/replays", { ...accountAction("POST", headers), body: prepared });
       const link = await res.json();
       if (!idPattern.test(link.id) || !Number.isSafeInteger(link.expires)) throw new Error("Invalid replay link.");
       result(link, at, startHere);
@@ -352,6 +402,7 @@
     }
     info.append(watch, node("small", details.join(" · ")));
     if (mine) {
+      details.push(size(item.bytes));
       entry.append(info, button("Link", () => result(item, item.start, !!item.start)),
         button("Edit", () => setup(item)), deleteButton(item));
     } else {
@@ -384,13 +435,15 @@
     try {
       const query = new URLSearchParams({ page, q: $("findReplay").value });
       const res = mine ? await request("/replays/mine", accountAction("GET")) : await request("/replays/public?" + query);
-      const { items, quota, more } = await res.json();
+      const { items, quota, storage, more } = await res.json();
       if (version !== check) return;
       box.replaceChildren(...items.map(item => row(item, mine)));
       if (!items.length) box.textContent = mine ? "No active uploads. Open a replay and choose Share."
         : $("findReplay").value ? "No matching replays." : "No public replays yet. Try the sample, then choose Share → Public.";
       if (mine) {
-        $("accountName").textContent = session.name + " · " + items.length + "/" + quota;
+        const used = items.reduce((sum, item) => sum + item.bytes, 0);
+        $("accountName").textContent = session.name + " · " + items.length + "/" + quota +
+          " · " + size(used) + " / " + size(storage);
         $("accountControls").replaceChildren(deleteButton(null));
       } else {
         $("pageControls").hidden = !page && !more;
@@ -437,6 +490,7 @@
     }
   };
   $("clipStart").oninput = $("clipEnd").oninput = updateBounds;
+  for (const id of ["withCombat", "withGear", "withBag"]) $(id).onchange = updateBounds;
   for (const edge of ["cutIn", "cutOut"]) {
     $(edge).oninput = () => {
       const low = edge === "cutIn";
@@ -454,6 +508,7 @@
   dialog.oncancel = (event) => { if (busy) event.preventDefault(); };
   dialog.onclose = () => {
     ++version;
+    resetEstimate();
     clearTimeout(searchTimer);
     source = catalog = active = session = resume = modifying = null;
     $("shareAddress").value = "";

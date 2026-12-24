@@ -60,6 +60,44 @@ test("independent permissions reproduce equipment, inferred sources, pickup hist
   }
 });
 
+test("shared clips keep nearby sprites through movement and anonymize players and their drops", () => {
+  const run = reader.sample();
+  const visitor = run.parts[0].events.find(e => e.id === "U2");
+  visitor.fields.name = "Private visitor";
+  for (const combat of [true, false]) {
+    const wire = encode(run, { from: 8200, to: 11000, combat });
+    assert.match(JSON.stringify(wire), /^[\d,\[\]]+$/);
+    const events = decode(wire).parts[0].events.filter(e => e.id === "U2");
+    assert.equal(events.length, 2);
+    assert.equal(events[0].time, 0);
+    const fields = events[0].fields;
+    assert.equal(fields.name, "Player 2");
+    assert.equal(fields.y, 1896);
+    assert.equal(fields.look.name, "Male Warrior");
+    assert.equal(fields.look.race, "Orc");
+    assert.equal(fields.health?.hp, combat ? 420 : undefined);
+    assert.equal(fields.health?.shield, combat ? 30 : undefined);
+    assert.equal(events[1].time, 2000);
+    assert.equal(events[1].fields, null);
+    assert.equal(decode(encode(run, { combat, bag: true })).pickups[0].drop.playerSource, "Player 2");
+  }
+  const after = decode(encode(run, { from: 10200 }));
+  assert.ok(!after.parts[0].events.some(e => e.id === "U2"));
+});
+
+test("legacy position-only markers work and malformed or unapproved player details are rejected", () => {
+  const body = (extra, flags = 1) => [1, 900, flags, [[0, 0, 10, 10], [0, 5, 2, 11, 10, ...extra]]];
+  const old = decode(body([])).parts[0].events[0].fields;
+  assert.equal(old.name, "Player 2");
+  assert.equal(old.look, undefined);
+  assert.equal(old.health, undefined);
+  assert.equal(format.valid(body([0, 0], 0)), true);
+  assert.equal(format.valid(body([24, 8, 150, 200, 0], 0)), false);
+  for (const extra of [[24], [24, 8, 99], [256, 8], [24, 65536], [24, 8, 1, 1, 0],
+    [24, 8, 2, 1, 1], [24, 8, 220, 200, 0], [24, 8, 0, 65536, 0], [24, 8, 50, 200, 65536],
+    [24, 8, 50, 200, 0, 1], [24, "name"]]) assert.equal(format.valid(body(extra)), false);
+});
+
 test("clips rebase timestamps, seed visible actors and health, discard prior movement and future inventory changes", () => {
   const run = reader.sample();
   const wire = encode(run, { from: 17310, to: 21500, bag: true });
@@ -80,6 +118,24 @@ test("clips rebase timestamps, seed visible actors and health, discard prior mov
   assert.throws(() => encode(run, { from: 120, to: 120 }), reader.ReplayError);
   assert.throws(() => encode(run, { from: -1 }), reader.ReplayError);
   assert.throws(() => encode(run, { to: 30001 }), reader.ReplayError);
+});
+
+test("estimates use the uploaded bytes, change with inclusions and clips, and preserve legacy playback", () => {
+  const run = reader.sample();
+  const sizes = [];
+  for (const opts of [{}, { gear: true }, { bag: true }, { combat: false }, { from: 9000, to: 13000 }]) {
+    const text = copy.serialize(run, catalog, opts);
+    assert.equal(text, JSON.stringify(encode(run, opts)));
+    assert.equal(text.length, Buffer.byteLength(text));
+    sizes.push(text.length);
+  }
+  assert.ok(sizes[1] > sizes[0] && sizes[2] > sizes[0] && sizes[3] < sizes[0] && sizes[4] < sizes[0]);
+  run.duration = 3600000;
+  assert.throws(() => copy.serialize(run, catalog), /30 minutes/);
+  const wire = encode(run, { to: 1800000 });
+  assert.equal(wire[1], 1800000);
+  wire[1] = 3600000;
+  assert.equal(decode(wire).duration, 3600000);
 });
 
 test("a clip across a portal starts a fresh scene without retaining actors from another section", () => {
@@ -122,9 +178,9 @@ function service() {
     session["X-Replay-Session"] = (await (await call("GET", "/account")).json()).user.key;
     return session;
   };
-  const create = (days = 7, text = JSON.stringify(encode(reader.sample())), headers) =>
+  const create = (days = 7, text = JSON.stringify(encode(reader.sample())), headers, time = now) =>
     call("POST", path, { "Content-Type":"application/json", "Content-Length":String(Buffer.byteLength(text)),
-      ...(days ? {"X-Replay-Days": String(days)} : {}), ...headers }, text);
+      ...(days ? {"X-Replay-Days": String(days)} : {}), ...headers }, text, time);
   const list = async (query = "") => (await (await call("GET", path + "/public" + query)).json()).items;
   const mine = async () => (await (await call("GET", path + "/mine")).json()).items;
   return {call, create, data, env, login, list, mine};
@@ -185,14 +241,91 @@ test("D1 expiry, quota and scheduled cleanup leave ongoing public links intact",
   const {call, create, env, login, mine} = service();
   delete env.REPLAYS;
   await login();
-  const {id} = await (await create(1)).json();
-  for (let i = 0; i < 24; i++) assert.equal((await create(0, undefined, listed)).status, 201);
-  assert.equal((await create()).status, 409);
-  assert.equal((await call("GET", path + "/" + id, {}, undefined, now + day)).status, 410);
-  await cleanup(env, now + day);
+  for (let i = 0; i < 24; i++) assert.equal((await create(0, undefined, listed, now + i * day / 8)).status, 201);
+  const end = now + 3 * day;
+  const {id} = await (await create(1, undefined, {}, end)).json();
+  const denied = await create(7, undefined, {}, end);
+  assert.equal(denied.status, 409);
+  assert.equal((await denied.json()).limit, "active");
+  assert.equal((await call("GET", path + "/" + id, {}, undefined, end + day)).status, 410);
+  await cleanup(env, end + day);
   assert.equal((await call("GET", path + "/" + id)).status, 404);
   assert.equal((await mine()).length, 24);
+  assert.equal((await create(7, undefined, {}, end + day)).status, 201);
+});
+
+test("rolling limits follow the account across sessions, types of link and deletion", async () => {
+  const {call, create, env, login} = service();
+  delete env.REPLAYS;
+  await login();
+  const { id } = await (await create(0, undefined, listed)).json();
+  await call("PATCH", path + "/" + id, {"X-Replay-Days":"1"});
+  await call("DELETE", path + "/" + id);
+  await login();
+  const concurrent = await Promise.all([create(), create(), create()]);
+  assert.deepEqual(concurrent.map(r => r.status).sort(), [201, 201, 429]);
+  const minute = concurrent.find(r => r.status === 429);
+  assert.equal(minute.headers.get("Retry-After"), "60");
+  assert.equal((await minute.json()).limit, "minute");
+  await login("Mage");
   assert.equal((await create()).status, 201);
+  await login();
+  const uploadAt = elapsed => create(0, undefined, listed, now + elapsed);
+  assert.equal((await uploadAt(59999)).status, 429);
+  for (let i = 1; i <= 7; i++) assert.equal((await uploadAt(i * 60000)).status, 201);
+  const denied = await uploadAt(day - 1);
+  assert.equal(denied.status, 429);
+  assert.equal(denied.headers.get("Retry-After"), "1");
+  assert.deepEqual(await denied.json(), { limit: "day", retryAt: now + day });
+  assert.equal((await uploadAt(day)).status, 201);
+  await cleanup(env, now + day);
+  assert.equal(env.DB.prepare("SELECT count(*) AS n FROM deleted_uploads").bind().first().n, 0);
+});
+
+test("duration and storage include exact boundaries, and allow reuse after deletion or expiry", async () => {
+  // Fill a valid 1 MiB copy with inventory rows, varying the last few digits for exact size.
+  const wire = [1, 1800000, format.flags.bag, [[0, 0, 0, 0]]];
+  const row = [1, format.types.BAG, ...Array(2500).fill(65535)];
+  const rowBytes = JSON.stringify(row).length + 1;
+  let left = 1048576 - JSON.stringify(wire).length;
+  while (left > rowBytes) { wire[3].push(row); left -= rowBytes; }
+  const fields = Math.ceil((left - 7) / 60) * 10;
+  const last = [1, format.types.BAG, ...Array(fields).fill(65535)];
+  for (let i = 2, extra = JSON.stringify(last).length + 1 - left; extra > 0; i++, extra--)
+    last[i] = 1234;
+  wire[3].push(last);
+  const full = JSON.stringify(wire);
+  assert.equal(full.length, 1048576);
+  for (const disk of [true, false]) {
+    const {call, create, env, login, mine} = service();
+    if (!disk) delete env.REPLAYS;
+    await login();
+    const tooLong = await create(1, "[1,1800001,0,[[0,0,0,0]]]");
+    assert.equal(tooLong.status, 413);
+    assert.equal((await tooLong.json()).limit, "duration");
+    assert.equal((await create(1, full + "0")).status, 413);
+    for (let i = 0; i < 5; i++)
+      assert.equal((await create(i ? 0 : 1, full, i ? listed : {}, now + i * 60000)).status, 201);
+    const items = await mine();
+    assert.equal(items.reduce((n, item) => n + item.bytes, 0), 5 * 1048576);
+    const at = now + 300000;
+    const denied = await create(1, undefined, {}, at);
+    assert.equal(denied.status, 409);
+    assert.equal((await denied.json()).limit, "storage");
+    assert.equal((await call("DELETE", path + "/" + items[0].id, {}, undefined, at)).status, 200);
+    assert.equal((await create(0, full, listed, at)).status, 201);
+    assert.equal((await create(1, full, {}, now + day)).status, 201);
+  }
+});
+
+test("a failed local write releases its slot without charging an upload", async () => {
+  const {create, env, login} = service();
+  await login();
+  const put = env.REPLAYS.put;
+  env.REPLAYS.put = () => { throw Error("disk unavailable"); };
+  await assert.rejects(create(), /disk unavailable/);
+  env.REPLAYS.put = put;
+  for (let i = 0; i < 3; i++) assert.equal((await create()).status, 201);
 });
 
 test("live Codex links cross origins only for the hosted viewer and its return links", () => {
@@ -233,7 +366,7 @@ test("hosted viewer routes preserve Codex navigation and do not redirect API cal
   assert.equal((await get("/tools/replay-sharing/worker.mjs")).status, 404);
 });
 
-test("expiration boundaries, scheduled cleanup and account quota", async () => {
+test("expiration boundaries and scheduled cleanup for file-backed shares", async () => {
   const {call, create, data, env, login} = service();
   await login();
   for (const days of [1, 7, 30]) {
@@ -244,11 +377,10 @@ test("expiration boundaries, scheduled cleanup and account quota", async () => {
     assert.equal((await call("GET", url, {}, undefined, expires)).status, 410);
     assert.notEqual((await call("PATCH", url, listed, undefined, expires)).status, 200);
   }
-  for (let i = 3; i < 25; ++i) assert.equal((await create(0, undefined, listed)).status, 201);
-  assert.equal((await create()).status, 409);
-  assert.equal(data.size, 25);
+  assert.equal((await create(0, undefined, listed, now + 60000)).status, 201);
+  assert.equal(data.size, 4);
   await cleanup(env, now + 31 * day);
-  assert.equal(data.size, 22);
+  assert.equal(data.size, 1);
   assert.equal((await call("GET", path + "/mine")).status, 401);
 });
 

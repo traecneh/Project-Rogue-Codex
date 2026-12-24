@@ -1505,6 +1505,14 @@ async function runReplaysSpec(browser, baseUrl) {
     await page.locator("#hint").getByText(/Likely from Unknown Player/).waitFor();
     await page.locator('#hotspots button[aria-label^="Player 2 · Magical Healing Potion · Likely from Player 2"]').focus();
     await page.locator("#hint").getByText(/Likely from Player 2/).waitFor();
+    await page.locator("#hint.nearby-player canvas").waitFor();
+    for (const text of ["Male Warrior", "420 / 500", "30"]) {
+      await page.locator("#hint").getByText(text, {exact: true}).waitFor();
+    }
+    const identity = await page.locator("#hint").innerText();
+    if (!identity.includes("Orc") || !identity.includes("Male")) throw new Error("Missing nearby player identity");
+    await page.keyboard.press("Escape");
+    await page.locator("#hint").waitFor({state: "hidden"});
     const playerMap = await page.locator("#map").boundingBox();
     if (Math.abs(playerMap.width - playerMap.height) > 0.5) throw new Error("Expected a square player map");
     const guard = page.locator('#hotspots button[aria-label^="Elven Guard"]');
@@ -1517,12 +1525,15 @@ async function runReplaysSpec(browser, baseUrl) {
     }
     await guard.focus();
     await page.locator("#hint canvas").waitFor();
+    const grid = page.getByRole("checkbox", {name: "Grid", exact: true});
+    if (!await grid.isChecked()) throw new Error("Expected a visible grid by default");
+    await grid.uncheck();
     await page.locator("#trail").check();
     await page.getByRole("button", {name: "Route View"}).click();
-    await page.locator("#trail").waitFor({state: "hidden"});
+    await page.locator("#mapOverlays").waitFor({state: "hidden"});
     await page.getByRole("button", {name: "Player View"}).click();
-    if (!await page.locator("#trail").isChecked() || await page.locator("#seek").inputValue() !== "9010") {
-      throw new Error("Changing maps should preserve playback time and trail preference");
+    if (await grid.isChecked() || !await page.locator("#trail").isChecked() || await page.locator("#seek").inputValue() !== "9010") {
+      throw new Error("Changing maps should preserve playback time and overlay preferences");
     }
     await page.locator("#log").getByText("Dealt 130 Cold to Orc", {exact: false}).waitFor();
     await page.locator("#chapters").getByText("Last pickup").click();

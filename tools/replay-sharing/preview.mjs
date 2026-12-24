@@ -78,6 +78,12 @@ async function serve(req, res) {
 }
 
 await cleanup(env);
+// Backfill the filtered body size for links made by earlier file-based previews.
+const legacy = env.DB.prepare("SELECT id FROM replays WHERE payload IS NULL AND size_bytes IS NULL").bind().all();
+for (const { id } of legacy.results) {
+  const copy = await bucket.get("shares/" + id);
+  if (copy) env.DB.prepare("UPDATE replays SET size_bytes=? WHERE id=?").bind(Buffer.byteLength(copy.body), id).run();
+}
 setInterval(() => cleanup(env).catch(() => console.error("Cleanup failed")), 60000).unref();
 createServer((req, res) => serve(req, res).catch(err => {
   res.writeHead(err.code === "ENOENT" ? 404 : 400).end();
