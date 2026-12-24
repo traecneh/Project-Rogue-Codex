@@ -13,6 +13,12 @@
         (path === "index.html" || path.startsWith("pages/"))) return codexRoot + path;
     return path;
   }
+
+  // Only the live viewer shares through the Codex. Preview IDs belong to their local server.
+  function replayShareBase() {
+    return window.location.href.startsWith(replayRoot) ? codexRoot + replayPath : window.location.href;
+  }
+
   const PERKS_INDEX_SCHEMA_VERSION = 4;
   const ALLOWLISTS_SCHEMA_VERSION = 5;
   const FORCE_JSON_REFRESH = false;
@@ -661,6 +667,7 @@
     DROP_SOURCES_SCHEMA_VERSION,
     FORCE_JSON_REFRESH,
     pageHref,
+    replayShareBase,
     getAbsoluteUrl,
     buildProjectRogueMapUrl,
     loadReleaseManifest,

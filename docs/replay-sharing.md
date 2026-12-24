@@ -1,6 +1,6 @@
 # Replay sharing
 
-The Codex sidebar, search and Play the Game page link to the [hosted viewer](https://pr-replays.traecneh.workers.dev/pages/General/replays.html). Existing GitHub Pages bookmarks forward replay IDs and timestamps. Opening a local file stays private. Sharing requires an explicit upload.
+The Codex sidebar, search and Play the Game page link to the [hosted viewer](https://pr-replays.traecneh.workers.dev/pages/General/replays.html). Links copied from **Share** and **My replays** use the [Codex URL](https://traecneh.github.io/Project-Rogue-Codex/pages/General/replays.html). It forwards the replay ID and optional timestamp to the viewer. Existing direct links still work. Preview links stay on the local server. Opening a local file stays private. Sharing requires an explicit upload.
 
 ## Local review
 

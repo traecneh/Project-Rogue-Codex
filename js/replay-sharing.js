@@ -46,8 +46,8 @@
     if (!m || (m[1] && Number(m[2]) >= 60)) return NaN;
     return (Number(m[1] || 0) * 60 + Number(m[2])) * 1000 + Number((m[3] || "").padEnd(3, "0"));
   }
-  function address(id, at = 0) {
-    const url = new URL(location.href);
+  function address(id, at = 0, base = location.href) {
+    const url = new URL(base);
     url.search = "";
     url.hash = "replay=" + id + (at > 0 ? "&t=" + at / 1000 : "");
     return url.href;
@@ -276,7 +276,7 @@
     notice("");
   }
   function refreshAddress() {
-    const url = address(active.id, $("linkAt").checked ? active.at : 0);
+    const url = address(active.id, $("linkAt").checked ? active.at : 0, window.RogueCodexUtils.replayShareBase());
     $("shareAddress").value = $("watchShare").href = url;
     notice("");
   }

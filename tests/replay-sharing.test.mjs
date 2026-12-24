@@ -394,6 +394,46 @@ test("live Codex links cross origins only for the hosted viewer and its return l
   assert.equal(pageHref(monster), monster);
 });
 
+test("copied links round-trip through Pages with clip timestamps and keep preview IDs local", () => {
+  const viewer = "/pages/General/replays.html";
+  const pages = "https://traecneh.github.io/Project-Rogue-Codex" + viewer;
+  const hosted = "https://pr-replays.traecneh.workers.dev" + viewer;
+  const id = "b".repeat(32);
+  const location = new URL(hosted + "?discard=1#replay=" + "c".repeat(32) + "&t=7");
+  const window = {location};
+  const fields = new Map();
+  const field = key => {
+    if (!fields.has(key)) fields.set(key, {
+      classList: {toggle() {}}, closest() {return this;}, replaceChildren() {}, showModal() {},
+    });
+    return fields.get(key);
+  };
+  const document = {body: {hasAttribute: () => true}, getElementById: field};
+  const context = {window, document, location, URL, URLSearchParams, ReplayFormat: format,
+    BroadcastChannel: class {}, clearTimeout, fetch: async () => ({ok:false})};
+  runInNewContext(read("js/utils.js"), context);
+  runInNewContext(read("js/replay-sharing.js"), context);
+  const {ReplaySharing} = window;
+  for (const [at, suffix] of [[0, ""], [3010, "&t=3.01"], [14400001, "&t=14400.001"]]) {
+    location.href = hosted + "?discard=1#unrelated";
+    ReplaySharing.open({link: {id, expires: 0}}, at);
+    const hash = "#replay=" + id + suffix;
+    assert.equal(field("shareAddress").value, pages + hash);
+    assert.equal(field("watchShare").href, pages + hash);
+    location.href = field("shareAddress").value;
+    location.replace = url => {location.href = url;};
+    runInNewContext(read("js/replays.js"), {window, location, ReplaySharing});
+    assert.equal(location.href, hosted + hash);
+    assert.equal(ReplaySharing.target().at, at);
+    field("linkAt").checked = false;
+    field("linkAt").onchange();
+    assert.equal(field("shareAddress").value, pages + "#replay=" + id);
+  }
+  location.href = origin + viewer + "?discard=1#unrelated";
+  ReplaySharing.open({link: {id, expires: now + day}}, 3010);
+  assert.equal(field("shareAddress").value, origin + viewer + "#replay=" + id + "&t=3.01");
+});
+
 test("hosted viewer routes preserve Codex navigation and do not redirect API calls", async () => {
   const {env} = service();
   const get = url => worker.fetch(new Request(origin + url), env);
