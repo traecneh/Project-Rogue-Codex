@@ -53,7 +53,7 @@ test("combat shares round-trip anonymous deaths, reductions and periodic effects
   const run = reader.analyze({ health, bags, gears, appearances, lines }, parts, null, 30000);
   const original = reader.summarize(run);
   const body = encode(run);
-  assert.equal(body[0], 2);
+  assert.equal(body[0], 3);
   assert.match(JSON.stringify(body), /^[\d,\[\]]+$/);
   const shared = decode(body), m = reader.summarize(shared);
   assert.equal(shared.deaths.length, 1);
@@ -73,6 +73,50 @@ test("combat shares round-trip anonymous deaths, reductions and periodic effects
   const quiet = decode(encode(run, {combat:false}));
   assert.equal(quiet.lines.length, 0);
   assert.equal(reader.summarize(quiet).recovered, null);
+});
+
+test("objects round-trip without Combat, clip at the cut and never carry names or stale slots", () => {
+  const { OBJECT, EXIT } = format.types;
+  const run = reader.sample();
+  run.parts[0].events = [
+    {time: 0, id: "O5", fields: {...reader.worldObject(0, 1368, 1906), name: "Private text"}},
+    {time: 500, id: "O6", fields: reader.worldObject(37, 1360, 1902)},
+    {time: 900, id: "O6", fields: null},
+    {time: 1200, id: "O5", fields: null},
+    {time: 1300, id: "O5", fields: reader.worldObject(176, 1366, 1900)},
+  ];
+  const body = encode(run, {from: 900, to: 1400, combat: false});
+  assert.equal(body[0], 3);
+  assert.equal(body[2], format.flags.clip);
+  assert.deepEqual(body[3].filter(r => r[1] === OBJECT || r[1] === EXIT), [
+    [0, OBJECT, 5, 1368, 1906, 0], [300, EXIT, OBJECT, 5], [400, OBJECT, 5, 1366, 1900, 176],
+  ]);
+  const events = decode(body).parts[0].events;
+  assert.equal(events[0].fields.name, "Door");
+  assert.equal(events[1].fields, null);
+  assert.equal(events[2].fields.name, "Table");
+  assert.equal(events[2].id, "O5");
+  assert.equal(decode(encode(run, {from: 1200, to: 1299})).parts[0].events.length, 0);
+});
+
+test("old portal links still play and only v3 accepts bounded numeric scenery records", () => {
+  const { START, OBJECT, PORTAL, EXIT } = format.types;
+  const body = (v, ...rows) => [v, 100, 0, [[0, START, 10, 20], ...rows]];
+  for (const v of [1, 2]) {
+    const old = decode(body(v, [0, PORTAL, 1, 12, 21], [100, EXIT, PORTAL, 1]));
+    assert.equal(old.parts[0].events[0].fields.portal, true);
+    assert.equal(old.parts[0].events[1].id, "P1");
+    assert.equal(format.valid(body(v, [0, OBJECT, 1, 12, 21, 0])), false);
+    assert.equal(format.valid(body(v, [0, EXIT, OBJECT, 1])), false);
+  }
+  for (const fields of [[1, 12, 21], [1, 12, 21, 0, 0], [1, 12, 21, "text"], [65536, 1, 1, 0],
+    [1, 8192, 0, 0], [1, 0, 4096, 0], [1, 0, 1, 65536]]) {
+    assert.equal(format.valid(body(3, [0, OBJECT, ...fields])), false);
+  }
+  assert.equal(format.valid(body(3, [0, EXIT, OBJECT, 65536])), false);
+  assert.equal(format.valid(body(3, [0, EXIT, 10, 5])), false);
+  assert.equal(format.valid(body(3, [0, format.types.DEATH])), false);
+  assert.equal(format.valid(body(3, [0, format.types.STANDALONE, 7, 100])), false);
 });
 
 test("legacy links play without inventing recovery and new combat records require permission", () => {

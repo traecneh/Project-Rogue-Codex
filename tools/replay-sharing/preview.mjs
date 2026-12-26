@@ -66,7 +66,7 @@ async function serve(req, res) {
   }
   if (!["GET", "HEAD"].includes(req.method)) return res.writeHead(405).end();
   const path = decodeURIComponent(url.pathname).slice(1) || "index.html";
-  const type = types[extname(path).toLowerCase()];
+  const type = path === "data/replay-terrain.bin" ? "application/octet-stream" : types[extname(path).toLowerCase()];
   if (!type || !/^(?:index\.html$|nav\.html$|(?:pages|js|css|images|data)\/)/.test(path) ||
       path.includes("\\") || path.includes(":") || path.split("/").some(s => s.startsWith(".")))
     return res.writeHead(404).end();

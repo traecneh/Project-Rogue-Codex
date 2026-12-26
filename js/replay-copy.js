@@ -3,10 +3,16 @@
   "use strict";
   const { types: T, flags, elements, effects, valid, maxBytes } = ReplayFormat;
   const { lastAt, inventoryItem, playerAppearance, nearbyPlayer, analyze, ReplayError } = ReplayReader;
-  const prefixes = { [T.MOB]: "M", [T.PLAYER]: "U", [T.NPC]: "", [T.PORTAL]: "P", [T.LOOT]: "L" };
+  const prefixes = { [T.MOB]: "M", [T.PLAYER]: "U", [T.NPC]: "", [T.PORTAL]: "P", [T.LOOT]: "L", [T.OBJECT]: "O" };
   const idFor = (type, n) => type === T.NPC ? n : prefixes[type] + n;
   const numbers = (key) => key.split("/").map(Number);
-  const typeOf = (a) => a.mob ? T.MOB : a.player ? T.PLAYER : a.ground ? T.LOOT : a.portal ? T.PORTAL : T.NPC;
+  function typeOf(a) {
+    if (a.object) return T.OBJECT;
+    if (a.mob) return T.MOB;
+    if (a.player) return T.PLAYER;
+    if (a.ground) return T.LOOT;
+    return a.portal ? T.PORTAL : T.NPC;
+  }
   const tooLarge = "Over " + maxBytes / 1048576 + " MiB. Shorten the clip or leave out inventory.";
 
   function prepare(run, catalog, { from = 0, to = run.duration, combat = true, gear = false, bag = false } = {}) {
@@ -54,7 +60,7 @@
           fields.push(a.look.override, a.look.base);
           if (combat && a.health) fields.push(a.health.hp, a.health.max, a.health.shield);
         }
-        if (type === T.NPC) fields.push(a.kind);
+        if (type === T.NPC || type === T.OBJECT) fields.push(a.kind);
         if (type === T.LOOT) fields.push(...numbers(a.key));
         add(time, ...fields);
       }
@@ -74,7 +80,7 @@
           if (prev && time > from) add(time, T.EXIT, typeOf(prev), typeof id === "number" ? id : Number(id.slice(1)));
           actors.delete(id);
         } else if ("x" in fields && (prev || fields.portal || "name" in fields)) {
-          const next = fields.ground || fields.mob || fields.player ? fields : { ...prev, ...fields };
+          const next = fields.ground || fields.mob || fields.player || fields.object ? fields : { ...prev, ...fields };
           actors.set(id, next);
           if (time > from) actor(time, id, next);
         }
@@ -116,7 +122,7 @@
       }
     }
     rows.sort((a, b) => a[0] - b[0]);
-    const body = [2, to - from, options, rows];
+    const body = [3, to - from, options, rows];
     if (!valid(body)) throw new ReplayError("This recording contains unsupported replay data.");
     // Numeric JSON is ASCII. The string length is the exact UTF-8 body size.
     const text = JSON.stringify(body);
@@ -155,7 +161,9 @@
         }
         (type === T.BAG ? data.bags : data.gears).push({ time, rows: items });
       } else if (type === T.EXIT) part.events.push({ time, id: idFor(a, b), fields: null });
-      else if (type >= T.MOB && type <= T.LOOT) {
+      else if (type === T.OBJECT) {
+        part.events.push({ time, id: idFor(type, a), fields: ReplayReader.worldObject(d, b, c) });
+      } else if (type >= T.MOB && type <= T.LOOT) {
         const fields = { x: b, y: c, name: "" };
         if (type === T.PLAYER) {
           const look = row.length >= 7 ? playerAppearance(d, e) : undefined;

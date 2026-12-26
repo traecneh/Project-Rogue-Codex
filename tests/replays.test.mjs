@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
-import { deflateSync } from "node:zlib";
+import { deflateSync, gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
 
 const window = {};
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
@@ -13,13 +14,72 @@ const analysis = window.ReplayAnalysis;
 const world = JSON.parse(read("data/replay-world.json"));
 reader.setCatalog({ ...world, items: JSON.parse(read("data/replay-items.json")) });
 
-test("sprite references cover both client ID spaces and fit the bundled 16px sheet", () => {
+test("terrain covers both world halves, clips edges and reuses chunks across cameras", () => {
+  const encoded = readFileSync(new URL("../data/replay-terrain.bin", import.meta.url));
+  const png = readFileSync(new URL("../images/replay-tiles.png", import.meta.url));
+  assert.equal(createHash("sha256").update(encoded).update(png).digest("hex").slice(0, 12), world.terrainRevision);
+  const data = gunzipSync(encoded);
+  const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+  const sheet = { naturalWidth: png.readUInt32BE(16), naturalHeight: png.readUInt32BE(20) };
+  let built = 0, allocated = 0;
+  const document = { createElement(tag) {
+    assert.equal(tag, "canvas");
+    allocated++;
+    const cells = new Map();
+    return { cells, getContext() {
+      built++;
+      return { drawImage(image, sx, sy, sw, sh, x, y) {
+        assert.equal(image, sheet);
+        cells.set(x / 16 + "," + y / 16, (sy / 16) * 32 + sx / 16);
+      } };
+    } };
+  } };
+  const env = { window: {}, document };
+  runInNewContext(read("js/replay-terrain.js"), env);
+  const { create } = env.window.ReplayTerrain;
+  const draw = create(buffer, sheet);
+  function center(x, y) {
+    let value;
+    const scale = 21;
+    draw({
+      canvas: { width: scale * 29 }, save() {}, resetTransform() {}, restore() {},
+      drawImage(image, left, top, w, h) {
+        assert.equal(w, scale * 16);
+        assert.equal(h, w);
+        const i = 14 - left / scale, j = 14 - top / scale;
+        if (i >= 0 && i < 16 && j >= 0 && j < 16) value = image.cells.get(i + "," + j);
+      },
+    }, x - 14, y - 14, 29);
+    return value;
+  }
+  assert.equal(center(1385, 1894), 736); // Bank floor
+  const initial = built;
+  assert.equal(center(1385, 1894), 736);
+  assert.equal(built, initial);
+  assert.equal(center(1376, 1886), 646); // Wall
+  assert.equal(center(1378, 1886), 645); // Window
+  assert.equal(center(1395, 1886), 8); // Road
+  assert.equal(center(1391, 1887), 32); // Grass
+  assert.equal(center(7160, 704), 59); // Underground
+  assert.equal(center(0, 0), 614);
+  assert.equal(center(8191, 4095), 0);
+  assert.equal(center(-1, 0), undefined);
+  assert.equal(center(8192, 4096), undefined);
+  for (let x = 1300; x <= 1600; x += 32) center(x, 1894);
+  assert.ok(built > allocated && allocated <= 32);
+  assert.equal(center(1385, 1894), 736);
+  assert.throws(() => create(buffer.slice(2), sheet), /layout/);
+  new DataView(buffer).setUint16(0, 65535, true);
+  assert.throws(() => create(buffer, sheet), /reference/);
+});
+
+test("sprite references cover character and object IDs and fit the bundled 16px sheet", () => {
   const png = readFileSync(new URL("../images/replay-sprites.png", import.meta.url));
   const width = png.readUInt32BE(16),
     height = png.readUInt32BE(20);
   assert.equal(width % 16, 0);
   assert.equal(height % 16, 0);
-  for (const group of ["monsters", "npcs", "players", "overrides"]) {
+  for (const group of ["monsters", "npcs", "players", "overrides", "objects"]) {
     if (world[group]) assert.deepEqual(Object.keys(world.sprites[group]), Object.keys(world[group]));
     for (const sequence of Object.values(world.sprites[group])) {
       assert.ok(sequence.length > 0);
@@ -29,6 +89,11 @@ test("sprite references cover both client ID spaces and fit the bundled 16px she
     }
   }
   assert.notDeepEqual(world.sprites.monsters[109], world.sprites.npcs[109]);
+  assert.equal(world.objects[0], "Door");
+  assert.equal(world.objects[177], "Table");
+  assert.equal(new Set([176, 177, 178].map(id => world.sprites.objects[id][0])).size, 3);
+  assert.equal(world.sprites.objects[37].length, 2);
+  for (const id of [26, 27, 30, 31]) assert.equal(world.sprites.objects[id].length, 4);
   assert.equal(Object.keys(world.sprites.players).length, 16);
   assert.equal(world.overrideNames[57], "Rune Warrior");
   assert.equal(world.overrideNames[73], "Hells Warden");
@@ -73,6 +138,33 @@ function recording(records, version = 2, size) {
   header.writeUInt32LE(size ?? body.length, 8);
   return new File([header, deflateSync(body)], "test.rpl");
 }
+
+test("world objects have independent slots, exact tiles, exits and reuse including door type zero", async () => {
+  function scenery(slot, kind, x, y) {
+    const bytes = Buffer.alloc(kind == null ? 8 : 16);
+    bytes.writeUInt16BE(kind == null ? 0x0702 : 0x0701, 2);
+    bytes.writeUInt16LE(slot, 4);
+    if (kind != null) {
+      bytes.writeUInt16LE(kind, 8);
+      bytes.writeUInt16LE(x, 10);
+      bytes.writeUInt16LE(y, 12);
+      bytes.writeUInt16LE(1, 14);
+    }
+    return record(3, bytes);
+  }
+  const clip = await reader.parse(recording([
+    state(), scenery(1, 0, 16, 46), scenery(2, 177, 36, 60),
+    scenery(3, 68, 8192, 100), scenery(4, 68, 10, 4096),
+    time(300), scenery(1), time(400), scenery(1, 26, 44, 74), time(500), record(9),
+  ]));
+  assert.deepEqual(JSON.parse(JSON.stringify(clip.parts[0].events)), [
+    { time: 0, id: "O1", fields: { object: true, kind: 0, x: 16, y: 46, name: "Door" } },
+    { time: 0, id: "O2", fields: { object: true, kind: 177, x: 36, y: 60, name: "Table" } },
+    { time: 300, id: "O1", fields: null },
+    { time: 400, id: "O1", fields: { object: true, kind: 26, x: 44, y: 74, name: "Large Portal" } },
+  ]);
+  assert.equal(clip.pickups.length + clip.kills.length, 0);
+});
 
 test("portal jumps split the route and noncombat rates have no denominator", async () => {
   const { entry, exit, from, to } = world.portals[0];

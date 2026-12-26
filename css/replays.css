@@ -743,6 +743,14 @@
   height: 34px;
   image-rendering: pixelated;
 }
+#hint.scenery:not([hidden]) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  width: max-content;
+}
+#hint.scenery canvas {
+  grid-row: span 2;
+}
 #hint.nearby-player {
   border-color: #558cc1;
   background: #0b1829;

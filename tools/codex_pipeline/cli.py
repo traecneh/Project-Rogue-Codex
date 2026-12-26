@@ -246,6 +246,7 @@ VALIDATED_SCRIPT_PATHS = [
     REPO_ROOT / "js" / "replay-timeline.js",
     REPO_ROOT / "js" / "replay-analysis.js",
     REPO_ROOT / "js" / "replay-duel.js",
+    REPO_ROOT / "js" / "replay-terrain.js",
     REPO_ROOT / "js" / "replays.js",
     REPO_ROOT / "js" / "weapons-page.js",
     REPO_ROOT / "js" / "armors-page.js",

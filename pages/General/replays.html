@@ -13,24 +13,25 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-24-combat-analysis" />
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-25-replay-terrain" />
 
-    <script src="js/utils.js?v=codex-2026-12-24-combat-analysis" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-24-combat-analysis" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-24-combat-analysis" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-24-combat-analysis" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-24-combat-analysis" defer></script>
-    <script src="js/replay-reader.js?v=codex-2026-12-24-combat-analysis" defer></script>
-    <script src="js/replay-format.js?v=codex-2026-12-24-combat-analysis" defer></script>
-    <script src="js/replay-copy.js?v=codex-2026-12-24-combat-analysis" defer></script>
-    <script src="js/replay-sharing.js?v=codex-2026-12-24-combat-analysis" defer></script>
-    <script src="js/replay-analysis.js?v=codex-2026-12-24-combat-analysis" defer></script>
-    <script src="js/replay-timeline.js?v=codex-2026-12-24-combat-analysis" defer></script>
-    <script src="js/replay-duel.js?v=codex-2026-12-24-combat-analysis" defer></script>
-    <script src="js/replays.js?v=codex-2026-12-24-combat-analysis" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-24-combat-analysis" />
-    <script src="js/refresh.js?v=codex-2026-12-24-combat-analysis" defer></script>
-    <link rel="stylesheet" href="css/replays.css?v=codex-2026-12-24-combat-analysis" />
+    <script src="js/utils.js?v=codex-2026-12-25-replay-terrain" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-25-replay-terrain" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-25-replay-terrain" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-25-replay-terrain" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-25-replay-terrain" defer></script>
+    <script src="js/replay-reader.js?v=codex-2026-12-25-replay-terrain" defer></script>
+    <script src="js/replay-format.js?v=codex-2026-12-25-replay-terrain" defer></script>
+    <script src="js/replay-copy.js?v=codex-2026-12-25-replay-terrain" defer></script>
+    <script src="js/replay-sharing.js?v=codex-2026-12-25-replay-terrain" defer></script>
+    <script src="js/replay-analysis.js?v=codex-2026-12-25-replay-terrain" defer></script>
+    <script src="js/replay-timeline.js?v=codex-2026-12-25-replay-terrain" defer></script>
+    <script src="js/replay-duel.js?v=codex-2026-12-25-replay-terrain" defer></script>
+    <script src="js/replay-terrain.js?v=codex-2026-12-25-replay-terrain" defer></script>
+    <script src="js/replays.js?v=codex-2026-12-25-replay-terrain" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-25-replay-terrain" />
+    <script src="js/refresh.js?v=codex-2026-12-25-replay-terrain" defer></script>
+    <link rel="stylesheet" href="css/replays.css?v=codex-2026-12-25-replay-terrain" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
@@ -114,7 +115,7 @@
                   <small id="uploadPolicy"></small>
                 </details>
                 <p id="uploadHint" role="status" hidden></p>
-                <p>Includes the map, movement, ground items, player appearances and your HP. Combat adds hits, effects, deaths and nearby players’ HP and shields. Names and raw messages stay out.</p>
+                <p>Includes the map, objects, movement, ground items, player appearances and your HP. Combat adds hits, effects, deaths and nearby players’ HP and shields. Names and raw messages stay out.</p>
                 <p id="primaryOnly" hidden>Only recording A will be shared.</p>
               </div>
               <div class="segmented" role="group" aria-label="Visibility">
@@ -246,7 +247,7 @@
               </div>
               <div id="mapwrap">
                 <canvas id="map" aria-label="Player View, 29 by 29 tiles"></canvas>
-                <div id="hotspots" aria-label="Nearby characters"></div>
+                <div id="hotspots" aria-label="Nearby characters, items and objects"></div>
                 <div id="hint" role="tooltip" hidden></div>
               </div>
               <div id="near" aria-live="off"></div>

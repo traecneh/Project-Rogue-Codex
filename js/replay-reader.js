@@ -19,6 +19,11 @@
   const mobName = (id) => replayCatalog.monsters[id] || "Monster " + id;
   const goldKey = "3/20/0";
   const viewRadius = 14;
+  function worldObject(kind, x, y) {
+    // An instance slot can be reused. Resolve its label from the template,
+    // including type zero (Door), never from a recording's custom text.
+    return { object: true, kind, x, y, name: replayCatalog.objects?.[kind] || "Object " + kind };
+  }
   function locationAt(point) {
     const areas = replayCatalog.locales;
     const x = Math.floor(point.x / 16);
@@ -879,9 +884,11 @@
           const name = decoder.decode(data.subarray(7, 32)).split("\0")[0];
           if (/^[a-zA-Z0-9 .'-]{1,25}$/.test(name)) event(u16(4), { name });
         }
-        if (type === 0x0701 && n === 16 && [24, 26, 28].includes(u16(8)))
-          event("P" + u16(4), { ...xy(10), portal: true });
-        if (type === 0x0702 && n === 8) event("P" + u16(4), null);
+        if (type === 0x0701 && n === 16) {
+          const { x, y } = xy(10);
+          if (x < 8192 && y < 4096) event("O" + u16(4), worldObject(u16(8), x, y));
+        }
+        if (type === 0x0702 && n === 8) event("O" + u16(4), null);
       }
     });
     requireValid(ended && time > 0 && parts.length > 0 && parts[0].time === 0);
@@ -918,12 +925,16 @@
       act(time, id, { x, y, key, name, img, ground: true });
     };
     act(0, 1, { x: 1358, y: 1901, kind: 75, name: "" });
+    act(0, "O1", worldObject(0, 1368, 1906));
     loot(1960, "L3", 1372, 1895, "3/20/7"); // Already on the eastern edge.
     act(2100, "M1", { x: 1371, y: 1894, mob: true, kind: 109, hp: 130, max: 130, name: "" });
     act(3300, "U2", nearbyPlayer(2, { x: 1370, y: 1897 }, playerAppearance(24, 8),
       { hp: 420, max: 500, shield: 30 }));
     loot(4000, "L4", 1370, 1896, "3/20/5");
     act(4800, "M2", { x: 1375, y: 1892, mob: true, kind: 112, hp: 240, max: 240, name: "" });
+    act(4900, "O2", worldObject(37, 1375, 1894));
+    [176, 177, 177, 178].forEach((kind, i) =>
+      act(5880, "O" + (i + 3), worldObject(kind, 1376 + i, 1896)));
     act(6420, "M1", { x: 1370, y: 1895 });
     act(8100, "U2", { x: 1370, y: 1896 });
     act(9010, "M1", null);
@@ -982,6 +993,7 @@
     viewRadius,
     analyze,
     inventoryItem,
+    worldObject,
     playerAppearance,
     nearbyPlayer,
     loadCatalog,

@@ -42,7 +42,11 @@ Opening a file, signing in and editing a clip leave the original recording in th
 
 Local playback uses nearby character names when available. Shared copies assign a numbered label to each encounter. They include nearby players’ base and active appearances when recorded. Combat is on by default and includes nearby HP and overshield when available. Older links and movement-only sightings use a blue marker. Gear and backpack are opt-in for the recording player. Backpack includes pickup history and gold. Only recording A can be shared during comparison. Missing data and clip boundaries can change inferred kills, pickups and other totals. Shared recordings do not update drop tables.
 
-Shared format v2 preserves timed effects, logged reductions and anonymous death markers when Combat is enabled. Version 1 links still play, but some effects and deaths were never saved. The analyzer leaves recovery and death counts unavailable on those links and on shares without Combat. The shared validator must be updated on the Worker alongside the viewer before publishing this change.
+Terrain comes from the Codex's current client snapshot and adds no bytes to uploads. Player View and synchronized duels use the same terrain files. Older replays may show newer roads or buildings. Route View uses the simplified map, which also serves as a fallback if detailed terrain fails to load.
+
+Shared format v3 includes recorded world objects in the map data, even with Combat off. The viewer saves numeric template and instance IDs, tile positions and timed arrivals and departures. A clip starts with the objects present at the cut. Player View draws their sprites with approximate animation timing. Route View keeps the large portal markers. Version 1 and 2 links show detailed terrain and retain their original portal markers, but lack recorded furniture and other objects.
+
+Version 2 introduced timed effects, logged reductions and anonymous death markers when Combat is enabled. Version 1 links lack some effects and deaths. The analyzer leaves recovery and death counts unavailable on those links and on shares without Combat. Update the shared validator on the Worker alongside the viewer when publishing a format change.
 
 The viewer streams Project Rogue v2 `.rpl` files locally. Playback, comparison and analysis have no Codex size or duration limit. Very large recordings still need enough browser memory for the decoded events. The game may limit recording time separately.
 

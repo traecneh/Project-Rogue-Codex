@@ -12,7 +12,8 @@
     return;
   }
   const $ = (id) => document.getElementById(id);
-  const atlas = new Image();
+  const routeMap = new Image();
+  let drawTerrain, terrainPending = false;
   const sprites = new Image();
   const lootImages = new Map();
   const { ReplayReader } = window;
@@ -223,6 +224,7 @@
   }
   function setCamera(next) {
     playerView = next;
+    if (!next) loadRouteMap();
     $("deck").classList.toggle("player-view", next);
     $("mapOverlays").hidden = !next;
     $("map").setAttribute(
@@ -458,6 +460,7 @@
       const entry = btn.info;
       const compact = entry.details && zone.clientHeight < 440;
       tip.classList.toggle("nearby-player", !!entry.details);
+      tip.classList.toggle("scenery", !!entry.object);
       tip.classList.toggle("compact-player", !!compact);
       tip.replaceChildren(node("strong", entry.name));
       if (entry.sprite != null) {
@@ -491,13 +494,15 @@
       tip.style.top = Math.max(4, Math.min(top, bottom)) + "px";
     }
     for (const m of markers) {
-      const role = npcRole(m.kind);
+      const role = m.object ? m.name : npcRole(m.kind);
       // Loot markers come first. An actor on the same tile can cover the
       // ground button, so include the loot in the actor's tooltip too.
       const tile = m.x + ", " + m.y;
       if (role === "Loot") loot.set(tile, [m.name, m.source].filter(Boolean).join(" · "));
-      if (!counts.has(role)) counts.set(role, { count: 0, sprite: m.sprite });
-      counts.get(role).count++;
+      if (!m.object) {
+        if (!counts.has(role)) counts.set(role, { count: 0, sprite: m.sprite });
+        counts.get(role).count++;
+      }
       const key = m.id + "-" + m.kind;
       wanted.add(key);
       let btn = current.get(key);
@@ -521,7 +526,7 @@
       const prefix = m.source || (name === role || name.startsWith(role + " · ") || m.player ? "" : role);
       const extra = [prefix, role !== "Loot" && loot.get(tile), m.onCenter && "On your tile", tile].filter(Boolean).join(" · ");
       const details = m.player ? playerDetails(m) : null;
-      btn.info = { name, extra, details, look: m.look, x: m.left, y: m.top, sprite: m.sprite };
+      btn.info = { name, extra, details, object: m.object, look: m.look, x: m.left, y: m.top, sprite: m.sprite };
       btn.setAttribute("aria-label", [name, extra, ...(details || []).map(pair => pair.join(" "))].join(" · "));
       btn.style.left = m.left + "px";
       btn.style.top = m.top + "px";
@@ -668,6 +673,25 @@
     duelPlayer?.redraw();
   }
 
+  function loadRouteMap() {
+    if (!routeMap.src) routeMap.src = "images/replay-map.png";
+  }
+
+  async function loadTerrain() {
+    if (drawTerrain || terrainPending) return;
+    terrainPending = true;
+    try {
+      drawTerrain = await window.ReplayTerrain.load(replayCatalog.terrainRevision);
+    } catch {
+      loadRouteMap();
+      if (clip && !$("status").textContent)
+        $("status").textContent = "Detailed terrain unavailable. Using the simplified map.";
+    } finally {
+      terrainPending = false;
+    }
+    redrawScenes();
+  }
+
   // A duel has two independent actor streams. Keep the viewer's overlays and
   // hit targets attached only to its own canvas.
   function drawScene(run, position, canvas, cache, force, playerView = true) {
@@ -729,10 +753,12 @@
     if (interactive && changed) $("hotspots").style.setProperty("--hit-size", (playerView ? scale : 19) + "px");
     ctx.fillStyle = "#101a23";
     ctx.fillRect(0, 0, w, h);
-    if (atlas.naturalWidth) {
+    if (playerView && drawTerrain) {
+      drawTerrain(ctx, originX, originY, viewTiles);
+    } else if (routeMap.naturalWidth) {
       ctx.globalAlpha = playerView ? 0.82 : 0.64;
       ctx.drawImage(
-        atlas,
+        routeMap,
         originX,
         originY,
         playerView ? viewTiles : w / scale,
@@ -815,8 +841,21 @@
     }
     const marks = [],
       nearby = [],
+      scenery = new Map(),
       piles = new Map();
+    // Draw objects before loot and characters. All sections of a multi-tile
+    // object (such as a portal) must share a frame, regardless of instance ID.
     for (const a of actors.values()) {
+      if (a.object && playerView && sprites.naturalWidth && inView(a)) {
+        const frames = replayCatalog.sprites?.objects?.[a.kind];
+        if (!frames?.length) continue;
+        const left = X(a.x), top = Y(a.y);
+        paintCell(ctx, frames[frame % frames.length], left - scale / 2, top - scale / 2, scale);
+        if (interactive && changed) {
+          const tile = a.x + "," + a.y;
+          scenery.set(tile, { ...a, id: "O" + tile, left, top, sprite: frames[0] });
+        }
+      }
       if (!a.ground || !inView(a)) continue;
       const key = a.x + "," + a.y;
       if (!piles.has(key)) piles.set(key, { x: a.x, y: a.y, items: [] });
@@ -855,6 +894,9 @@
     for (const [id, a] of actors) {
       if (nearby.length >= maxMarkers) break;
       if (a.ground || !inView(a)) continue;
+      // Route View uses a single diamond at the top-left of each large portal.
+      // Older shared copies only have the diamond, even in Player View.
+      if (a.object && (playerView || (a.kind !== 24 && a.kind !== 26))) continue;
       if (a.player) {
         // Keep both characters visible when they share a tile.
         const onCenter = a.x === current.x && a.y === current.y;
@@ -884,7 +926,7 @@
           } else dot(left, top, 8.5, "transparent", "#f7c9b6", 1.5);
           marks.push({ ...a, name: role + " · " + fmt(a.hp) + " HP" });
         }
-      } else if (a.portal) {
+      } else if (a.portal || a.object) {
         const x = X(a.x + 0.5),
           y = Y(a.y + 0.5),
           radius = Math.max(10, scale * 1.22);
@@ -909,7 +951,12 @@
         if (a.name) marks.push(a);
       }
     }
-    if (interactive && changed) showNearby(nearby);
+    if (interactive && changed) {
+      // Scenery never takes a hover target away from a character or item.
+      scenery.delete(current.x + "," + current.y);
+      for (const m of nearby) scenery.delete(m.x + "," + m.y);
+      showNearby(nearby.concat([...scenery.values()].slice(0, maxMarkers - nearby.length)));
+    }
     ctx.font = '600 12px "Segoe UI", sans-serif';
     const labels = [];
     const gap = playerView ? scale / 2 : 7;
@@ -1655,7 +1702,7 @@
     }
     preparePanels();
     openView(false);
-    if (!atlas.naturalWidth) atlas.src = "images/replay-map.png";
+    loadTerrain();
     if (!sprites.naturalWidth)
       sprites.src =
         "images/replay-sprites.png?v=" +
@@ -1779,7 +1826,7 @@
     }
   });
   new ResizeObserver(() => render(true)).observe(canvas);
-  atlas.onload = redrawScenes;
+  routeMap.onload = redrawScenes;
   sprites.onload = () => {
     if (duelPlayer) duelPlayer.redraw();
     else if (clip && !$("analysis").hidden) renderAnalysis(true);
@@ -1788,7 +1835,8 @@
   sprites.onerror = () => {
     if (clip) $("status").textContent = "Sprite images unavailable. Showing character markers.";
   };
-  atlas.onerror = () => {
-    if (clip) $("status").textContent = "Map unavailable. Replay markers still work.";
+  routeMap.onerror = () => {
+    routeMap.removeAttribute("src");
+    if (clip) $("status").textContent = "Simplified map unavailable. Replay markers still work.";
   };
 })();

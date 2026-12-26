@@ -13,7 +13,7 @@ if (!source.includes("<body data-local-replay>") || !source.includes("Local prev
   throw Error("Replay viewer template changed. Check hosting markers.");
 const files = new Set([
   viewer, "nav.html", "data/browser-release.json", "data/search-index.json",
-  "data/replay-world.json", "data/replay-items.json", "_headers",
+  "data/replay-world.json", "data/replay-items.json", "data/replay-terrain.bin", "images/replay-tiles.png", "_headers",
 ]);
 for (const match of source.matchAll(/(?:src|href)="((?:js|css)\/[\w-]+\.(?:js|css))[?"]/g)) files.add(match[1]);
 const images = execFileSync("git", ["ls-files", "-z", "--", "images"], { cwd: root, encoding: "utf8" });

@@ -1476,6 +1476,10 @@ async function runReplaysSpec(browser, baseUrl) {
   const page = await browser.newPage();
   page.setDefaultTimeout(timeoutMs);
   const errors = [];
+  let routeMapRequested = false;
+  page.on("request", request => {
+    if (new URL(request.url()).pathname.endsWith("/images/replay-map.png")) routeMapRequested = true;
+  });
   page.on("pageerror", (error) => errors.push(formatError(error)));
   try {
     await page.goto(joinUrl(baseUrl, "/pages/General/replays.html"), { waitUntil: "load" });
@@ -1525,13 +1529,33 @@ async function runReplaysSpec(browser, baseUrl) {
     }
     await guard.focus();
     await page.locator("#hint canvas").waitFor();
+    const counter = page.locator('#hotspots button[aria-label="Table · 1376, 1896"]');
+    await counter.focus();
+    await page.locator("#hint").getByText("Table", { exact: true }).waitFor();
+    if (await page.locator('#hotspots button[aria-label^="Table ·"]').count() !== 4 ||
+        (await page.locator("#near").innerText()).includes("Table")) {
+      throw new Error("Expected four counter tiles outside the nearby roster");
+    }
     const grid = page.getByRole("checkbox", {name: "Grid", exact: true});
     if (!await grid.isChecked()) throw new Error("Expected a visible grid by default");
     await grid.uncheck();
+    // The sample's top-left tile is a textured wall, clear of actors and loot.
+    // A flat minimap or an empty canvas would give us a single color here.
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector("#map");
+      const side = canvas.width / 29 - 2;
+      const pixels = canvas.getContext("2d").getImageData(1, 1, side, side);
+      return new Set(new Uint32Array(pixels.data.buffer)).size >= 3;
+    });
+    if (routeMapRequested) throw new Error("Player View fetched the simplified route map");
     await page.locator("#trail").check();
+    const routeMap = page.waitForResponse(response => new URL(response.url()).pathname.endsWith("/images/replay-map.png"));
     await page.getByRole("button", {name: "Route View"}).click();
+    if (!(await routeMap).ok()) throw new Error("Route map unavailable");
     await page.locator("#mapOverlays").waitFor({state: "hidden"});
+    await counter.waitFor({ state: "detached" });
     await page.getByRole("button", {name: "Player View"}).click();
+    await counter.waitFor();
     if (await grid.isChecked() || !await page.locator("#trail").isChecked() || await page.locator("#seek").inputValue() !== "9010") {
       throw new Error("Changing maps should preserve playback time and overlay preferences");
     }
