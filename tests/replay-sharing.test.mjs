@@ -158,18 +158,28 @@ test("independent permissions reproduce equipment, inferred sources, pickup hist
   }
 });
 
-test("shared clips keep nearby sprites through movement and anonymize players and their drops", () => {
+test("shared clips keep sprites but omit player names and guild tags even at a mid-encounter cut", () => {
   const run = reader.sample();
   const visitor = run.parts[0].events.find(e => e.id === "U2");
+  run.localPlayer = { name: "Recorder", guildTag: "HOME" };
   visitor.fields.name = "Private visitor";
+  visitor.fields.guildTag = "TEAM";
+  run.opponentLabels = new Map([["Private visitor", "TEAM Private visitor"]]);
   for (const combat of [true, false]) {
-    const wire = encode(run, { from: 8200, to: 11000, combat });
+    const options = { from: 8200, to: 11000, combat };
+    const wire = encode(run, options);
+    assert.deepEqual(wire, encode(reader.sample(), options));
     assert.match(JSON.stringify(wire), /^[\d,\[\]]+$/);
-    const events = decode(wire).parts[0].events.filter(e => e.id === "U2");
+    const shared = decode(wire);
+    assert.equal(shared.localPlayer, undefined);
+    assert.equal(shared.opponentLabels, undefined);
+    const events = shared.parts[0].events.filter(e => e.id === "U2");
     assert.equal(events.length, 2);
     assert.equal(events[0].time, 0);
     const fields = events[0].fields;
     assert.equal(fields.name, "Player 2");
+    assert.equal(fields.guildTag, undefined);
+    assert.equal(reader.playerLabel(fields), "Player 2");
     assert.equal(fields.y, 1896);
     assert.equal(fields.look.name, "Male Warrior");
     assert.equal(fields.look.race, "Orc");

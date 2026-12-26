@@ -1,7 +1,7 @@
 // One time scale per recording. Opponent filters affect damage, never recorded HP.
 (() => {
   "use strict";
-  const { indexAt, lastAt } = window.ReplayReader;
+  const { indexAt, lastAt, opponentLabel } = window.ReplayReader;
   const colors = { health: "#78dbad", shield: "#69dcf3", dealt: "#83c3ff", taken: "#ff927f",
     status: "#cd9ffc", death: "#ff6775" };
   const fmt = (n) => n.toLocaleString("en-US");
@@ -157,7 +157,7 @@
       const notes = [];
       if (entry.attack) {
         notes.push(fmt(entry.value) + (entry.element ? " " + entry.element : "") +
-          (outgoing ? " to " : " from ") + entry.who);
+          (outgoing ? " to " : " from ") + opponentLabel(run, entry.who));
         if (entry.crit) notes.push("Critical");
         if (entry.kill) notes.push("Likely kill");
         for (const fx of entry.effects || []) if (fx.percent) notes.push(fx.name + " −" + fx.value + "%");
@@ -318,7 +318,7 @@
       const death = original.deaths[indexAt(original.deaths, last.time - 1) + 1];
       const r = Math.min(last.time + 500, original.duration, death?.time ?? Infinity);
       if (l >= r) continue;
-      const option = node("option", stamp(first.time).split(".")[0] + " · " + first.who);
+      const option = node("option", stamp(first.time).split(".")[0] + " · " + opponentLabel(original, first.who));
       option.selected = selected && l === from && r === to;
       fights.append(option);
       ranges.push({ from: l, to: r });
@@ -372,7 +372,7 @@
         });
         if (when.tagName === "BUTTON") when.title = seek ? "Watch this moment" : "Inspect on timeline";
         const detail = gain ? "HP recovered" : event.status ||
-          [event.who, event.element, event.split?.absorbed && fmt(event.split.absorbed) + " absorbed"].filter(Boolean).join(" · ");
+          [opponentLabel(original, event.who), event.element, event.split?.absorbed && fmt(event.split.absorbed) + " absorbed"].filter(Boolean).join(" · ");
         row.append(when, node("span", detail), node("b", gain ? "+" + fmt(gain) : "−" + fmt(event.value)));
         list.append(row);
       }

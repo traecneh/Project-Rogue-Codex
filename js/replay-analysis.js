@@ -1,7 +1,7 @@
 // Analysis views keep the original recording clocks. They never edit a replay or its share data.
 (() => {
   "use strict";
-  const { lastAt, indexAt, summarize, viewRadius } = window.ReplayReader;
+  const { lastAt, indexAt, summarize, viewRadius, opponentLabel } = window.ReplayReader;
 
   function between(rows, from, to) {
     return rows.slice(indexAt(rows, from - 1) + 1, indexAt(rows, to) + 1);
@@ -166,7 +166,7 @@
         const first = pairs[0], end = pairs.at(-1);
         const from = first.time - Math.min(1000, first.time, first.other);
         const to = end.time + Math.min(750, a.duration - end.time, b.duration - end.other);
-        const names = [first.y.who, first.x.who];
+        const names = [opponentLabel(b, first.y.who), opponentLabel(a, first.x.who)];
         const deaths = [a, b].map((r, i) => {
           const t = i ? end.other : end.time;
           return between(r.deaths, t, t + to - end.time)[0];

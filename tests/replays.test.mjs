@@ -391,12 +391,45 @@ const orc = (id, x, y) => packet(0x0401, 24, [4, id], [6, x], [8, y], [20, 109])
 const vanish = (id) => packet(0x0402, 6, [4, id]);
 const drops = (part) => Array.from(part.events, (e) => e.fields).filter((f) => f?.ground);
 
+function namedState(packet, name, tag = "") {
+  packet.write(name, 5 + 4);
+  packet.write(tag, 5 + 29);
+  return packet;
+}
+
+test("local guild tags stay separate from names, combat keys and anonymous players", async () => {
+  const name = "A".repeat(25);
+  const visitor = (name, tag) => namedState(state(100, 0, 32, 60, 0, 0x0301, 200, 4, 7), name, tag);
+  const run = await reader.parse(recording([
+    namedState(state(), "Test Player", "HQ"), visitor(name, "TEAM"),
+    time(100), log(5, name + ": 200"), time(120), log(5, "You were slain by " + name),
+    time(200), visitor("Another", ""), time(300), visitor("Third", "<!>"),
+    time(400), packet(0x0302, 6, [4, 7]), time(500), visitor("", "ABC"), time(600), record(9),
+  ]));
+  const players = run.parts[0].events.filter(e => e.fields?.player).map(e => e.fields);
+  assert.equal(reader.playerLabel(run.localPlayer), "HQ Test Player");
+  assert.deepEqual(Array.from(players, reader.playerLabel), ["TEAM " + name, "Another", "Third", "Player 5"]);
+  assert.equal(players[0].name, name);
+  assert.equal(run.attacks[0].who, name);
+  assert.equal(reader.opponentLabel(run, name), "TEAM " + name);
+  assert.equal(run.deaths[0].txt, "You were slain by TEAM " + name);
+  assert.equal(reader.selectOpponents(run, new Set([name])).hurtSum, 200);
+});
+
+test("a changed tag updates the map without splitting an opponent or guessing a combat label", async () => {
+  const visitor = tag => namedState(state(100, 0, 32, 60, 0, 0x0306, 200, 4, 7), "Visitor", tag);
+  const run = await reader.parse(recording([
+    state(), visitor("ABC"), time(100), visitor("XYZ"), time(200), visitor(""), time(300), record(9),
+  ]));
+  const events = run.parts[0].events;
+  assert.deepEqual(Array.from(events, e => [e.id, reader.playerLabel(e.fields)]),
+    [["U2", "ABC Visitor"], ["U2", "XYZ Visitor"], ["U2", "Visitor"]]);
+  assert.equal(reader.opponentLabel(run, "Visitor"), "Visitor");
+});
+
 test("nearby players retain looks on movement, skip placeholder health and retire reused slots", async () => {
   function other(name, avatar, base, hp, max, type = 0x0301) {
-    const packet = state(hp, 12, 32, 60, avatar, type, max, base, 7);
-    packet.write(name, 5 + 4);
-    packet.write("TAG", 5 + 30);
-    return packet;
+    return namedState(state(hp, 12, 32, 60, avatar, type, max, base, 7), name, "TAG");
   }
   const run = await reader.parse(recording([
     state(), other("Visitor", 24, 8, 1, 1),
@@ -415,6 +448,7 @@ test("nearby players retain looks on movement, skip placeholder health and retir
   ]);
   const first = events[0].fields;
   assert.equal(first.name, "Visitor");
+  assert.equal(first.guildTag, "TAG");
   assert.equal(first.health, undefined);
   assert.equal(first.look.race, "Orc");
   assert.equal(first.look.gender, "Male");
@@ -427,7 +461,7 @@ test("nearby players retain looks on movement, skip placeholder health and retir
   assert.equal(events[5].fields.health, undefined);
   assert.equal(events[7].fields.look.frames, undefined);
   assert.equal(events[7].fields.health, undefined);
-  assert.deepEqual(drops(run.parts[0]).map(d => d.playerSource), ["Visitor", undefined]);
+  assert.deepEqual(drops(run.parts[0]).map(d => d.playerSource), ["TAG Visitor", undefined]);
   assert.equal(run.appearances.length, 1);
   assert.equal(run.health.length, 1);
 });
@@ -802,6 +836,10 @@ test("synced duels pair opposite hits and misses, ignoring unrelated fights and 
   b.attacks.splice(1, 0, { ...b.attacks[0], who: "Orc", time: 1010 });
   const [duel] = analysis.matchDuels(a, b);
   assert.deepEqual([...duel.names], ["Blue", "Red"]);
+  b.opponentLabels = new Map([["Blue", "TEAM Blue"]]);
+  const [tagged] = analysis.matchDuels(a, b);
+  assert.deepEqual([...tagged.names], ["TEAM Blue", "Red"]);
+  assert.deepEqual(tagged.pairs, duel.pairs);
   assert.equal(duel.pairs.length, 5);
   assert.equal(duel.deaths[1].time, 3636);
   assert.equal(duel.pairs[1].x.miss, true);

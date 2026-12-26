@@ -46,9 +46,26 @@
     return { override, base, frames, name, race, gender };
   }
 
-  function nearbyPlayer(number, pos, look, health, localName) {
+  // PRRP v2 stores two separate, zero-padded fields before the slot at byte 34.
+  // Keep the bare name for matching combat lines, even when a guild is present.
+  function localIdentity(data, decoder) {
+    const name = decoder.decode(data.subarray(4, 29)).split("\0")[0].trim();
+    if (!/^[\p{L}\p{M}\p{N} ._'-]+$/u.test(name)) return;
+    const tag = decoder.decode(data.subarray(29, 34)).split("\0")[0].trim();
+    return /^[\p{L}\p{N}_-]+$/u.test(tag) ? { name, guildTag: tag } : { name };
+  }
+
+  function playerLabel({ name, guildTag }) {
+    return guildTag ? guildTag + " " + name : name;
+  }
+
+  function opponentLabel(run, name) {
+    return run.opponentLabels?.get(name) || name;
+  }
+
+  function nearbyPlayer(number, pos, look, health, identity) {
     return {
-      ...pos, player: true, kind: "Player", name: localName || "Player " + number,
+      ...pos, player: true, kind: "Player", name: "Player " + number, ...identity,
       look, health,
     };
   }
@@ -239,7 +256,7 @@
     consider(center, "Recorded Player");
     for (const actor of actors.values()) {
       if (actor.mob && distance(actor, drop) <= 1) return;
-      if (actor.player) consider(actor, actor.name);
+      if (actor.player) consider(actor, playerLabel(actor));
     }
     return name;
   }
@@ -414,6 +431,8 @@
         attacks.push(e);
       } else if (death) {
         e.death = true;
+        const prefix = "You were slain by ";
+        if (txt.startsWith(prefix)) e.txt = prefix + opponentLabel(data, txt.slice(prefix.length));
         deaths.push(e);
       } else if (effect) {
         e.effects = [effect];
@@ -735,7 +754,7 @@
     // Kind 14 duplicates part of the kind 15 log. Count each event only once.
     const parts = [],
       snapshot = {},
-      combat = { health: [], gears: [], bags: [], lines: [], appearances: [] };
+      combat = { health: [], gears: [], bags: [], lines: [], appearances: [], opponentLabels: new Map() };
     const decoder = new TextDecoder();
     // A slot is only valid until departure or a change of scene. Give each
     // encounter a separate anonymous number, even when the game reuses a slot.
@@ -787,6 +806,7 @@
       // Appearance can change without movement. In particular, the first
       // packet after removing an item may still have HP above the new max.
       if (playerState && playerId === 1) {
+        combat.localPlayer ??= localIdentity(data, decoder);
         const override = data[36],
           base = u16(38);
         const last = combat.appearances.at(-1);
@@ -835,14 +855,19 @@
             event("U" + actor.number, pos);
             return;
           }
-          let localName, look, health;
+          let identity, look, health;
           if (playerState) {
-            // The adjacent tag and the name never enter the shared copy.
-            const name = decoder.decode(data.subarray(4, 30)).split("\0")[0].trim();
-            if (/^[\p{L}\p{M}\p{N} ._'-]+$/u.test(name)) localName = name;
-            if (actor?.localName && localName && actor.localName !== localName) {
+            identity = localIdentity(data, decoder);
+            if (actor?.identity && identity && actor.identity.name !== identity.name) {
               leavePlayer(playerId);
               actor = null;
+            }
+            if (identity) {
+              // Combat lines identify opponents by name alone. If the tag changes,
+              // only the time-specific map markers can safely show it.
+              const label = playerLabel(identity);
+              const previous = combat.opponentLabels.get(identity.name);
+              combat.opponentLabels.set(identity.name, previous && previous !== label ? identity.name : label);
             }
             look = playerAppearance(data[36], u16(38));
             const max = u16(46), hp = u16(48);
@@ -850,9 +875,9 @@
             if (max > 1 && hp <= max) health = { hp, max, shield: u16(50) };
           }
           if (!actor) actor = { number: nextPlayer++ };
-          if (localName) actor.localName = localName;
+          if (identity) actor.identity = identity;
           nearby.set(playerId, actor);
-          event("U" + actor.number, nearbyPlayer(actor.number, pos, look, health, actor.localName));
+          event("U" + actor.number, nearbyPlayer(actor.number, pos, look, health, actor.identity));
         }
         if (type === 0x0302 && (n === 6 || n === 8) && u16(4) > 1) leavePlayer(u16(4));
         if (type === 0x0401 && n === 24)
@@ -995,6 +1020,8 @@
     inventoryItem,
     worldObject,
     playerAppearance,
+    playerLabel,
+    opponentLabel,
     nearbyPlayer,
     loadCatalog,
     gearPayload,

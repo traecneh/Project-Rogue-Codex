@@ -17,7 +17,7 @@
   const sprites = new Image();
   const lootImages = new Map();
   const { ReplayReader } = window;
-  const { lastAt, indexAt, viewRadius } = ReplayReader;
+  const { lastAt, indexAt, viewRadius, playerLabel, opponentLabel } = ReplayReader;
   const viewTiles = viewRadius * 2 + 1;
   const spriteSize = 16;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -147,6 +147,7 @@
       return group;
     }
     itemTip.replaceChildren(
+      ...(clip.localPlayer ? [node("strong", playerLabel(clip.localPlayer))] : []),
       row(portrait, [
         ["Race", player?.race],
         ["Gender", player?.gender],
@@ -256,16 +257,17 @@
       if (e.isLoot) color = "#edc789";
       if (e.attack) {
         const outgoing = e.code === 2;
+        const opponent = opponentLabel(clip, e.who);
         color = e.miss ? "#a3b1c3" : outgoing ? "#97d0ff" : "#ff9d8e";
         name = e.miss
           ? outgoing
-            ? "Missed " + e.who
-            : e.who + " missed"
+            ? "Missed " + opponent
+            : opponent + " missed"
           : (outgoing ? "Dealt " : "Took ") +
             fmt(e.value) +
             (e.element ? " " + e.element : "") +
             (outgoing ? " to " : " from ") +
-            e.who;
+            opponent;
         if (e.kill) name += " · Likely kill";
       }
       button.style.setProperty("--ink", color);
@@ -905,8 +907,9 @@
         const left = X(a.x) + offset, top = Y(a.y) + offset;
         const sprite = drawSprite(ctx, playerView, a, id, frame, left, top, size);
         if (sprite == null) dot(left, top, size * 0.27, playerBlue, "#12263d", 1);
-        nearby.push({ id, ...a, left, top, sprite, onCenter });
-        marks.push({ ...a, left, top });
+        const marker = { id, ...a, name: playerLabel(a), left, top, sprite, onCenter };
+        nearby.push(marker);
+        marks.push(marker);
       } else if (a.mob) {
         const left = X(a.x),
           top = Y(a.y);
@@ -1095,6 +1098,11 @@
     return button;
   }
 
+  function filterLabel(recordings, name) {
+    const labels = new Set(recordings.filter(r => r.metrics.enemies.has(name)).map(r => opponentLabel(r, name)));
+    return labels.size === 1 ? labels.values().next().value : name;
+  }
+
   function filterOpponents(recordings) {
     const container = $("opponentFilters");
     const names = new Set(recordings.flatMap((run) => [...run.metrics.enemies.keys()]));
@@ -1134,7 +1142,7 @@
     opponents.append(node("span", "Opponents"));
     addButton(opponents, "All", []);
     for (const name of [...names].sort((a, b) => a.localeCompare(b))) {
-      addButton(opponents, name, [name]);
+      addButton(opponents, filterLabel(recordings, name), [name]);
       const type = Object.hasOwn(replayCatalog.types, name) && replayCatalog.types[name];
       if (!type) continue;
       if (!groups.has(type)) groups.set(type, []);
@@ -1315,7 +1323,7 @@
     const runs = recordings.map((run) => ReplayReader.selectOpponents(run, selection));
     $("scopeTitle").textContent = scoped
       ? selection.size === 1
-        ? [...selection][0]
+        ? filterLabel(originals, [...selection][0])
         : selection.size + " opponents selected"
       : windowed ? "Selected time" : clip.shared?.clip ? "Shared clip" : "Full recording";
     const letters = ["A", "B"];
@@ -1486,11 +1494,12 @@
       body.parentElement.classList.add("opponent-table");
       entries.forEach(([name], index) => {
         const row = body.rows[index];
-        const button = node("button", name);
+        const label = opponentLabel(r, name);
+        const button = node("button", label);
         const frame = replayCatalog.sprites?.monsters?.[monsterIds.get(name)]?.[0];
         if (frame != null && sprites.naturalWidth) button.prepend(spriteIcon(frame));
         button.setAttribute("aria-pressed", String(selection.has(name)));
-        button.title = "Filter by " + name;
+        button.title = "Filter by " + label;
         row.cells[0].replaceChildren(button);
         row.onclick = () => {
           if (selection.has(name)) selection.delete(name);
