@@ -266,7 +266,7 @@
 .boss-materials strong { display: block; color: var(--accent); margin-bottom: 4px; font-size: .9rem; }
 .boss-materials a:hover, .boss-materials a:focus-visible { border-color: var(--accent); }
 .systems-page #crafting-basics .system-disclosure { margin-top: 6px; }
-.systems-page #pending-costs summary { color: var(--gold); }
+.boss-materials .recipe-cost { display: block; color: var(--text-main); margin-top: 4px; }
 .systems-page h2.crafting-armor-heading { margin-top: 18px; }
 @media (max-width: 600px) {
   .boss-materials { grid-template-columns: 1fr; }

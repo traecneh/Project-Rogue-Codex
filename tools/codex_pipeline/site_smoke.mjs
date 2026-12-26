@@ -728,16 +728,20 @@ async function runSpec(browser, baseUrl, spec) {
       }
     }
     const catalogChecks = {
-      weapons: [["426", "Emberash Core × 400", "pages/items/collectables.html?collectable=35"]],
+      weapons: [
+        ["426", "Emberash Core × 1,000", "pages/items/collectables.html?collectable=35"],
+        ["225", "Plaguelight Cinder × 875", "pages/items/collectables.html?collectable=36"],
+        ["229", "Wraithfire Shard × 1,000", "pages/items/collectables.html?collectable=37"],
+      ],
       armors: [
         ["6", "Player Level 6", "pages/items/collectables.html?collectable=55"],
         ["432", "2,500,000", "pages/items/collectables.html?collectable=35"],
-        ["432", "Emberash Core × 400", "pages/systems/crafting.html#pending-costs"],
+        ["432", "Emberash Core × 1,500", "pages/items/collectables.html?collectable=35"],
       ],
       collectables: [
         ["0", "Guild", "pages/systems/guild.html"],
         ["35", "Famine Bringer", "pages/items/weapons.html?weapon=426"],
-        ["37", "Dark Sword", "pages/systems/crafting.html#pending-costs"],
+        ["37", "Dark Sword", "pages/items/weapons.html?weapon=229"],
         ["11", "Cooked food restores health", "pages/systems/crafting.html#cooking"],
       ],
       useables: [["7", "Mastery", "pages/systems/mastery.html"]],
@@ -747,6 +751,14 @@ async function runSpec(browser, baseUrl, spec) {
       const panel = page.locator(spec.detailSelector);
       await panel.locator(`a[href="${href}"]`).waitFor({ state: "visible" });
       if (!(await panel.innerText()).includes(text)) throw new Error(`Missing ${text} on ${spec.label} ${id}`);
+      if (await panel.getByText(/Pending change/).count()) throw new Error(`Stale crafting notice on ${spec.label} ${id}`);
+    }
+    if (spec.label === "collectables") {
+      await page.goto(joinUrl(baseUrl, `${spec.listPath}?collectable=5`));
+      const chip = page.locator(spec.detailSelector).locator(".detail-summary-chip").filter({ hasText: "Value" });
+      if (await chip.locator(".detail-summary-value").innerText() !== "1,000") {
+        throw new Error("Incorrect Magical Healing Potion value");
+      }
     }
 
     if (runtimeErrors.length) {
@@ -4419,9 +4431,6 @@ async function runCraftingSpec(browser, baseUrl) {
       "Dragon Scales",
       "Hammer & Anvil",
       "100% Success (2023)",
-      "Pending costs · December 16, 2026",
-      "1,500 for Ethereal Shield",
-      "1,000 for Dark Sword",
       "Random Rarity",
       "full suit",
       "455",
@@ -4432,7 +4441,14 @@ async function runCraftingSpec(browser, baseUrl) {
     }
 
     await page.goto(joinUrl(baseUrl, "/pages/systems/crafting.html#pending-costs"));
-    await page.locator("#pending-costs[open] li").first().waitFor({ state: "visible" });
+    for (const [id, expected] of [
+      [35, "1,000 per item · 1,500 for Ethereal Shield"],
+      [36, "875 per item"],
+      [37, "750 per item · 1,000 for Dark Sword"],
+    ]) {
+      const cost = page.locator(`.boss-materials a[href$="collectable=${id}"] .recipe-cost`);
+      if (await cost.innerText() !== expected) throw new Error(`Incorrect crafting costs for material ${id}`);
+    }
     await page.locator('[data-set-option="black"]').click();
     await page.waitForFunction(() =>
       Array.from(document.querySelectorAll("[data-slot-preview]")).every((img) => img.alt.includes("Black Dragon"))

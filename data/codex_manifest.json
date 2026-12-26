@@ -35,12 +35,12 @@
     "armors": {
       "path": "pages/items/armors_data06.json",
       "records": 255,
-      "sha256": "070ed4f70c90b98eab324cb494f30d1d840f143dc5b9ce8d73e8a311ebf29b87"
+      "sha256": "9d26322b6160398d3b0de41a7e8806ce7e22f434853aabe663544a17486c2231"
     },
     "collectables": {
       "path": "pages/items/collectables_data.json",
       "records": 93,
-      "sha256": "6188f6977ac4aea4507c857e82b65822ccd394803162fe5c88e3d6bc04aaeb2f"
+      "sha256": "0c746335c8268cdc6f9438fcd59f7f44b0ff2a98f500aa3ccc123a8bfb39445b"
     },
     "monsters": {
       "path": "pages/enemies/monsters_data03.json",
@@ -55,15 +55,15 @@
     "weapons": {
       "path": "pages/items/weapons_data05.json",
       "records": 271,
-      "sha256": "6aa2a159d2001063c0b60d647bfdeb6ed80d1fd08519c9bd3a400734111f5980"
+      "sha256": "7163e0ac09dc3217bba416b9045dacc6bf07ab60e438afdc4b4872e5129e1c4c"
     }
   },
-  "generated_at_utc": "2026-12-23T13:39:37Z",
+  "generated_at_utc": "2026-12-26T18:28:02Z",
   "schema": "project-rogue-codex-manifest",
-  "source_commit": "14b17beb907e36f5d2546b95a5f32e967bd19899",
+  "source_commit": "fad885169df8f1137dc542fb9401ca77fc719b74",
   "summary": {
     "asset_entries": 835,
-    "content_sha256": "a70b4a38c6d39e0546008fe3a9d0321ca19987abd5a7ac1af0a531e7eb979ba2",
+    "content_sha256": "ddc5bfad8e73faf436c25cf4fa29b7f51caf9cd9b0cc0cb93f8dc1d635ead0a4",
     "data_records": 836
   },
   "version": 1

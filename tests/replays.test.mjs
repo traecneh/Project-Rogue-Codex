@@ -77,6 +77,7 @@ test("sprite references cover character and object IDs and fit the bundled 16px 
   const png = readFileSync(new URL("../images/replay-sprites.png", import.meta.url));
   const width = png.readUInt32BE(16),
     height = png.readUInt32BE(20);
+  assert.equal(createHash("sha256").update(png).digest("hex").slice(0, 12), world.spriteRevision);
   assert.equal(width % 16, 0);
   assert.equal(height % 16, 0);
   for (const group of ["monsters", "npcs", "players", "overrides", "objects"]) {
@@ -90,6 +91,12 @@ test("sprite references cover character and object IDs and fit the bundled 16px 
   }
   assert.notDeepEqual(world.sprites.monsters[109], world.sprites.npcs[109]);
   assert.equal(world.objects[0], "Door");
+  assert.equal(world.objects[112], "Altar of Power");
+  assert.equal(world.objects[113], "Inactive Altar of Power");
+  assert.equal(world.sprites.objects[112].length, 8);
+  assert.equal(new Set(world.sprites.objects[112]).size, 4);
+  assert.equal(world.sprites.objects[113].length, 1);
+  assert.ok(!world.sprites.objects[112].includes(world.sprites.objects[113][0]));
   assert.equal(world.objects[177], "Table");
   assert.equal(new Set([176, 177, 178].map(id => world.sprites.objects[id][0])).size, 3);
   assert.equal(world.sprites.objects[37].length, 2);

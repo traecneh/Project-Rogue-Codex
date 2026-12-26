@@ -54,7 +54,36 @@ const ARMOR_SETS = {
 document.addEventListener("DOMContentLoaded", () => {
   initSetPreview();
   initMaterialsCalculator();
+  showBossMaterialCosts();
 });
+
+async function showBossMaterialCosts() {
+  // Use the same per-item quantities as the linked Collectables cards.
+  const url = new URL("data/equipment-materials.json", document.baseURI);
+  const recipes = await window.RogueCodexUtils.fetchJsonCached(url.href).catch(() => null);
+  if (!recipes) return;
+  for (const link of document.querySelectorAll(".boss-materials a")) {
+    const items = recipes[new URL(link.href).searchParams.get("collectable")];
+    if (!items?.length) continue;
+    const counts = new Map();
+    for (const { quantity } of items) counts.set(quantity, (counts.get(quantity) || 0) + 1);
+    const [usual, count] = [...counts].sort((a, b) => b[1] - a[1])[0];
+    const cost = document.createElement("span");
+    cost.className = "recipe-cost";
+    if (count === items.length) {
+      cost.textContent = usual.toLocaleString("en-US") + " per item";
+    } else if (count === items.length - 1 && count > 1) {
+      const other = items.find(item => item.quantity !== usual);
+      cost.textContent = usual.toLocaleString("en-US") + " per item · " +
+        other.quantity.toLocaleString("en-US") + " for " + other.name;
+    } else {
+      const amounts = [...counts.keys()];
+      cost.textContent = Math.min(...amounts).toLocaleString("en-US") + "–" +
+        Math.max(...amounts).toLocaleString("en-US") + " per item";
+    }
+    link.append(cost);
+  }
+}
 
 function initSetPreview() {
   const buttons = Array.from(document.querySelectorAll("[data-set-option]"));

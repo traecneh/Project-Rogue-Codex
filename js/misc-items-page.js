@@ -585,10 +585,7 @@
       link.title = `${formatNumber(quantity)} ${item.name} per ${name}. Check availability in game.`;
       links.appendChild(link);
     }
-    const cell = createCell("Cost per item · client data", links);
-    const pending = itemUtils.pendingCostLink(item.id);
-    if (pending) cell.append(pending);
-    return cell;
+    return createCell("Cost per item · client data", links);
   };
 
   const setDetails = (item, options = {}) => {

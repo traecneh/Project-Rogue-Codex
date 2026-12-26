@@ -211,7 +211,7 @@
     "id": 5,
     "name": "Magical Healing Potion",
     "fields": {
-      "value": 300,
+      "value": 1000,
       "use_type": 50,
       "crafting_material_type": 0,
       "crafting_material_amount": 0,

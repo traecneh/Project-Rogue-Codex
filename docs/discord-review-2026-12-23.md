@@ -7,20 +7,20 @@ Compared the supplied excerpts and charts from Project Rogue Discord #informatio
 | Source | Finding and Codex treatment |
 | --- | --- |
 | Acry · #updates · December 22, 2026 | Added [replays](../pages/General/play-the-game.html#replays), recording and playback controls, trimming, sharing, the logout warning, chat contrast, kill tracker removal, misses, equipped Mastery choices and notifications. The later post specifies that Alignment Lock is stored per character, carries over initially and permits Scourge reputation gains up to zero. |
-| Arakard · #updates · December 16, 2026 · **Pending** | [Crafting](../pages/systems/crafting.html#pending-costs) keeps the proposed costs separate from all 39 affected recipes. No supplied confirmation of deployment. Neither the proposed drop balance nor the startup fixes establish a live change. |
+| Arakard · #updates · December 16, 2026 · **Originally pending** | The December 26 client matches all 39 proposed [crafting costs](../pages/systems/crafting.html#boss-materials). It does not confirm server drop rates or startup fixes. |
 | #updates · December 15, 2026 · patch 2 | Elemental Offense adds 0.05 to a PvE multiplier strictly above 1.00. The client’s PvP description remains separate. All four balance entries agree with the September chart. Updated the corruption note. The client already reflects the weapon animation changes. Monster ability tuning and the locked-door fix supply no new individual ability lists. |
 | #updates · December 15, 2026 | Added F1 Help, tooltip details, stolen markers, auction currency filters, guild controls, character selection and AFK behavior. Help says Esc cancels logout. The patch says client input alone does not, so rely on server movement or combat. The 10 and 90 second delays and 15 minute idle period come from Help. |
 | Arakard · #information · December 13–14, 2026 and #updates chart · December 14 | Replaced the June 8 Codex lookup and its three-minute window. For A attackers and D defenders, the loss is zero for A ≤ D. Otherwise use 5 × (A / D − 1) + 2.5 × (A − D) percent, capped at 30. The reference checks all 100 chart cells. The sliders also cover 11–14 by formula. The post gives no exact sustain percentage or fixed attack count for Focus Fire. |
 
 ### Crafting quantities
 
-| Material | Recipes | Client quantity | Pending proposal only |
+| Material | Recipes | December 21 client | December 16 proposal and December 26 client |
 | --- | ---: | ---: | ---: |
 | Emberash Core | 8 | 400 | 1,000 or 1,500 for Ethereal Shield |
 | Plaguelight Cinder | 19 | 400 or 450 | 875 |
 | Wraithfire Shard | 12 | 500 or 600 for Dark Sword | 750 or 1,000 for Dark Sword |
 
-The December client review found equipment data dated December 12. Those files cannot settle whether the December 16 proposal shipped. The later December 22 notes do not confirm it. The proposal left drop rates unchanged and projected reduced additional supply through crafting. Its estimated economic effects are not observed drop rates.
+The December 23 review used equipment data dated December 12. Build `2026-12-26_084251` now lists the proposed quantities for all 27 weapons and 12 armor items. The proposal left drop rates unchanged. The client files alone cannot establish the server rollout date or the effect on supply.
 
 ### Remaining checks
 

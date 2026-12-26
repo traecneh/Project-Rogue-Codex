@@ -76,6 +76,14 @@
       "height": 640,
       "name": "objects",
       "path": "objects.json",
+      "sha256": "26307EEFFD742E8CB69021E8E2C26C1B79A3449FCD684511E41EF95B6DC36510",
+      "size_bytes": 73878,
+      "width": 512
+    },
+    {
+      "height": 640,
+      "name": "objects_before_altars",
+      "path": "objects_before_altars.json",
       "sha256": "EF3FA73C11F136F4CE5E5CD89D114144F0DB095ACEC180979BED6FB1FFD9EC35",
       "size_bytes": 72954,
       "width": 512
@@ -105,7 +113,7 @@
       "width": 237
     }
   ],
-  "client_release": "2026-12-21_210104",
+  "client_release": "2026-12-26_084251",
   "diagnostics": [
     {
       "keys": [
@@ -323,7 +331,7 @@
       "group_count": 0,
       "path": "objecttypes.json",
       "primary_collection": "objecttypes",
-      "record_count": 193
+      "record_count": 195
     },
     {
       "fields": [
@@ -491,7 +499,7 @@
       "extension": ".json",
       "kind": "diagnostic",
       "path": "GUI.json",
-      "size_bytes": 9555,
+      "size_bytes": 9563,
       "zeroed_binary": false
     },
     {
@@ -499,7 +507,7 @@
       "kind": "data",
       "path": "kills.dat",
       "size_bytes": 1024,
-      "zeroed_binary": true
+      "zeroed_binary": false
     },
     {
       "extension": ".dll",
@@ -519,7 +527,7 @@
       "extension": ".log",
       "kind": "log",
       "path": "ProjectRogue.log",
-      "size_bytes": 10276,
+      "size_bytes": 7997,
       "zeroed_binary": false
     },
     {
@@ -547,7 +555,7 @@
       "extension": ".json",
       "kind": "diagnostic",
       "path": "Settings.json",
-      "size_bytes": 1409,
+      "size_bytes": 1406,
       "zeroed_binary": false
     }
   ],
@@ -575,30 +583,30 @@
       "weapons.json"
     ],
     "schema_version": 1,
-    "sha256": "3D309A6C6F03BEE50A8996EEA9D576604B8482E7FA5068F9D9071A85F757AE2E",
-    "size_bytes": 691261
+    "sha256": "0370AE939471BA1050B313E32A20DF3AA45F0FBC022B7A388DD986FAE3143999",
+    "size_bytes": 691366
   },
   "vpack_files": [
     {
-      "compressed_size": 57081,
-      "original_size": 4727989,
+      "compressed_size": 57098,
+      "original_size": 4727990,
       "path": "armors.json",
       "sha256_ok": true
     },
     {
-      "compressed_size": 3228,
-      "original_size": 136235,
+      "compressed_size": 3229,
+      "original_size": 136236,
       "path": "collectables.json",
       "sha256_ok": true
     },
     {
-      "compressed_size": 4297,
+      "compressed_size": 4296,
       "original_size": 699282,
       "path": "locales.json",
       "sha256_ok": true
     },
     {
-      "compressed_size": 539277,
+      "compressed_size": 539278,
       "original_size": 11884243,
       "path": "map.json",
       "sha256_ok": true
@@ -616,8 +624,8 @@
       "sha256_ok": true
     },
     {
-      "compressed_size": 4917,
-      "original_size": 223036,
+      "compressed_size": 5007,
+      "original_size": 225403,
       "path": "objecttypes.json",
       "sha256_ok": true
     },
@@ -628,7 +636,7 @@
       "sha256_ok": true
     },
     {
-      "compressed_size": 1800,
+      "compressed_size": 1799,
       "original_size": 699266,
       "path": "safezones.json",
       "sha256_ok": true
@@ -646,14 +654,14 @@
       "sha256_ok": true
     },
     {
-      "compressed_size": 2310,
+      "compressed_size": 2309,
       "original_size": 699284,
       "path": "warfronts.json",
       "sha256_ok": true
     },
     {
-      "compressed_size": 39432,
-      "original_size": 2572123,
+      "compressed_size": 39431,
+      "original_size": 2572131,
       "path": "weapons.json",
       "sha256_ok": true
     }
