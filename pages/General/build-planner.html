@@ -13,23 +13,24 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-mastery" />
-    <link rel="stylesheet" href="css/build-planner.css?v=codex-2026-12-27-mastery" />
-    <script src="js/utils.js?v=codex-2026-12-27-mastery" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-27-mastery" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-27-mastery" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-27-mastery" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-27-mastery" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-27-mastery" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-27-mastery" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-27-mastery" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-27-mastery" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-27-mastery" defer></script>
-    <script src="js/items-page-utils.js?v=codex-2026-12-27-mastery" defer></script>
-    <script src="js/replay-reader.js?v=codex-2026-12-27-mastery" defer></script>
-    <script src="js/build-planner.js?v=codex-2026-12-27-mastery" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-mastery" />
-    <script src="js/refresh.js?v=codex-2026-12-27-mastery" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-planner" />
+    <link rel="stylesheet" href="css/build-planner.css?v=codex-2026-12-27-planner" />
+    <script src="js/utils.js?v=codex-2026-12-27-planner" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-27-planner" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-27-planner" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-27-planner" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-27-planner" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-27-planner" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-27-planner" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-27-planner" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-27-planner" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-27-planner" defer></script>
+    <script src="js/items-page-utils.js?v=codex-2026-12-27-planner" defer></script>
+    <script src="js/replay-reader.js?v=codex-2026-12-27-planner" defer></script>
+    <script src="js/build-mastery.js?v=codex-2026-12-27-planner" defer></script>
+    <script src="js/build-planner.js?v=codex-2026-12-27-planner" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-planner" />
+    <script src="js/refresh.js?v=codex-2026-12-27-planner" defer></script>
   </head>
   <body data-local-replay>
     <div class="layout">
@@ -162,6 +163,14 @@
             </div>
             <span class="build-issue-count" data-build-issue-count>1 issue</span>
           </section>
+
+          <div class="mastery-tools" role="group" aria-label="Mastery settings">
+            <label><input type="checkbox" id="include-mastery" checked disabled /> Include Mastery Bonuses</label>
+            <button type="button" class="rarity-btn" id="max-mastery" disabled
+              title="Set equipped weapons and armor to X. Keep selected keystones.">Max Mastery</button>
+            <button type="button" class="rarity-btn" id="reset-mastery" disabled
+              title="Clear Mastery levels and keystones. Keep gear, perks and rarity.">Reset Mastery</button>
+          </div>
 
           <div class="planner-grid" aria-label="Gear slots">
               <div class="slot-card" data-slot="Weapon">
@@ -537,10 +546,33 @@
               <div class="summary-label">Crit Chance</div>
               <div class="summary-value" id="calc-crit">0%</div>
             </div>
+            <div class="summary-card">
+              <div class="summary-label">Crit Damage</div>
+              <div class="summary-value" id="calc-crit-damage">1.35×</div>
+            </div>
+            <div class="summary-card keystone-card" hidden>
+              <div class="summary-label">Keystones</div>
+              <div class="summary-value summary-list" id="sum-keystones"></div>
+            </div>
           </div>
         </section>
       </main>
     </div>
+
+    <template id="mastery-controls">
+      <div class="slot-mastery">
+        <div class="rarity-buttons">
+          <button type="button" class="rarity-btn" data-mastery-dec>−</button>
+          <button type="button" class="rarity-btn" data-mastery-inc>+</button>
+        </div>
+        <button type="button" class="planner-tip-trigger" data-mastery-level></button>
+        <span data-mastery-bonus></span>
+      </div>
+      <div class="slot-keystone" hidden>
+        <button type="button" class="planner-tip-trigger" data-keystone-info>Keystone</button>
+        <select data-keystone></select>
+      </div>
+    </template>
 
     <dialog id="gear-import" aria-labelledby="gear-import-title" aria-describedby="gear-import-note">
       <h2 id="gear-import-title">Import equipment</h2>

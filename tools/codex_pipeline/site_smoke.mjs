@@ -96,7 +96,7 @@ const standaloneSmokeRuns = [
     id: "build planner",
     checkIds: ["build-planner"],
     run: runBuildPlannerSpec,
-    summary: "search, rarity, share reload, reset",
+    summary: "search, rarity, Mastery, keystones, share reload, replay import, reset",
   },
   { id: "play the game", checkIds: [], run: runPlayTheGameSpec, summary: "setup, controls search, Tinker Tools and mobile navigation" },
   { id: "quests", checkIds: [], run: runQuestsSpec, summary: "deep links, objectives, filters, relationships, search" },
@@ -947,6 +947,7 @@ async function runBuildPlannerSpec(browser, baseUrl) {
     }
     await page.locator("#reset-build").click();
     await page.waitForFunction(() => !document.querySelector(".slot-card.has-item"));
+    await assertBuildPlannerMastery(page);
     await assertBuildPlannerCorrections(page, baseUrl);
 
     if (runtimeErrors.length) {
@@ -4656,6 +4657,90 @@ async function assertPlannerPerkTooltip(page, perk, expected, interaction) {
   })) throw new Error('Perk tooltip is outside the viewport');
   await page.keyboard.press('Escape');
   await tip.waitFor({ state: 'hidden' });
+}
+
+async function assertBuildPlannerMastery(page) {
+  const weapon = page.locator('[data-slot="Weapon"]');
+  const shield = page.locator('[data-slot="Shield"]');
+  const key = weapon.locator('[data-keystone]');
+  const toggle = page.locator('#include-mastery');
+  const check = async (selector, expected) => {
+    const actual = await page.locator(selector).textContent();
+    if (actual !== expected) throw new Error(`Mastery ${selector}: expected ${expected}, got ${actual}`);
+  };
+  const dps = '[data-quick-stat="dps"]';
+  const armor = '[data-quick-stat="armor"]';
+  await selectBuildPlannerItem(page, "Famine Bringer");
+  await selectBuildPlannerItem(page, "Ethereal Shield");
+  await check(dps, "110");
+  await check(armor, "75");
+  await weapon.locator('[data-mastery-inc]').click({ clickCount: 4 });
+  if (await key.isVisible()) throw new Error("Keystones unlocked below V");
+  await weapon.locator('[data-mastery-inc]').click();
+  await check(dps, "112.75");
+  if (await key.locator("optgroup option").count() !== 22) throw new Error("Expected 22 keystones");
+  await key.selectOption("Precision");
+  await page.locator("#max-mastery").click();
+  await shield.locator('[data-keystone]').selectOption("Precision");
+  await check("#calc-crit", "7.0%");
+  await check(dps, "115.5");
+  await check(armor, "85.5");
+  await check("#sum-tohit", "5");
+  await page.locator('[data-build-issue="duplicate-keystone"]').waitFor();
+  const chip = page.locator("#sum-keystones button");
+  await chip.focus();
+  await page.locator("#planner-tooltip").filter({ hasText: "Ethereal Shield" }).waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator("#gear-search").fill("Famine Bringer");
+  const delta = await page.locator("#gear-suggestions .suggestion-deltas").first().innerText();
+  if (!delta.includes("DPS -5.5") || delta.includes("Lose Precision")) throw new Error("Invalid Mastery comparison " + delta);
+  await page.keyboard.press("Escape");
+
+  await toggle.uncheck();
+  await check(dps, "110");
+  await check(armor, "75");
+  await check("#calc-crit", "2.0%");
+  await page.locator("#share-build").click();
+  await page.reload({ waitUntil: "load" });
+  await key.waitFor();
+  if (await toggle.isChecked() || await key.inputValue() !== "Precision") throw new Error("Mastery share failed");
+  await toggle.check();
+  await shield.locator('[data-keystone]').selectOption("Fortification");
+  await check(armor, "87.5");
+  await check("#calc-crit", "7.0%");
+  if (await page.locator('[data-build-issue="duplicate-keystone"]').count()) throw new Error("Stale keystone warning");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await key.selectOption("Venomous");
+  await page.locator("#sum-keystones button").filter({ hasText: "Needs poison" }).waitFor();
+  await key.selectOption("Infectious");
+  await page.locator("#sum-keystones button").filter({ hasText: "+5% disease chance" }).waitFor();
+  await key.selectOption("Elemental Offense");
+  await check(dps, "115.5");
+  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("Mastery mobile overflow");
+  await weapon.locator("[data-mastery-dec]").click({ clickCount: 6 });
+  if (await key.isVisible() || await key.inputValue()) throw new Error("Keystone retained below V");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.locator("#reset-mastery").click();
+  await check(armor, "75");
+  await check(dps, "110");
+  await page.locator("#max-mastery").click();
+  await key.selectOption("Relentless");
+  await check("#sum-tohit", "10");
+  // A replay handoff has no Mastery data and must not inherit the old gear's bonuses.
+  const payload = await page.evaluate(async () => {
+    await window.ReplayReader.loadCatalog();
+    return window.ReplayReader.gearPayload(window.ReplayReader.sample().gears[0].rows);
+  });
+  const shared = page.url();
+  // A fragment change alone would not initialize the planner's replay handoff.
+  await page.goto("about:blank");
+  await page.goto(shared + "#gear=" + encodeURIComponent(JSON.stringify(payload)));
+  await page.locator("#apply-gear").click();
+  if (await page.locator(".slot-card.has-item").count() < 2 ||
+      await page.locator("[data-keystone]:visible").count() || !(await page.locator("#reset-mastery").isDisabled())) {
+    throw new Error("Replay handoff should leave Mastery unset");
+  }
+  await page.locator("#reset-build").click();
 }
 
 async function assertBuildPlannerCorrections(page, baseUrl) {

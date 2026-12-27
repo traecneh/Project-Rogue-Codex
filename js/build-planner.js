@@ -122,6 +122,11 @@
         };
 
         const selectedBySlot = {};
+        const mastery = window.BuildMastery;
+        const includeMastery = document.getElementById("include-mastery");
+        const maxMastery = document.getElementById("max-mastery");
+        const resetMastery = document.getElementById("reset-mastery");
+        const keystoneList = document.getElementById("sum-keystones");
         const quickSummaryEls = {
           armor: document.querySelector('[data-quick-stat="armor"]'),
           dps: document.querySelector('[data-quick-stat="dps"]'),
@@ -334,6 +339,7 @@
             rarityIndex,
             minRarityIndex,
             maxRarityIndex,
+            ...mastery.normalize(CORE_BUILD_SLOTS.includes(slot) ? restoreState?.mastery : 0, restoreState?.keystone),
             bonusStr: 0,
             bonusDex: 0,
             bonusCon: 0,
@@ -360,6 +366,7 @@
 
           updateSlotRarityUI(slot);
           updateSlotPerkUI(slot);
+          updateMasteryUI(slot);
           updatePlannerStatus();
           if (!skipPersist) schedulePersistState();
           const selection = selectedBySlot[slot];
@@ -389,6 +396,7 @@
           }
           card.classList.remove("has-item");
           delete selectedBySlot[slot];
+          updateMasteryUI(slot);
           updateSlotPerkUI(slot, true);
           updateSlotRarityUI(slot);
           updateStatAdjustUI(slot);
@@ -453,6 +461,8 @@
           const slots = Array.isArray(state.slots) ? state.slots : [];
           return {
             v: BUILD_STATE_VERSION,
+            // Optional fields extend v2 without changing its rarity numbering.
+            ...(state.includeMastery === false ? { m: 0 } : {}),
             c: [
               toNumber(char.level),
               toNumber(char.str),
@@ -474,6 +484,8 @@
                 toNumber(entry.bonusCon),
                 entry.id ?? "",
                 entry.recorded ? 1 : 0,
+                entry.mastery,
+                entry.keystone,
               ])
             ),
           };
@@ -496,6 +508,8 @@
                 name,
                 id: entry[9] ?? null,
                 recorded: entry[10] === 1,
+                mastery: entry[11],
+                keystone: entry[12],
                 rarityIndex: migrateRarityIndex(entry[3], packed.v),
                 extraPerkName: entry[4] ? String(entry[4]) : null,
                 extraPerkTier: entry[5] ? toNumber(entry[5]) : null,
@@ -507,6 +521,7 @@
             .filter(Boolean);
           return {
             slots: decodedSlots,
+            includeMastery: packed.m !== 0,
             char: {
               level: toNumber(level),
               str: toNumber(str),
@@ -525,6 +540,8 @@
             id: item.id,
             kind: item.kind,
             recorded: item.recorded,
+            mastery: item.mastery,
+            keystone: item.keystone,
             rarityIndex: item.rarityIndex,
             extraPerkName: item.extraPerkName || null,
             extraPerkTier: item.extraPerkTier || null,
@@ -542,7 +559,7 @@
             race: document.getElementById("char-race")?.value || "",
           };
 
-          return { slots: entries, char };
+          return { slots: entries, char, includeMastery: includeMastery.checked };
         };
 
         const encodeStateForUrl = (state) => {
@@ -650,9 +667,10 @@
         const applySavedState = () => {
           const state = decodeState();
           if (!state) return;
+          includeMastery.checked = state.includeMastery !== false;
           state.slots.forEach((entry) => {
             const item = findItem(entry.kind, entry.name, entry.id);
-            if (!item) return;
+            if (!item || item.slot !== entry.slot) return;
             const folder = entry.kind === "weapon" ? "weapons" : "armors";
             setSlotImage(entry.slot, item, folder, { restoreState: entry, skipPersist: true });
           });
@@ -1003,6 +1021,131 @@
           if (tierSelect) tierSelect.value = String(data.extraPerkTier || 1);
         };
 
+        const masteryControls = new Map();
+        const choiceHelp = "In game you choose one of three random offers permanently. The planner lets you try all 22. Identical keystones apply once.";
+
+        const updateMasteryUI = (slot) => {
+          const ui = masteryControls.get(slot);
+          if (!ui) return;
+          const item = selectedBySlot[slot];
+          const level = item?.mastery || 0;
+          const key = item?.keystone || "";
+          ui.row.hidden = !item;
+          ui.choice.hidden = level < 5;
+          ui.select.value = key;
+          if (!item) return;
+          const weapon = item.kind === "weapon";
+          const bonus = mastery.itemBonus(item);
+          ui.dec.disabled = level === 0;
+          ui.inc.disabled = level === 10;
+          ui.level.textContent = "Mastery " + mastery.levels[level];
+          ui.level.setAttribute("aria-label", slot + " " + ui.level.textContent + " details");
+          const percent = weapon ? level / 2 : level;
+          const extra = level < 10 ? "" : weapon ? " · +5 hit" : " · +3 AC";
+          ui.bonus.textContent = level ? "+" + percent + (weapon ? "% dmg" : "% AC") + extra : "Keystone at V";
+          const tip = weapon
+            ? "+0.5% damage per level. X adds +5 to hit."
+            : "+1% base armor per level. X adds +3 AC.";
+          const estimate = weapon ? "+" + mastery.round(bonus.dps) + " DPS" : "+" + mastery.round(bonus.armor + bonus.flat) + " AC";
+          ui.level.dataset.tooltip = [ui.level.textContent + (level ? " · " + estimate + " estimated" : ""),
+            tip, level < 5 ? "Choose a keystone at V." : "Lowering this item below V clears its keystone.",
+            includeMastery.checked ? "" : "Excluded from totals."].filter(Boolean).join("\n");
+          ui.info.dataset.tooltip = key ? key + "\n" + mastery.effects.get(key) + "\n" + choiceHelp : choiceHelp;
+        };
+
+        const changeMastery = (slots, levelFor, keyFor = item => item.keystone) => {
+          for (const slot of slots) {
+            const item = selectedBySlot[slot];
+            if (!item) continue;
+            Object.assign(item, mastery.normalize(levelFor(item), keyFor(item)));
+            updateMasteryUI(slot);
+          }
+          updateTotals();
+          persistStateNow();
+        };
+
+        const bindMastery = (card, slot) => {
+          const controls = document.getElementById("mastery-controls").content.cloneNode(true);
+          const ui = {
+            row: controls.querySelector(".slot-mastery"),
+            dec: controls.querySelector("[data-mastery-dec]"),
+            inc: controls.querySelector("[data-mastery-inc]"),
+            level: controls.querySelector("[data-mastery-level]"),
+            bonus: controls.querySelector("[data-mastery-bonus]"),
+            choice: controls.querySelector(".slot-keystone"),
+            info: controls.querySelector("[data-keystone-info]"),
+            select: controls.querySelector("[data-keystone]"),
+          };
+          masteryControls.set(slot, ui);
+          card.querySelector(".slot-rarity").after(ui.row);
+          card.append(ui.choice);
+          ui.dec.setAttribute("aria-label", "Decrease " + slot + " Mastery");
+          ui.inc.setAttribute("aria-label", "Increase " + slot + " Mastery");
+          ui.info.setAttribute("aria-label", slot + " keystone details");
+          ui.select.setAttribute("aria-label", slot + " keystone");
+          ui.select.add(new Option("Choose keystone", ""));
+          for (const [label, group] of Object.entries(mastery.groups)) {
+            const list = document.createElement("optgroup");
+            list.label = label;
+            for (const [name, effect] of Object.entries(group)) {
+              const option = new Option(name, name);
+              option.title = effect;
+              list.append(option);
+            }
+            ui.select.append(list);
+          }
+          bindPlannerTooltip(ui.level);
+          bindPlannerTooltip(ui.info);
+          ui.dec.addEventListener("click", () => changeMastery([slot], item => item.mastery - 1));
+          ui.inc.addEventListener("click", () => changeMastery([slot], item => item.mastery + 1));
+          ui.select.addEventListener("change", () => changeMastery([slot], item => item.mastery, () => ui.select.value));
+          updateMasteryUI(slot);
+        };
+
+        maxMastery.addEventListener("click", () => changeMastery(CORE_BUILD_SLOTS, () => 10));
+        resetMastery.addEventListener("click", () => changeMastery(CORE_BUILD_SLOTS, () => 0));
+        includeMastery.addEventListener("change", () => {
+          for (const slot of CORE_BUILD_SLOTS) updateMasteryUI(slot);
+          updateTotals();
+          persistStateNow();
+        });
+
+        const renderKeystones = (bonuses, status) => {
+          const enabled = includeMastery.checked;
+          const assigned = [...bonuses.sources];
+          const card = keystoneList.closest(".summary-card");
+          card.hidden = !assigned.length;
+          card.classList.toggle("mastery-muted", !enabled);
+          const signature = JSON.stringify([enabled, status, assigned.map(([key, items]) =>
+            [key, items.map(item => [item.slot, item.name])])]);
+          if (keystoneList.dataset.signature === signature) return;
+          keystoneList.dataset.signature = signature;
+          if (tooltipTrigger && card.contains(tooltipTrigger)) hideTooltip();
+          keystoneList.replaceChildren();
+          if (!assigned.length) return;
+          setElementTitle(keystoneList, choiceHelp);
+          if (!enabled) keystoneList.append("Excluded from totals");
+          for (const [key, items] of assigned) {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "summary-chip planner-tip-trigger planner-perk-tip keystone-tip";
+            const label = enabled ? status[key] || mastery.standalone[key] || "" : "";
+            const copies = items.length > 1 ? items.length + " items" : "";
+            chip.textContent = [key, label, copies].filter(Boolean).join(" · ");
+            chip.dataset.tooltip = [
+              key + " · " + mastery.effects.get(key),
+              ...items.map(item => item.slot + " · " + item.name),
+              items.length > 1 ? "Only one copy applies." : "",
+              label.startsWith("Needs") ? label + " to apply." : "",
+              label === "Situational" ? "Depends on the attack or target. Excluded from static totals." : "",
+              enabled ? "" : "Mastery bonuses are off.",
+            ].filter(Boolean).join("\n");
+            if (label === "Situational" || label.startsWith("Needs")) chip.classList.add("is-conditional");
+            bindPlannerTooltip(chip);
+            keystoneList.append(chip);
+          }
+        };
+
         const updateSlotRarityUI = (slot) => {
           const card = slotEls.get(slot);
           if (!card) return;
@@ -1119,6 +1262,9 @@
           ...getRequirementIssues(context),
           ...getWeightIssue(context),
           ...getBaseStatCapIssue(context),
+          ...[...context.bonuses.sources].filter(([, items]) => items.length > 1).map(([name, items]) =>
+            createBuildIssue("duplicate-keystone", "Duplicate keystone · " + name,
+              items.map(item => item.slot).join(" + ") + ". Only one copy applies.")),
           ...getMissingSlotIssues(context),
         ];
 
@@ -1135,6 +1281,7 @@
                   "ok"
                 ),
               ];
+          if (tooltipTrigger && buildIssueEls.list.contains(tooltipTrigger)) hideTooltip();
           buildIssueEls.list.innerHTML = "";
           chips.forEach((issue) => {
             const chip = document.createElement("span");
@@ -1142,7 +1289,14 @@
             chip.dataset.issueLevel = issue.level || "warning";
             chip.setAttribute("data-build-issue", issue.key || "build-issue");
             chip.textContent = issue.label || "Build issue";
-            chip.title = issue.title || chip.textContent;
+            if (issue.key === "duplicate-keystone") {
+              chip.tabIndex = 0;
+              chip.classList.add("planner-tip-trigger");
+              chip.dataset.tooltip = issue.title;
+              bindPlannerTooltip(chip);
+            } else {
+              chip.title = issue.title || chip.textContent;
+            }
             buildIssueEls.list.appendChild(chip);
           });
           if (buildIssueEls.count) {
@@ -1162,11 +1316,17 @@
           const weapons = selected.filter((i) => i.kind === "weapon");
           const weapon = weapons[0];
 
-          const totalArmor = sumObjects(armors, "armor") + selected.reduce((acc, a) => acc + toNumber(a.bonusAC), 0);
+          const bonuses = mastery.summarize(selected, includeMastery.checked);
+          const equipped = selected.filter(item => CORE_BUILD_SLOTS.includes(item.slot));
+          maxMastery.disabled = equipped.every(item => item.mastery === 10);
+          resetMastery.disabled = !equipped.some(item => item.mastery);
+          document.querySelector(".planner-grid").classList.toggle("mastery-muted", !includeMastery.checked);
           const baseArmor = sumObjects(armors, "armor");
           const rarityArmor = selected.reduce((acc, a) => acc + toNumber(a.bonusAC), 0);
           const totalWeight = sumObjects(selected, "weight");
-          const totalToHit = sumObjects(selected, "toHit");
+          const totalArmor = mastery.round(baseArmor + rarityArmor + bonuses.armor + bonuses.flat + bonuses.fortification);
+          const baseHit = sumObjects(selected, "toHit");
+          const totalToHit = baseHit + bonuses.toHit + bonuses.relentless;
           const baseStr = sumObjects(selected, "strength");
           const baseCon = sumObjects(selected, "constitution");
           const baseDex = sumObjects(selected, "dexterity");
@@ -1189,16 +1349,25 @@
           const totalStr = baseStrWithChar + bonusStr;
           const totalCon = baseConWithChar + bonusCon;
           const totalDex = baseDexWithChar + bonusDex;
-          const totalDps = weapon ? toNumber(weapon.dps) : 0;
+          const baseDps = toNumber(weapon?.dps);
+          const totalDps = mastery.round(baseDps + bonuses.dps);
           const element = weapon && weapon.element ? weapon.element : "None";
           const baseStatTotal = charStr + charDex + charCon;
           const baseStatLimit = getBaseStatLimit(charLevel);
           const baseStatSpent = Math.max(0, baseStatTotal - BASE_STAT_START);
 
+          const resistanceInfo = [];
           const resistTotals = ["fire", "cold", "electric", "acid", "poison", "disease", "holy", "dark"].reduce((acc, key) => {
-            acc[key] =
+            const base =
               selected.reduce((sum, item) => sum + toNumber(item.resistances?.[key]), 0) +
               selected.reduce((sum, item) => sum + toNumber(item.bonusResists?.[key]), 0);
+            const { single, defense, raw, effective } = mastery.resistance(base, key, bonuses.has);
+            acc[key] = effective;
+            if (single || defense || raw > effective) {
+              const label = key[0].toUpperCase() + key.slice(1);
+              resistanceInfo.push(label + " " + base + (single ? " + " + single : "") +
+                (defense ? " + " + defense : "") + " = " + raw + (raw > effective ? " (capped at 60)" : ""));
+            }
             return acc;
           }, {});
 
@@ -1228,7 +1397,8 @@
             element || "None",
             weapon ? `Selected weapon: ${weapon.name || "Weapon"}` : "No weapon selected."
           );
-          setElementTextAndTitle(totals.toHit, totalToHit, `Sum of equipped item To Hit bonuses: ${totalToHit}`);
+          setElementTextAndTitle(totals.toHit, totalToHit,
+            `Equipment ${baseHit}\nWeapon Mastery X +${bonuses.toHit}\nRelentless +${bonuses.relentless}\nTotal ${totalToHit}`);
 
           const baseStatWarningEl = document.getElementById("base-stat-warning");
           const baseStatUnallocatedEl = document.getElementById("base-stat-unallocated");
@@ -1255,7 +1425,8 @@
           if (totals.resists) {
             const list = formatResists(resistTotals, { includeZero: true });
             const hasAny = list.some((entry) => toNumber(entry.value) !== 0);
-            const resistTitle = "Resistance totals from equipped items and rarity bonuses.";
+            const resistTitle = ["Equipment and rarity, then single resistance and Elemental Defense. Cap 60 per element.",
+              ...resistanceInfo].join("\n");
             if (!hasAny) {
               setElementTextAndTitle(totals.resists, "None", resistTitle);
             } else {
@@ -1310,15 +1481,16 @@
             }
           }
 
-          const maxHealth = 20 + charLevel * 15 + totalCon * 10 + totalStr * 2;
-          const healthTitle = `20 + (Level ${charLevel} * 15) + (Con ${totalCon} * 10) + (Str ${totalStr} * 2)`;
+          const baseHealth = 20 + charLevel * 15 + totalCon * 10 + totalStr * 2;
+          const maxHealth = mastery.round(baseHealth * (1 + bonuses.vitality));
+          const healthTitle = `20 + (Level ${charLevel} * 15) + (Con ${totalCon} * 10) + (Str ${totalStr} * 2) = ${baseHealth}\nVitality +${bonuses.vitality * 100}% · Total ${maxHealth}`;
 
-          const regenPerTick = Math.floor(totalCon / 3);
+          const regenPerTick = Math.floor(totalCon / 3) + bonuses.regen;
           const regenEl = document.getElementById("calc-regen");
           setElementTextAndTitle(
             regenEl,
             `${regenPerTick} HP`,
-            `Total Constitution (base + race + items + rarity): ${totalCon} -> ${totalCon}/3 rounded down, every 2 seconds`
+            `Total Constitution (base + race + items + rarity): ${totalCon} -> ${totalCon}/3 rounded down, every 2 seconds\nRegeneration +${bonuses.regen} HP per tick`
           );
 
           const meleeMult = 1 + charSkill / 50 + totalStr / 100 + totalDex / 200;
@@ -1332,8 +1504,9 @@
           const maxWeight = 150 + 3 * totalStr;
           const maxWeightEl = document.getElementById("calc-max-weight");
           setElementTextAndTitle(maxWeightEl, maxWeight, `150 + (3 * Strength ${totalStr})`);
+          renderKeystones(bonuses, mastery.statusBonuses(weapon, perkSet, charStr >= 100));
           renderBuildIssues(collectBuildIssues({
-            selected,
+            selected, bonuses,
             totalWeight,
             maxWeight,
             baseStatSpent,
@@ -1342,7 +1515,7 @@
             charSkill,
           }));
 
-          const bleedChance = totalStr * 0.1;
+          const bleedChance = totalStr * 0.1 + bonuses.bleed;
           const bleedEl = document.getElementById("calc-bleed");
           if (bleedEl) {
             const showBleed = charStr >= 100;
@@ -1352,29 +1525,37 @@
               setElementTextAndTitle(
                 bleedEl,
                 `${bleedChance.toFixed(1)}%`,
-                `0.1 * Strength ${totalStr} (base Strength from Character Details: ${charStr})`
+                `0.1 * Strength ${totalStr} (base Strength from Character Details: ${charStr})\nHemorrhaging +${bonuses.bleed}%`
               );
             }
           }
 
           const dexForCrit = charDex; // Base input already excludes racial bonuses.
-          const critChance = (dexForCrit / 2.5).toFixed(1);
+          const critChance = (dexForCrit / 2.5 + bonuses.precision).toFixed(1);
+          const critDamage = (1.35 + bonuses.brutality).toFixed(2);
+          setElementTextAndTitle(document.getElementById("calc-crit-damage"), critDamage + "×",
+            "Base 1.35×" + (bonuses.brutality ? " + 0.10× Brutality (estimated)" : ""));
           const critEl = document.getElementById("calc-crit");
           setElementTextAndTitle(
             critEl,
             `${critChance}%`,
-            `Base Dexterity ${charDex} / 2.5 => ${critChance}% @ 1.35x damage. Race and equipment bonuses are excluded.`
+            `Base Dexterity ${dexForCrit} / 2.5 + ${bonuses.precision}% Precision. Race and perk bonuses are excluded.`
           );
 
           const drNumerator = totalDex * 0.00125;
           const dr = (drNumerator / (1 + drNumerator)) * 100;
           const drTitle = `[(Total Dex ${totalDex} * 0.00125) / (1 + (Total Dex ${totalDex} * 0.00125))] * 100`;
 
-          setQuickSummary("armor", totalArmor, `Base armor: ${baseArmor}\nRarity bonus: ${rarityArmor}`);
+          setQuickSummary("armor", totalArmor, [
+            "Base armor " + baseArmor, "Rarity bonus +" + rarityArmor,
+            "Mastery +" + mastery.round(bonuses.armor), "Mastery X +" + bonuses.flat,
+            "Fortification +" + bonuses.fortification, "Total " + totalArmor,
+            bonuses.armor ? "Estimate uses base AC per piece before rarity and keeps fractional bonuses." : "",
+          ].filter(Boolean).join("\n"));
           setQuickSummary(
             "dps",
             totalDps,
-            weapon ? `${weapon.name || "Selected weapon"} base DPS: ${totalDps}\nBefore character multipliers and perk effects.` : "No weapon selected."
+            weapon ? `${weapon.name} base DPS ${baseDps}\nMastery +${mastery.round(bonuses.dps)} · Total ${totalDps}\nEstimated before character multipliers and perk effects.` : "No weapon selected."
           );
           setQuickSummary(
             "weight",
@@ -1419,6 +1600,7 @@
         };
 
         slotEls.forEach((card, slot) => {
+          if (CORE_BUILD_SLOTS.includes(slot)) bindMastery(card, slot);
           const inc = card.querySelector("[data-rarity-inc]");
           const dec = card.querySelector("[data-rarity-dec]");
           inc?.setAttribute("aria-label", `Increase ${slot} rarity`);
@@ -1442,6 +1624,7 @@
         const COMPARE_STATS = [
           { key: "dps", label: "DPS", source: "dps" },
           { key: "armor", label: "Armor", source: "armor" },
+          { key: "toHit", label: "Hit", source: "toHit" },
           { key: "weight", label: "Wgt", source: "weight", lowerIsBetter: true },
           { key: "strength", label: "STR", source: "strength", bonus: "bonusStr" },
           { key: "constitution", label: "CON", source: "constitution", bonus: "bonusCon" },
@@ -1467,23 +1650,41 @@
           return effectiveValue > 0 ? "up" : "down";
         };
 
+        // Suggestions start at zero Mastery. Compare the whole equipped set so a
+        // duplicate keystone stays effective when only one copy is replaced.
         const buildSuggestionDeltas = (item) => {
-          const targetSlot = item?.slot || "Weapon";
-          const current = selectedBySlot[targetSlot] || null;
-          return COMPARE_STATS.map((stat) => {
+          const current = selectedBySlot[item.slot];
+          const selected = Object.values(selectedBySlot);
+          const before = mastery.summarize(selected, includeMastery.checked);
+          const after = mastery.summarize(selected.filter(other => other !== current), includeMastery.checked);
+          const changes = {
+            dps: after.dps - before.dps,
+            armor: after.armor + after.flat + after.fortification - before.armor - before.flat - before.fortification,
+            toHit: after.toHit + after.relentless - before.toHit - before.relentless,
+          };
+          const deltas = COMPARE_STATS.map((stat) => {
             const value = getCompareValue(item, stat) - getCompareValue(current, stat, { includeBonuses: true });
-            return { ...stat, value };
-          }).filter((entry) => entry.value !== 0);
+            return { ...stat, value: mastery.round(value + (changes[stat.key] || 0)) };
+          }).filter(entry => entry.value !== 0);
+          if (before.has(current?.keystone) && !after.has(current.keystone)) {
+            deltas.push({ label: "Lose " + current.keystone, value: -1, effect: true });
+          }
+          return deltas;
         };
+
+        const deltaText = entry => entry.effect ? entry.label : entry.label + " " + formatDeltaValue(entry.value);
 
         const buildSuggestionCompareTitle = (item, deltas) => {
           const targetSlot = item?.slot || "Weapon";
           const currentName = selectedBySlot[targetSlot]?.name || "empty slot";
           const lines = [`Compare vs ${currentName}`];
+          if (includeMastery.checked && selectedBySlot[targetSlot]?.mastery) {
+            lines.push("New gear starts at Mastery 0. Current bonuses included.");
+          }
           if (!deltas.length) {
             lines.push("No tracked stat change");
           } else {
-            deltas.forEach((entry) => lines.push(`${entry.label}: ${formatDeltaValue(entry.value)}`));
+            deltas.forEach(entry => lines.push(deltaText(entry)));
           }
           return lines.join("\n");
         };
@@ -1497,7 +1698,7 @@
             const chip = document.createElement("span");
             chip.className = "suggestion-delta";
             chip.dataset.deltaDirection = getDeltaDirection(entry);
-            chip.textContent = `${entry.label} ${formatDeltaValue(entry.value)}`;
+            chip.textContent = deltaText(entry);
             deltaRow.appendChild(chip);
           });
           return deltaRow;
@@ -1746,7 +1947,7 @@
                 }
                 preview.append(line);
               }
-              note.textContent = "Replaces equipment only. Your character settings stay the same. The replay stays on this device.";
+              note.textContent = "Replaces equipment only. Set Mastery and keystones manually after import. Your character settings stay the same. The replay stays on this device.";
               apply.hidden = false;
             } catch (error) {
               showError(error);
@@ -1842,7 +2043,8 @@
         };
 
         const resetBuild = () => {
-          Array.from(slotEls.keys()).forEach((slot) => clearSlot(slot));
+          includeMastery.checked = true;
+          for (const slot of slotEls.keys()) clearSlot(slot, { batch: true });
           [
             { id: "char-level", value: "1" },
             { id: "char-str", value: "5" },
@@ -1956,6 +2158,7 @@
             return; // Preserve an incoming build link if its data could not be loaded.
           }
           if (searchInput) searchInput.disabled = false;
+          includeMastery.disabled = false;
           applySavedState();
           trackBuildEvent("build_view", initialBuildParam);
           persistStateNow();

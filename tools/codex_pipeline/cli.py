@@ -237,6 +237,7 @@ VALIDATED_SCRIPT_PATHS = [
     REPO_ROOT / "js" / "prefetch.js",
     REPO_ROOT / "js" / "home.js",
     REPO_ROOT / "js" / "items-page-utils.js",
+    REPO_ROOT / "js" / "build-mastery.js",
     REPO_ROOT / "js" / "build-planner.js",
     REPO_ROOT / "js" / "quests-page.js",
     REPO_ROOT / "js" / "replay-reader.js",

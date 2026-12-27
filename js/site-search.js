@@ -89,8 +89,8 @@ const SITE_SEARCH_INDEX = [
     title: "Build Planner",
     url: "pages/General/build-planner.html",
     category: "General",
-    description: "Plan stats and builds before you respec or wipe.",
-    keywords: ["planner", "builds", "stats", "theorycraft"],
+    description: "Plan equipment, stats, Mastery levels and keystones.",
+    keywords: ["planner", "builds", "stats", "theorycraft", "mastery planner", "keystone planner"],
   },
   {
     title: "Quests",
