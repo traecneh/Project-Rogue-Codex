@@ -1,6 +1,6 @@
 // Planner-only rules. See pages/systems/mastery.html and docs/help-review-2026-12-27.md.
 window.BuildMastery = (() => {
-  const levels = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+  const levels = window.ReplayReader.masteryLevels;
   const groups = {
     Offense: {
       Precision: "+5% critical hit chance.",
@@ -52,7 +52,7 @@ window.BuildMastery = (() => {
     const sources = new Map();
     const result = { sources, armor: 0, flat: 0, dps: 0, toHit: 0 };
     for (const item of items) {
-      if (item.slot === "Cosmetic" || !item.mastery) continue;
+      if (!item.mastery) continue;
       if (item.keystone) {
         if (!sources.has(item.keystone)) sources.set(item.keystone, []);
         sources.get(item.keystone).push(item);

@@ -13,24 +13,24 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-planner" />
-    <link rel="stylesheet" href="css/perks.css?v=codex-2026-12-27-planner" />
-    <script src="js/utils.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/perk-calculations.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/perks-page.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-27-planner" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-planner" />
-    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-27-planner" />
-    <script src="js/systems.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/refresh.js?v=codex-2026-12-27-planner" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-replay-mastery" />
+    <link rel="stylesheet" href="css/perks.css?v=codex-2026-12-27-replay-mastery" />
+    <script src="js/utils.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/perk-calculations.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/perks-page.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-replay-mastery" />
+    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-27-replay-mastery" />
+    <script src="js/systems.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/refresh.js?v=codex-2026-12-27-replay-mastery" defer></script>
   </head>
   <body class="systems-page">
     <div class="layout">
@@ -61,9 +61,26 @@
               <p>If more than three copies exist, only the three highest tiers apply.</p>
             </section>
           </div>
+          <details class="system-disclosure" id="status-effects">
+            <summary>Status effects, healing and cures</summary>
+            <p>Each tick deals a share of the hit that caused it. Reapplying the same effect refreshes its timer without stacking damage.</p>
+            <table aria-label="Status damage as a percentage of the triggering hit">
+              <thead><tr><th scope="col">Effect</th><th scope="col">Per tick</th><th scope="col">Every</th><th scope="col">Duration</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Burning</th><td>20%</td><td>5 s</td><td>30 s</td></tr>
+                <tr><th scope="row">Bleeding</th><td>7.5%</td><td>1.5 s</td><td>6 s</td></tr>
+                <tr><th scope="row">Freezing</th><td>15%</td><td>3 s</td><td>12 s</td></tr>
+                <tr><th scope="row">Shocked</th><td>10%</td><td>1.2 s</td><td>9.6 s</td></tr>
+                <tr><th scope="row">Poison</th><td>25%</td><td>2 s</td><td>20 s</td></tr>
+                <tr><th scope="row">Disease</th><td>35%</td><td>3 s</td><td>5 min</td></tr>
+              </tbody>
+            </table>
+            <p><strong>Bleeding</strong> stops regeneration and reduces healing and overshield received by <strong>30%</strong>. Healing penalties also affect Second Wind.</p>
+            <p><strong>Poison and disease</strong> each stop regeneration, block healing from potions and food, and reduce healing received by 15%. Antitoxin can prevent monster poison. Immunization can prevent monster disease.</p>
+            <p><a href="pages/items/collectables.html?collectable=6">Lesser Cure</a> removes poison only. <a href="pages/items/collectables.html?collectable=7">Greater Cure</a> clears both poison and disease at once. The other four effects have to wear off.</p>
+          </details>
           <details class="system-disclosure">
-            <summary>Healing penalties and perk stacking</summary>
-            <p><strong>Bleeding</strong> reduces healing and overshield received by <strong>30%</strong>. Poison or disease reduces self-healing by 15%. Healing penalties also affect Second Wind.</p>
+            <summary>Perk stacking and triggers</summary>
             <p>Tier 1 / 2 / 3 values apply per active copy. Element perks replace the weapon’s native element. Resistance bonuses add together up to the player cap.</p>
             <p>Reactive effects can roll separately. Some caps and thresholds use the highest tier. A trigger chance and the amount healed or blocked are separate values.</p>
             <p class="system-note">Values for Toxic Shell and some damage perks are estimates.</p>

@@ -13,21 +13,21 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-planner" />
-    <script src="js/utils.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-27-planner" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-planner" />
-    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-27-planner" />
-    <script src="js/systems.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/refresh.js?v=codex-2026-12-27-planner" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-replay-mastery" />
+    <script src="js/utils.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-replay-mastery" />
+    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-27-replay-mastery" />
+    <script src="js/systems.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/refresh.js?v=codex-2026-12-27-replay-mastery" defer></script>
   </head>
   <body class="systems-page">
     <div class="layout">
@@ -38,7 +38,7 @@
         </header>
 
         <article class="content-section mastery">
-          <p>Wear eligible weapons and armor to earn Mastery XP as you gain experience. Item tooltips show progress from I to X. Rarity advances separately.</p>
+          <p>Equipped weapons, armor and trinkets earn Mastery XP as you gain experience. Item tooltips show progress from I to X. Rarity advances separately.</p>
           <div class="mastery-bonuses">
             <div>
               <h2><img src="images/weapons/Golden%20Sword.png" width="32" height="32" alt="" />Weapons</h2>
@@ -52,20 +52,20 @@
             </div>
           </div>
           <details class="system-disclosure mastery-levels">
-            <summary>Bonuses by level</summary>
-            <table aria-label="Total bonuses by Mastery level">
-              <thead><tr><th scope="col">Mastery</th><th scope="col">Weapon damage</th><th scope="col">Armor class</th></tr></thead>
+            <summary>XP and bonuses by level</summary>
+            <table aria-label="Cumulative XP and total bonuses by Mastery level">
+              <thead><tr><th scope="col">Mastery</th><th scope="col">Weapon damage</th><th scope="col">Armor class</th><th scope="col">Total XP</th></tr></thead>
               <tbody>
-                <tr><th scope="row">I</th><td>+0.5%</td><td>+1%</td></tr>
-                <tr><th scope="row">II</th><td>+1%</td><td>+2%</td></tr>
-                <tr><th scope="row">III</th><td>+1.5%</td><td>+3%</td></tr>
-                <tr><th scope="row">IV</th><td>+2%</td><td>+4%</td></tr>
-                <tr><th scope="row">V</th><td>+2.5%</td><td>+5%</td></tr>
-                <tr><th scope="row">VI</th><td>+3%</td><td>+6%</td></tr>
-                <tr><th scope="row">VII</th><td>+3.5%</td><td>+7%</td></tr>
-                <tr><th scope="row">VIII</th><td>+4%</td><td>+8%</td></tr>
-                <tr><th scope="row">IX</th><td>+4.5%</td><td>+9%</td></tr>
-                <tr><th scope="row">X</th><td>+5% and +5 to-hit</td><td>+10% and +3 AC</td></tr>
+                <tr><th scope="row">I</th><td>+0.5%</td><td>+1%</td><td>1,000</td></tr>
+                <tr><th scope="row">II</th><td>+1%</td><td>+2%</td><td>12,500</td></tr>
+                <tr><th scope="row">III</th><td>+1.5%</td><td>+3%</td><td>87,500</td></tr>
+                <tr><th scope="row">IV</th><td>+2%</td><td>+4%</td><td>387,500</td></tr>
+                <tr><th scope="row">V</th><td>+2.5%</td><td>+5%</td><td>1,237,500</td></tr>
+                <tr><th scope="row">VI</th><td>+3%</td><td>+6%</td><td>2,887,500</td></tr>
+                <tr><th scope="row">VII</th><td>+3.5%</td><td>+7%</td><td>6,037,500</td></tr>
+                <tr><th scope="row">VIII</th><td>+4%</td><td>+8%</td><td>10,862,500</td></tr>
+                <tr><th scope="row">IX</th><td>+4.5%</td><td>+9%</td><td>17,312,500</td></tr>
+                <tr><th scope="row">X</th><td>+5% and +5 to-hit</td><td>+10% and +3 AC</td><td>25,000,000</td></tr>
               </tbody>
             </table>
           </details>

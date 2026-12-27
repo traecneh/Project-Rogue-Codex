@@ -15,7 +15,9 @@
   const elements = ["", "Fire", "Cold", "Ice", "Electric", "Holy", "Dark", "Acid", "Poison", "Disease"];
   const effects = ["Critical", "Lifesteal", "Bloodthirster", "Bloodthirst", "Blood Siphon", "Crimson Feast",
     "Second Wind", "Vampirism", "Runic", "Overshield",
-    "Burning", "Disease", "Flame Buffet", "Parry", "Juggernaut"];
+    "Burning", "Disease", "Flame Buffet", "Parry", "Juggernaut",
+    // Append only. Existing anonymous combat copies store these numeric positions.
+    "Bleeding", "Freezing", "Shocked", "Poison"];
   const reductions = new Set(["Parry", "Juggernaut"]);
   const widths = [4, 4, 5, 4, 8, 5, 6, 5, 8, 4, 0, 0, 5, 5, 4, 3, 5, 2, 4, 6];
   const uint = (v) => Number.isSafeInteger(v) && v >= 0 && v <= 0xffffffff;

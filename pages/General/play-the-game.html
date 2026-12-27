@@ -13,20 +13,20 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-planner" />
-    <link rel="stylesheet" href="css/play-the-game.css?v=codex-2026-12-27-planner" />
-    <script src="js/utils.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-27-planner" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-27-planner" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-planner" />
-    <script src="js/refresh.js?v=codex-2026-12-27-planner" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-replay-mastery" />
+    <link rel="stylesheet" href="css/play-the-game.css?v=codex-2026-12-27-replay-mastery" />
+    <script src="js/utils.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-27-replay-mastery" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-replay-mastery" />
+    <script src="js/refresh.js?v=codex-2026-12-27-replay-mastery" defer></script>
   </head>
   <body>
     <div class="layout">
@@ -89,6 +89,7 @@
               <dt>F4</dt><dd>Toggle target protection to avoid targeting NPCs such as town guards. A message confirms the setting.</dd>
               <dt>V</dt><dd>Reset the attack timer. Your next attack comes one full weapon delay after the reset.</dd>
               <dt>P / F2</dt><dd>Press P for damage dealt and taken in the Combat Tracker. F2 opens the Bestiary for monsters you’ve met.</dd>
+              <dt>Status effects</dt><dd>Check the combat log for damage over time. See <a href="pages/systems/perks.html#status-effects">tick damage, duration and cures</a>.</dd>
               <dt>Kill Tracker</dt><dd>In F1 → Settings → Monsters, click a monster to track kills. Click its name in the tracker to remove it.</dd>
               <dt>Misses</dt><dd>Toggle incoming and outgoing misses under Settings &rarr; Combat &rarr; Misses. Replay logs also show misses.</dd>
             </dl>
@@ -106,12 +107,28 @@
               <dt>Space</dt><dd>Stand beside your body to <a href="pages/systems/pvp-system.html#death">recover your items</a>. Once it starts to rot, Space opens it for manual looting.</dd>
             </dl>
           </details>
+          <details class="play-shortcuts" id="statistics">
+            <summary>Player Statistics</summary>
+            <dl>
+              <dt>F</dt><dd>Hover over a number to see what it does.</dd>
+              <dt><a href="pages/stats/strength.html">Strength</a></dt><dd>Each point adds 1% weapon damage, 2 HP and 3 carry weight.</dd>
+              <dt><a href="pages/stats/dexterity.html">Dexterity</a></dt><dd>Each point adds 0.5% weapon damage and reduces incoming damage.</dd>
+              <dt><a href="pages/stats/constitution.html">Constitution</a></dt><dd>Each point adds 10 HP.</dd>
+              <dt>Intelligence</dt><dd>Required for some equipment.</dd>
+              <dt>Max HP</dt><dd>20 + 15 × level + 10 × Con + 2 × Str. Health regenerates every 2 seconds.</dd>
+              <dt>Damage</dt><dd>Weapon damage × (1 + skill / 50 + Str / 100 + Dex / 200), before perks and Mastery.</dd>
+              <dt>Armor</dt><dd>Monsters must beat a roll between 0 and your Armor to hit. Every 60 Armor also reduces damage from bows, crossbows and thrown weapons by 10%, up to 50%.</dd>
+              <dt>Reduction</dt><dd>Dexterity reduces every hit by Dex / (800 + Dex). At 100 Dex you take 11.1% less damage. At 200 Dex you take 20% less.</dd>
+              <dt><a href="pages/stats/resistances.html">Resistances</a></dt><dd>Each percentage reduces damage of the matching element.</dd>
+            </dl>
+          </details>
           <details class="play-shortcuts" id="character">
             <summary>Character and Tinker Tools</summary>
             <dl>
               <dt>F</dt><dd>Open Player Statistics. Click the XP or reputation bar to see your progress. Right-click a stat orb to spend a point.</dd>
               <dt>Stat points</dt><dd>Start with 10 at level 1 and gain 2 per level. Check your total on the <a href="pages/stats/level.html">Level chart</a>.</dd>
-              <dt>Reset stats</dt><dd>Unequip everything. Talk to the Spectral Assessor for a full reset or use a <a href="pages/items/useables.html?useable=49">Scroll of Regret</a> to reclaim up to 10 orbs from one stat.</dd>
+              <dt>Reset stats</dt><dd>Unequip everything. Click an Altar of Ability or talk to the Spectral Assessor for a full reset. Use a <a href="pages/items/useables.html?useable=49">Scroll of Regret</a> to reclaim up to 10 orbs from one stat.</dd>
+              <dt>Change race</dt><dd>Click an Altar of Transformation, choose a <a href="pages/stats/races.html">race</a> and gender, then press Transform.</dd>
               <dt>Skill Tracker</dt><dd>In Player Statistics, click [+] beside a skill to track XP. Click [−] or the tracked name to remove it.</dd>
               <dt>J</dt><dd>Talk to NPCs in peace mode to accept <a href="pages/General/quests.html">quests</a>. Open the Quest Log with J to check objectives or abandon a quest.</dd>
               <dt>R</dt><dd>Open Tinker Tools. Select an action below for its guide.</dd>

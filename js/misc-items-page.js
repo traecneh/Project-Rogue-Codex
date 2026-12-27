@@ -250,6 +250,10 @@
     ["useable:Collector's Pouch", ["Auto-loot", "Keep it in your backpack to collect gold and tattered imbuements automatically from your kills. Craft it for 100,000 Ethereal Shards in Tinker Tools."]],
     ["useable:Tinker Tools", ["Equipment", "Press R to open Tinker Tools. Cleanse is under Purge. Select Mastery to choose a keystone on an equipped or backpack item at Mastery V."]],
     ["useable:Augment Orb", ["Random perk", "Adds a random tier III perk to an Epic or higher weapon or armor piece without an applied perk. Trinkets are ineligible."]],
+    ["collectable:Lesser Cure Potion", ["Cure", "Removes poison. Use a Greater Cure Potion for disease."]],
+    ["collectable:Greater Cure Potion", ["Cure", "Removes poison and disease, including both at once."]],
+    ...["Lesser Healing Potion", "Healing Potion", "Greater Healing Potion", "Magical Healing Potion"]
+      .map(name => ["collectable:" + name, ["Healing", "Poison and disease block potion healing. Bleeding reduces it by 30%."]]),
     ["collectable:Berserk Potion", ["Berserk", "Attack in all directions for 2 minutes. Turn on Power Bars in Settings → Display to see the remaining time."]],
   ]);
 

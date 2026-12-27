@@ -123,10 +123,14 @@
         stats.append(stat);
       }
       itemTip.replaceChildren(heading, stats);
-      for (const [key, perk] of [
-        ["Innate", row.innate],
-        ["Additional", row.additional],
-      ]) {
+      const lines = [["Innate", row.innate], ["Additional", row.additional]];
+      if (row.mastery != null) {
+        lines.push(["Mastery", ReplayReader.masteryLevels[row.mastery]]);
+        const keys = ReplayReader.keystones(row.keystoneMask);
+        if (keys.length === 1) lines.push(["Keystone", keys[0]]);
+        if (keys.length === 3) lines.push(["Offered", keys.join(" · ")]);
+      }
+      for (const [key, perk] of lines) {
         const line = node("div");
         line.append(node("span", key), node("b", perk));
         itemTip.append(line);

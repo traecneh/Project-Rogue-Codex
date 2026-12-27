@@ -15,6 +15,16 @@ reader.setCatalog(catalog);
 const encode = (run, opts) => JSON.parse(JSON.stringify(copy.pack(run, catalog, opts)));
 const decode = (wire) => copy.unpack(wire, catalog);
 
+test("local Mastery selections and offers do not change an anonymous gear share", () => {
+  const run = reader.sample();
+  const before = encode(run, { gear: true });
+  for (const gear of run.gears) {
+    for (const row of gear.rows) Object.assign(row, { mastery: 9, keystoneMask: row.slot ? 2065 : 16 });
+  }
+  assert.deepEqual(encode(run, { gear: true }), before);
+  assert.ok(reader.gearPayload(decode(before).gears[0].rows).every(row => row.length === 9));
+});
+
 test("default share keeps combat and positions but never transports free text, original dates or inventories", () => {
   const run = reader.sample();
   run.filename = "Secret-Name.rpl";
@@ -38,6 +48,23 @@ test("default share keeps combat and positions but never transports free text, o
   assert.equal(shared.appearances[0].name, run.appearances[0].name);
   assert.equal(shared.parts[0].events.find(e => e.id === "L1").fields.gold, undefined);
   assert.equal(run.pickups.length, 4);
+});
+
+test("all six timed effects remain separate from simultaneous attacks in combat copies", () => {
+  const { parts, health, bags, gears, appearances } = reader.sample();
+  const names = ["Burning", "Bleeding", "Freezing", "Shocked", "Poison", "Disease"];
+  const lines = [{ time: 8000, code: 5, txt: "Opponent: 100" },
+    ...names.map(name => ({ time: 8000, code: 0, txt: name + ": 10" }))];
+  const run = reader.analyze({ health, bags, gears, appearances, lines }, parts, null, 30000);
+  const shared = decode(encode(run));
+  for (const replay of [run, shared]) {
+    const m = reader.summarize(replay);
+    assert.equal(m.tickDamage, 60);
+    assert.equal(replay.hurtSum, 100);
+    assert.deepEqual([...m.statuses.keys()], names);
+  }
+  assert.equal(format.effects.indexOf("Burning"), 10);
+  assert.equal(format.effects.indexOf("Juggernaut"), 14);
 });
 
 test("combat shares round-trip anonymous deaths, reductions and periodic effects without raw text", () => {

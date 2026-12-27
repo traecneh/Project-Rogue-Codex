@@ -88,10 +88,30 @@
     return item;
   }
 
+  // PRRP v2 item +64 is cumulative XP. The client uses skill_exp[10 * level]
+  // from player_tables.json. Keep the cutoffs here so playback also works offline.
+  const masteryXP = [0, 1000, 12500, 87500, 387500, 1237500, 2887500, 6037500, 10862500, 17312500, 25000000];
+  const masteryLevels = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+  // Item +60 uses client bit order, independent of planner display groups.
+  const keystoneNames = [
+    "Elemental Offense", "Elemental Defense", "Venomous", "Infectious", "Hemorrhaging",
+    "Precision", "Brutality", "Vampiric", "Relentless", "Antivenom", "Immunity",
+    "Regeneration", "Vitality", "Fortification", "Fire Resistance", "Cold Resistance",
+    "Electric Resistance", "Holy Resistance", "Dark Resistance", "Acid Resistance",
+    "Poison Resistance", "Disease Resistance",
+  ];
+
+  function keystones(mask) {
+    if (!Number.isInteger(mask) || mask <= 0 || mask >= 2 ** keystoneNames.length) return [];
+    const names = keystoneNames.filter((_, bit) => mask & (1 << bit));
+    return names.length === 1 || names.length === 3 ? names : [];
+  }
+
   // Only equipment numbers cross tabs. Keep the replay, player and inventory in the viewer.
   function gearPayload(rows) {
     return rows.map((row) => [
       row.slot, ...row.key.split("/").map(Number), row.rarity, ...(row.rolls || []), row.additionalCode,
+      ...(row.mastery == null ? [] : [row.mastery, row.keystoneMask]),
     ]);
   }
 
@@ -101,9 +121,14 @@
     requireValid(payload.length <= displayOrder.length, invalid);
     const slots = new Set();
     return payload.map((values) => {
-      requireValid(Array.isArray(values) && values.length === 9 &&
-        values.every((v) => Number.isInteger(v) && v >= 0 && v <= 65535), invalid);
-      const [slot, type, family, localId, rarityIndex, bonusStr, bonusDex, bonusCon, effect] = values;
+      requireValid(Array.isArray(values) && (values.length === 9 || values.length === 11) &&
+        values.slice(0, 9).every((v) => Number.isInteger(v) && v >= 0 && v <= 65535), invalid);
+      const [slot, type, family, localId, rarityIndex, bonusStr, bonusDex, bonusCon, effect, mastery, mask] = values;
+      const keys = keystones(mask);
+      if (values.length === 11) {
+        requireValid(Number.isInteger(mastery) && mastery >= 0 && mastery <= 10 &&
+          (mask === 0 || (mastery >= 5 && keys.length > 0)), invalid);
+      }
       const weapon = slot === 0;
       requireValid(displayOrder.includes(slot) && !slots.has(slot) && localId < 200 &&
         (weapon ? type === 1 : type === 2 && family === slot), invalid);
@@ -117,6 +142,8 @@
         kind: weapon ? "weapon" : "armor",
         id: (weapon ? family : family - 11) * 200 + localId,
         name, rarityIndex, bonusStr, bonusDex, bonusCon,
+        mastery, keystone: keys.length === 1 ? keys[0] : "",
+        offerMask: keys.length === 3 ? mask : 0,
         extraPerkName: perk ? perk[1] : null,
         extraPerkTier: perk ? Number(perk[2]) : null,
         recorded: true,
@@ -135,16 +162,17 @@
         p = first + Number(gear);
       const word = (offset) => view.getUint16(p + offset, true);
       const key = [word(14), word(12), word(10)].join("/");
-      rows.push(
-        inventoryItem(
-          key,
-          word(24),
-          gear ? view.getUint8(first) : null,
-          word(32),
-          [word(34), word(36), word(38)],
-          word(46),
-        ),
-      );
+      const item = inventoryItem(key, word(24), gear ? view.getUint8(first) : null,
+        word(32), [word(34), word(36), word(38)], word(46));
+      if (gear && item.rolls) {
+        // Store only the attained rank. Routine XP updates must not create gear changes.
+        const xp = view.getBigUint64(p + 64, true);
+        item.mastery = masteryXP.findLastIndex(threshold => xp >= threshold);
+        // Three offers can be present long before V. Respect the in-game unlock.
+        const mask = view.getUint32(p + 60, true);
+        item.keystoneMask = item.mastery >= 5 && keystones(mask).length ? mask : 0;
+      }
+      rows.push(item);
     }
     const rank = (slot) => (displayOrder.includes(slot) ? displayOrder.indexOf(slot) : 99);
     if (gear) rows.sort((a, b) => rank(a.slot) - rank(b.slot));
@@ -339,7 +367,7 @@
   // miss. Only associate direct modifiers with the attack they follow.
   const healing = new Set(["Lifesteal", "Bloodthirst", "Bloodthirster", "Blood Siphon",
     "Crimson Feast", "Second Wind", "Vampirism", "Runic"]);
-  const statusDamage = new Set(["Burning", "Disease"]);
+  const statusDamage = new Set(["Burning", "Bleeding", "Freezing", "Shocked", "Poison", "Disease"]);
   const periodic = new Set([...statusDamage, "Vampirism", "Crimson Feast"]);
   const modifiers = new Set([...healing, ...statusDamage, "Critical", "Overshield", "Flame Buffet"]);
   function readEffect(txt) {
@@ -470,8 +498,11 @@
         const added = gear.rows.find((r) => !before.has(r.slot));
         const removed = previousGear.rows.find((r) => !after.has(r.slot));
         const swapped = gear.rows.find((r) => r.key !== before.get(r.slot)?.key);
-        const row = added || removed || swapped;
-        const name = added ? "Equipped" : removed ? "Removed" : swapped ? "Swapped" : "Gear change";
+        const progress = gear.rows.find(r => r.mastery !== before.get(r.slot)?.mastery ||
+          r.keystoneMask !== before.get(r.slot)?.keystoneMask);
+        const row = added || removed || swapped || progress;
+        const name = added ? "Equipped" : removed ? "Removed" : swapped ? "Swapped" :
+          progress ? "Mastery " + masteryLevels[progress.mastery] : "Gear change";
         changes.push({ time: gear.time, name, slot: row?.slot, item: row?.name });
       }
       previousGear = { signature, rows: gear.rows };
@@ -1025,6 +1056,8 @@
     nearbyPlayer,
     loadCatalog,
     gearPayload,
+    masteryLevels,
+    keystones,
     plannerEquipment,
     parse,
     lastAt,

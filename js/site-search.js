@@ -51,11 +51,18 @@ const SITE_SEARCH_INDEX = [
     keywords: ["trade", "auction house", "bank", "backpack", "storage", "global wares", "pin tooltip", "stolen", "quick slots", "pick up"],
   },
   {
+    title: "Player Statistics",
+    url: "pages/General/play-the-game.html#statistics",
+    category: "General",
+    description: "Character stats, weapon damage, armor and Dexterity reduction.",
+    keywords: ["player statistics", "armor class", "ranged damage", "armor roll", "intelligence", "stat formulas", "reduction"],
+  },
+  {
     title: "Character and Tinker Tools",
     url: "pages/General/play-the-game.html#character",
     category: "General",
     description: "Spend or reset stat points and find gear upgrades.",
-    keywords: ["player statistics", "respec", "reset stats", "spectral assessor", "stat orb", "tinker tools", "quest log"],
+    keywords: ["altar of ability", "altar of transformation", "change race", "respec", "reset stats", "spectral assessor", "stat orb", "tinker tools", "quest log"],
   },
   {
     title: "Maps and windows",
@@ -90,7 +97,7 @@ const SITE_SEARCH_INDEX = [
     url: "pages/General/build-planner.html",
     category: "General",
     description: "Plan equipment, stats, Mastery levels and keystones.",
-    keywords: ["planner", "builds", "stats", "theorycraft", "mastery planner", "keystone planner"],
+    keywords: ["planner", "builds", "stats", "theorycraft", "mastery planner", "keystone planner", "import replay", "replay mastery"],
   },
   {
     title: "Quests",
@@ -285,6 +292,13 @@ const SITE_SEARCH_INDEX = [
     featured: true,
   },
   {
+    title: "Status Effects",
+    url: "pages/systems/perks.html#status-effects",
+    category: "Systems",
+    description: "Damage per tick, duration, healing penalties and cures.",
+    keywords: ["burning", "freezing", "bleeding", "shocked", "poison", "disease", "damage over time", "status effects", "cures"],
+  },
+  {
     title: "Experience Pool",
     url: "pages/systems/experience.html",
     category: "Systems",
@@ -338,7 +352,7 @@ const SITE_SEARCH_INDEX = [
     url: "pages/systems/mastery.html",
     category: "Ascendancy",
     description: "Damage and armor bonuses by level, Mastery V choices and level X bonuses.",
-    keywords: ["mastery", "keystone", "keystones", "tinker tools", "weapon damage", "armor class", "mastery levels", "keystone stacking"],
+    keywords: ["mastery", "mastery xp", "keystone", "keystones", "tinker tools", "weapon damage", "armor class", "mastery levels", "keystone stacking"],
   },
   {
     title: "Purge",

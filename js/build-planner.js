@@ -339,7 +339,9 @@
             rarityIndex,
             minRarityIndex,
             maxRarityIndex,
-            ...mastery.normalize(CORE_BUILD_SLOTS.includes(slot) ? restoreState?.mastery : 0, restoreState?.keystone),
+            ...mastery.normalize(restoreState?.mastery, restoreState?.keystone),
+            offerMask: restoreState?.recorded && window.ReplayReader.keystones(restoreState.offerMask).length === 3
+              ? restoreState.offerMask : 0,
             bonusStr: 0,
             bonusDex: 0,
             bonusCon: 0,
@@ -486,6 +488,7 @@
                 entry.recorded ? 1 : 0,
                 entry.mastery,
                 entry.keystone,
+                entry.offerMask,
               ])
             ),
           };
@@ -510,6 +513,7 @@
                 recorded: entry[10] === 1,
                 mastery: entry[11],
                 keystone: entry[12],
+                offerMask: entry[13],
                 rarityIndex: migrateRarityIndex(entry[3], packed.v),
                 extraPerkName: entry[4] ? String(entry[4]) : null,
                 extraPerkTier: entry[5] ? toNumber(entry[5]) : null,
@@ -542,6 +546,7 @@
             recorded: item.recorded,
             mastery: item.mastery,
             keystone: item.keystone,
+            offerMask: item.offerMask,
             rarityIndex: item.rarityIndex,
             extraPerkName: item.extraPerkName || null,
             extraPerkTier: item.extraPerkTier || null,
@@ -1032,6 +1037,26 @@
           const key = item?.keystone || "";
           ui.row.hidden = !item;
           ui.choice.hidden = level < 5;
+          const offers = window.ReplayReader.keystones(item?.offerMask);
+          if (ui.offerMask !== item?.offerMask) {
+            ui.offerMask = item?.offerMask;
+            ui.select.replaceChildren(new Option(offers.length ? "Choose from 3 offers" : "Choose keystone", ""));
+            const groups = offers.length ? { "Offered in replay": offers } : {};
+            for (const [label, group] of Object.entries(mastery.groups)) {
+              groups[label] = Object.keys(group).filter(name => !offers.includes(name));
+            }
+            for (const [label, names] of Object.entries(groups)) {
+              if (!names.length) continue;
+              const list = document.createElement("optgroup");
+              list.label = label;
+              for (const name of names) {
+                const option = new Option(name, name);
+                option.title = mastery.effects.get(name);
+                list.append(option);
+              }
+              ui.select.append(list);
+            }
+          }
           ui.select.value = key;
           if (!item) return;
           const weapon = item.kind === "weapon";
@@ -1050,7 +1075,8 @@
           ui.level.dataset.tooltip = [ui.level.textContent + (level ? " · " + estimate + " estimated" : ""),
             tip, level < 5 ? "Choose a keystone at V." : "Lowering this item below V clears its keystone.",
             includeMastery.checked ? "" : "Excluded from totals."].filter(Boolean).join("\n");
-          ui.info.dataset.tooltip = key ? key + "\n" + mastery.effects.get(key) + "\n" + choiceHelp : choiceHelp;
+          ui.info.dataset.tooltip = [key && key + "\n" + mastery.effects.get(key),
+            offers.length && "Offered in replay · " + offers.join(", "), choiceHelp].filter(Boolean).join("\n");
         };
 
         const changeMastery = (slots, levelFor, keyFor = item => item.keystone) => {
@@ -1083,17 +1109,6 @@
           ui.inc.setAttribute("aria-label", "Increase " + slot + " Mastery");
           ui.info.setAttribute("aria-label", slot + " keystone details");
           ui.select.setAttribute("aria-label", slot + " keystone");
-          ui.select.add(new Option("Choose keystone", ""));
-          for (const [label, group] of Object.entries(mastery.groups)) {
-            const list = document.createElement("optgroup");
-            list.label = label;
-            for (const [name, effect] of Object.entries(group)) {
-              const option = new Option(name, name);
-              option.title = effect;
-              list.append(option);
-            }
-            ui.select.append(list);
-          }
           bindPlannerTooltip(ui.level);
           bindPlannerTooltip(ui.info);
           ui.dec.addEventListener("click", () => changeMastery([slot], item => item.mastery - 1));
@@ -1102,10 +1117,10 @@
           updateMasteryUI(slot);
         };
 
-        maxMastery.addEventListener("click", () => changeMastery(CORE_BUILD_SLOTS, () => 10));
-        resetMastery.addEventListener("click", () => changeMastery(CORE_BUILD_SLOTS, () => 0));
+        maxMastery.addEventListener("click", () => changeMastery(slotEls.keys(), () => 10));
+        resetMastery.addEventListener("click", () => changeMastery(slotEls.keys(), () => 0));
         includeMastery.addEventListener("change", () => {
-          for (const slot of CORE_BUILD_SLOTS) updateMasteryUI(slot);
+          for (const slot of slotEls.keys()) updateMasteryUI(slot);
           updateTotals();
           persistStateNow();
         });
@@ -1317,9 +1332,8 @@
           const weapon = weapons[0];
 
           const bonuses = mastery.summarize(selected, includeMastery.checked);
-          const equipped = selected.filter(item => CORE_BUILD_SLOTS.includes(item.slot));
-          maxMastery.disabled = equipped.every(item => item.mastery === 10);
-          resetMastery.disabled = !equipped.some(item => item.mastery);
+          maxMastery.disabled = selected.every(item => item.mastery === 10);
+          resetMastery.disabled = !selected.some(item => item.mastery);
           document.querySelector(".planner-grid").classList.toggle("mastery-muted", !includeMastery.checked);
           const baseArmor = sumObjects(armors, "armor");
           const rarityArmor = selected.reduce((acc, a) => acc + toNumber(a.bonusAC), 0);
@@ -1498,7 +1512,7 @@
           setElementTextAndTitle(
             meleeEl,
             `${meleeMult.toFixed(2)}x`,
-            `1 + (Skill ${charSkill}/50) + (Str ${totalStr}/100) + (Dex ${totalDex}/200)\nUses entered skill; racial weapon-skill bonuses and conditional perk effects are not modeled.`
+            `1 + (Skill ${charSkill}/50) + (Str ${totalStr}/100) + (Dex ${totalDex}/200)\nEnter weapon skill including any racial bonus. Training caps at 110. Perks and Mastery apply afterward.`
           );
 
           const maxWeight = 150 + 3 * totalStr;
@@ -1550,6 +1564,7 @@
             "Base armor " + baseArmor, "Rarity bonus +" + rarityArmor,
             "Mastery +" + mastery.round(bonuses.armor), "Mastery X +" + bonuses.flat,
             "Fortification +" + bonuses.fortification, "Total " + totalArmor,
+            "Monsters must beat a roll from 0 to your armor. Bows, crossbows and thrown weapons lose 10% damage per 60 armor, up to 50%.",
             bonuses.armor ? "Estimate uses base AC per piece before rarity and keeps fractional bonuses." : "",
           ].filter(Boolean).join("\n"));
           setQuickSummary(
@@ -1600,7 +1615,7 @@
         };
 
         slotEls.forEach((card, slot) => {
-          if (CORE_BUILD_SLOTS.includes(slot)) bindMastery(card, slot);
+          bindMastery(card, slot);
           const inc = card.querySelector("[data-rarity-inc]");
           const dec = card.querySelector("[data-rarity-dec]");
           inc?.setAttribute("aria-label", `Increase ${slot} rarity`);
@@ -1940,14 +1955,20 @@
                   const details = document.createElement("small");
                   const rolls = [entry.bonusStr + " STR", entry.bonusDex + " DEX", entry.bonusCon + " CON"];
                   if (entry.extraPerkName) rolls.push(entry.extraPerkName + " T" + entry.extraPerkTier);
+                  if (!entry.rarityIndex) rolls.length = 0;
+                  if (entry.mastery != null) rolls.push("Mastery " + mastery.levels[entry.mastery]);
+                  if (entry.keystone) rolls.push(entry.keystone);
+                  if (entry.offerMask) rolls.push("Offered · " + reader.keystones(entry.offerMask).join(", "));
                   details.textContent = rolls.join(" · ");
-                  if (entry.rarityIndex) line.append(details);
+                  if (rolls.length) line.append(details);
                 } else {
                   item.textContent = selectedBySlot[slot] ? "Will clear" : "Empty";
                 }
                 preview.append(line);
               }
-              note.textContent = "Replaces equipment only. Set Mastery and keystones manually after import. Your character settings stay the same. The replay stays on this device.";
+              const missing = [...pendingSet.values()].some(({ entry }) => entry.mastery == null);
+              note.textContent = "Replaces equipment only. Your character settings stay the same. " +
+                (missing ? "Items without recorded Mastery start at 0." : "Unchosen keystones stay open.");
               apply.hidden = false;
             } catch (error) {
               showError(error);

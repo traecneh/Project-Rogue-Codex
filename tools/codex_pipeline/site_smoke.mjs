@@ -988,7 +988,9 @@ async function runPlayTheGameSpec(browser, baseUrl) {
       ["power bars", "settings", "2 minutes"],
       ["reset attack timer", "combat", "0.3 seconds"],
       ["auction house", "items", "Both players must agree"],
+      ["player statistics", "statistics", "Every 60 Armor"],
       ["spectral assessor", "character", "10 at level 1"],
+      ["altar of transformation", "character", "press Transform"],
       ["minimap", "maps", "F12"],
       ["logout", "logout", "Movement or combat"],
     ]) {
@@ -2338,6 +2340,12 @@ async function runPerksSpec(browser, baseUrl) {
   page.on("pageerror", (error) => runtimeErrors.push(formatError(error)));
 
   try {
+    await page.goto(joinUrl(baseUrl, "/pages/systems/perks.html#status-effects"));
+    const effects = page.locator("#status-effects[open]");
+    await effects.getByText("Greater Cure", { exact: true }).waitFor();
+    if (await effects.locator("tbody tr").count() !== 6 || !(await effects.innerText()).includes("7.5%")) {
+      throw new Error("Expected six status effects with per-tick damage");
+    }
     await page.goto(joinUrl(baseUrl, PERKS_RUNIC_PATH), { waitUntil: "load" });
     await page.locator("#perk-search").waitFor({ state: "visible" });
     await page.locator("#perk-speed-context").waitFor({ state: "visible" });
@@ -2739,10 +2747,12 @@ async function runMasterySpec(browser, baseUrl) {
     if (bonuses.length !== 10 || bonuses[4][0] !== "V" || bonuses[9][0] !== "X") {
       throw new Error("Expected Mastery I through X");
     }
-    bonuses.forEach(([level, damage, armor], i) => {
+    const skillXp = JSON.parse(await readFile(path.join(root, "data/player_tables.json"), "utf8")).player_tables[0].skill_exp;
+    bonuses.forEach(([level, damage, armor, xp], i) => {
       const rank = i + 1;
       const weapon = `+${rank / 2}%` + (rank === 10 ? " and +5 to-hit" : "");
       const ac = `+${rank}%` + (rank === 10 ? " and +3 AC" : "");
+      if (Number(xp.replaceAll(",", "")) !== skillXp[rank * 10]) throw new Error("Incorrect Mastery XP at " + level);
       if (damage !== weapon || armor !== ac) throw new Error(`Incorrect Mastery ${level} bonuses`);
     });
     await assertMobilePageFirstNavigation(page, baseUrl, "/pages/systems/mastery.html");
@@ -4726,19 +4736,39 @@ async function assertBuildPlannerMastery(page) {
   await page.locator("#max-mastery").click();
   await key.selectOption("Relentless");
   await check("#sum-tohit", "10");
-  // A replay handoff has no Mastery data and must not inherit the old gear's bonuses.
+  // Legacy handoffs without Mastery must not inherit the old gear's bonuses.
   const payload = await page.evaluate(async () => {
     await window.ReplayReader.loadCatalog();
     return window.ReplayReader.gearPayload(window.ReplayReader.sample().gears[0].rows);
   });
   const shared = page.url();
-  // A fragment change alone would not initialize the planner's replay handoff.
-  await page.goto("about:blank");
-  await page.goto(shared + "#gear=" + encodeURIComponent(JSON.stringify(payload)));
+  // A distinct query ensures a fresh navigation for each handoff, even if
+  // the planner has already restored the same build and cleared the hash.
+  const openGear = async (kind) => {
+    const url = new URL(shared);
+    url.searchParams.set("handoff", kind);
+    url.hash = "gear=" + encodeURIComponent(JSON.stringify(payload));
+    await page.goto(url.href);
+  };
+  await openGear("legacy");
   await page.locator("#apply-gear").click();
   if (await page.locator(".slot-card.has-item").count() < 2 ||
       await page.locator("[data-keystone]:visible").count() || !(await page.locator("#reset-mastery").isDisabled())) {
     throw new Error("Replay handoff should leave Mastery unset");
+  }
+  payload[0].push(9, 16);
+  payload[1].push(7, 2065);
+  payload.push([16, 2, 16, 16, 0, 0, 0, 0, 0, 9, 128]);
+  await openGear("mastery");
+  await page.locator("#gear-preview").getByText(/Mastery IX · Hemorrhaging/).waitFor();
+  await page.locator("#apply-gear").click();
+  await page.reload();
+  await check('[data-slot="Weapon"] [data-mastery-level]', "Mastery IX");
+  const offers = shield.locator('[data-keystone] optgroup[label="Offered in replay"] option');
+  if (await key.inputValue() !== "Hemorrhaging" || await shield.locator("[data-keystone]").inputValue() ||
+      (await offers.allTextContents()).join() !== "Elemental Offense,Hemorrhaging,Regeneration" ||
+      await page.locator('[data-slot="Cosmetic"] [data-keystone]').inputValue() !== "Vampiric") {
+    throw new Error("Replay Mastery or pending choices lost on reload");
   }
   await page.locator("#reset-build").click();
 }

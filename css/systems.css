@@ -72,6 +72,11 @@
 .systems-page .perk-source-list, .systems-page .perk-tatter-list { gap: 4px; margin-top: 8px; }
 .systems-page .perk-source-chip { padding: 3px 6px; font-size: .7rem; }
 .system-note { color: var(--text-muted); margin-top: 10px; }
+#status-effects table { width: min(100%, 36rem); border-collapse: collapse; font-size: .83rem; font-variant-numeric: tabular-nums; }
+#status-effects :is(th, td) { border-bottom: 1px solid var(--border-soft); padding: 5px 3px; text-align: right; }
+#status-effects th:first-child { text-align: left; }
+#status-effects thead { color: var(--gold); }
+#status-effects p { max-width: 84ch; margin-block: 8px; }
 .system-item-link { display: inline-flex; padding: 10px 14px; border: 1px solid var(--border-soft); border-radius: 8px; background: var(--bg-panel-dark); color: var(--accent); font-weight: 700; text-decoration: none; }
 .system-help { appearance: none; background: transparent; border: 0; padding: 0; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; text-align: inherit; cursor: help; text-decoration: underline dotted; text-underline-offset: 4px; }
 .system-help:hover { color: var(--accent); }

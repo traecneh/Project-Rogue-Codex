@@ -596,6 +596,58 @@ test("equipment shows catalog innate effects and the recorded additional perk an
   assert.equal(clip.changes[0].time, 200);
 });
 
+function equipped(xp, mask, slot = 0) {
+  const data = Buffer.alloc(77);
+  data.set([0, 0, 1, 72, slot]);
+  data.writeUInt16LE(slot ? 16 : 27, 15);
+  data.writeUInt16LE(slot || 1, 17);
+  data.writeUInt16LE(slot ? 2 : 1, 19);
+  data.writeUInt32LE(mask, 5 + 60);
+  data.writeBigUInt64LE(BigInt(xp), 5 + 64);
+  return record(10, data);
+}
+
+test("item Mastery uses each tenth skill XP threshold, including the exact boundary", async () => {
+  const skill = JSON.parse(read("data/player_tables.json")).player_tables[0].skill_exp;
+  const rows = [], expected = [];
+  for (let rank = 1; rank <= 10; rank++) {
+    const xp = skill[rank * 10];
+    rows.push(time(rank * 100), equipped(xp - 1, 1), time(rank * 100 + 1), equipped(xp, 1));
+    expected.push(rank - 1, rank);
+  }
+  const clip = await reader.parse(recording([state(), ...rows, time(1200), equipped(2 ** 32, 1), record(9)]));
+  assert.deepEqual(Array.from(clip.gears, g => g.rows[0].mastery), [...expected, 10]);
+  assert.equal(clip.changes.length, 10);
+  assert.equal(clip.changes[4].time, 501);
+  assert.equal(clip.changes[4].item, "Rune Sword");
+});
+
+test("only unlocked offers or a single chosen keystone travel to the planner", async () => {
+  const offers = (1 << 0) | (1 << 4) | (1 << 11);
+  const run = await reader.parse(recording([state(), equipped(825790, offers),
+    time(100), equipped(1237500, offers), time(200), equipped(1237512, offers),
+    time(300), equipped(1237512, 16), time(400), equipped(24966340, 128, 16),
+    time(500), equipped(24966340, 3), time(600), equipped(24966340, 2 ** 22), record(9)]));
+  const entries = run.gears.map(g => reader.plannerEquipment(reader.gearPayload(g.rows))[0]);
+  assert.equal(entries[0].mastery, 4);
+  assert.equal(entries[0].offerMask, 0);
+  assert.equal(entries[1].keystone, "");
+  assert.deepEqual([...reader.keystones(entries[1].offerMask)], ["Elemental Offense", "Hemorrhaging", "Regeneration"]);
+  assert.equal(run.gears[1].rows, run.gears[2].rows);
+  assert.equal(entries[3].keystone, "Hemorrhaging");
+  assert.equal(entries[4].name, "Bottled Fire");
+  assert.equal(entries[4].mastery, 9);
+  assert.equal(entries[4].keystone, "Vampiric");
+  assert.equal(entries[5].keystone, "");
+  assert.equal(entries[6].keystone, "");
+  runInNewContext(read("js/build-mastery.js"), { window });
+  const names = Array.from({ length: 22 }, (_, i) => reader.keystones(2 ** i)[0]);
+  assert.deepEqual(names.sort(), [...window.BuildMastery.effects.keys()].sort());
+  for (const [level, mask] of [[4, 1], [11, 0], [6, 3], [6, 2 ** 22], [7, "8"], [5.5, 0], [5, -1]]) {
+    assert.throws(() => reader.plannerEquipment([[0, 1, 1, 27, 4, 0, 0, 0, 0, level, mask]]), reader.ReplayError);
+  }
+});
+
 test("planner handoff carries only numeric equipment and rejects partial or invalid sets", () => {
   const payload = reader.gearPayload(reader.sample().gears[0].rows);
   assert.ok(payload.every((row) => row.length === 9 && row.every(Number.isInteger)));

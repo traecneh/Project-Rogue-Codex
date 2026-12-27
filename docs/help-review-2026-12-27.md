@@ -4,6 +4,25 @@ Compared all 50 topics in Project Rogue build `2026-12-26_170100` with Codex rev
 
 Help file SHA-256 `006DB3233B556B88B41E3378B6226427DE0537FE394E02E1FFB7968D382086F2`. Help substitutes the player’s key bindings. Play the Game uses example bindings.
 
+## Follow-up · December 27, 2026 · 2026-12-27_095329
+
+Compared the installed Help with the topic list and guides below. All 50 titles remain. The 51st is **Combat → Status effects**. This comparison uses the earlier review as the baseline, without assuming every other sentence stayed the same.
+
+Help file SHA-256 `533A761C8371A9C52DC61726FD567077BB88EC622F0D5BC3122F9467E7874CEA`. The header dates the configuration figures to December 23 and identifies server scripts as the source for effect times. This Help review leaves the sidebar game data snapshot unchanged.
+
+- **Statistics.** The damage multiplier, HP, two-second regeneration interval and Dexterity formula match the planner. Added the armor roll, ranged reduction, Intelligence requirement and a [statistics reference](../pages/General/play-the-game.html#statistics). The simpler Dex / (800 + Dex) is equivalent to d / (1 + d) with d = Dex × 0.00125. Help does not settle fractional armor rounding or base versus total Dexterity. Skills still train to 110. The planner accepts manual racial bonuses up to +10.
+- **Altars.** Added the Altar of Ability as an alternative to the Spectral Assessor and the Altar of Transformation for race and gender. The single-stat Scroll of Regret and the separate Altar of Power retain their own rules.
+- **Status effects.** Added [damage shares, intervals, durations, refresh behavior, prevention and cures](../pages/systems/perks.html#status-effects). Kept the December 26 overshield penalty alongside the Help healing penalty. Updated Strength, Constitution and potion details. The analyzer recognizes all six labels on numeric status lines. Only Disease and Burning occurred as ticks in the local sample. The other four have synthetic coverage. No ticks are extrapolated from a hit.
+- **Mastery.** Help confirms the bonuses and permanent choice at V. The XP thresholds and recorded keystones below come from the client separately.
+
+### Replay equipment checks
+
+In nine original PRRP v2 recordings, 36 local equipment snapshots contained 246 item rows, including trinkets. The installed client reads an unsigned 64-bit cumulative XP field at byte 64 of each 72-byte item and compares it to every tenth entry in the skill XP table through index 100. The [Mastery table](../pages/systems/mastery.html) shows cumulative XP. Both the reader and the page are tested against `data/player_tables.json`.
+
+At byte 60, the low 22 bits use the client's keystone order. One set bit means selected, three mean pending. There were 37 selected rows and three pending rows at or above V. The 206 rows below V also held three bits. Their choices stay hidden and out of planner transfers until V. The trinket slot uses armor bonuses in the client tooltip. Two separate recordings contain selected trinket keystones. No sample reached X, so the exact X boundary is tested synthetically.
+
+Local handoffs append rank and mask to the original nine numbers. Shared replay gear records keep the existing layout and omit Mastery. The planner accepts both handoff lengths. The replay format lacks a game build identifier, so recheck these thresholds and the name order if the client changes.
+
 ## Keeping sources separate
 
 Keep dated source comparisons here and in the [Discord review](discord-review-2026-12-23.md). The [timeline references](timeline-sources.md) follow the same convention. Player guides show the rule and any uncertainty. For item relationships, keep the supporting notes in `evidence` and put only player instructions in `tip`.
