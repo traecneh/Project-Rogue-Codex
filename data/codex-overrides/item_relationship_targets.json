@@ -2,6 +2,10 @@
   "schemaVersion": 1,
   "targets": [
     {
+      "target": "Altar of Power",
+      "href": "pages/systems/experience.html#altar-of-power"
+    },
+    {
       "target": "Ascend",
       "href": "pages/systems/ascend.html"
     },
@@ -52,6 +56,10 @@
     {
       "target": "Demon",
       "href": "pages/enemies/monsters.html?monster=demon"
+    },
+    {
+      "target": "Experience Pool",
+      "href": "pages/systems/experience.html"
     },
     {
       "target": "Farming",

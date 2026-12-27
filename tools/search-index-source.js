@@ -587,8 +587,9 @@ function buildMiscItemSearchEntry(item, config) {
 
   const value = fields.value ?? item.value;
   const useType = fields.use_type ?? item.use_type ?? item.useType;
-  const useTypeLabel = config.queryKey === "collectable" && Number(useType) === 12
-    ? "Crafting material" : formatMiscItemUseType(useType);
+  let useTypeLabel = formatMiscItemUseType(useType);
+  if (config.queryKey === "collectable" && Number(useType) === 12) useTypeLabel = "Crafting material";
+  if (config.queryKey === "useable" && name === "Scroll of Regret") useTypeLabel = "Stat refund";
   const emitsLight = Number(fields.emits_light ?? item.emitsLight ?? 0) === 1;
   const animated = Number(fields.animated ?? item.animated ?? 0) === 1;
   const craftingFields = [

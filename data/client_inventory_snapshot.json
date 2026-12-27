@@ -113,10 +113,11 @@
       "width": 237
     }
   ],
-  "client_release": "2026-12-26_084251",
+  "client_release": "2026-12-26_103630",
   "diagnostics": [
     {
       "keys": [
+        "Altar of Power",
         "Auction House",
         "Backpack",
         "Bank",
@@ -499,7 +500,7 @@
       "extension": ".json",
       "kind": "diagnostic",
       "path": "GUI.json",
-      "size_bytes": 9563,
+      "size_bytes": 9760,
       "zeroed_binary": false
     },
     {
@@ -527,7 +528,7 @@
       "extension": ".log",
       "kind": "log",
       "path": "ProjectRogue.log",
-      "size_bytes": 7997,
+      "size_bytes": 8498,
       "zeroed_binary": false
     },
     {
@@ -583,8 +584,8 @@
       "weapons.json"
     ],
     "schema_version": 1,
-    "sha256": "0370AE939471BA1050B313E32A20DF3AA45F0FBC022B7A388DD986FAE3143999",
-    "size_bytes": 691366
+    "sha256": "D7BC79AF51A795F524991648653C32AFD3DB8014B20214580EE2DB13914D32E8",
+    "size_bytes": 691364
   },
   "vpack_files": [
     {
@@ -648,13 +649,13 @@
       "sha256_ok": true
     },
     {
-      "compressed_size": 1125,
+      "compressed_size": 1122,
       "original_size": 30864,
       "path": "useables.json",
       "sha256_ok": true
     },
     {
-      "compressed_size": 2309,
+      "compressed_size": 2310,
       "original_size": 699284,
       "path": "warfronts.json",
       "sha256_ok": true

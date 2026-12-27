@@ -9,6 +9,11 @@
           "type": "used_in",
           "target": "Guild",
           "evidence": "Guild creation costs 50 gold"
+        },
+        {
+          "type": "used_in",
+          "target": "Altar of Power",
+          "evidence": "All altars share a 1,000,000 gold goal for one hour of double XP."
         }
       ]
     },
@@ -245,6 +250,17 @@
           "type": "used_in",
           "target": "Mining",
           "evidence": "reviewed tool use type"
+        }
+      ]
+    },
+    {
+      "kind": "useable",
+      "name": "Scroll of Regret",
+      "relationships": [
+        {
+          "type": "found_from",
+          "target": "Craft",
+          "evidence": "Costs 25,000 Ethereal Shards. Use the scroll from your backpack."
         }
       ]
     },

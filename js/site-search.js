@@ -264,6 +264,13 @@ const SITE_SEARCH_INDEX = [
     keywords: ["experience", "xp", "pool", "progression"],
   },
   {
+    title: "Altar of Power",
+    url: "pages/systems/experience.html#altar-of-power",
+    category: "Systems",
+    description: "Give gold at Parian church toward an hour of double XP for everyone.",
+    keywords: ["altars", "parian", "church", "gold given", "donate", "double xp", "2x xp", "experience boost"],
+  },
+  {
     title: "Deconstruct",
     url: "pages/systems/deconstruct.html",
     category: "Ascendancy",

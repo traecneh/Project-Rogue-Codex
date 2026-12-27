@@ -2682,16 +2682,18 @@ const renderEmpty = (message) => {
     }
   };
 
+  const septemberPatch = "September 1, 2026 patch (posted August 26)";
   const monsterPatchNotes = new Map([
-    ["Obsidian Leviathan", "Can summon monsters when attacked."],
-    ["Obsidian Ravager", "The patch lists Bleed. The client has no status entry for it, so this ability needs confirmation."],
+    ["Lich", "More Liches spawn near Zolkranion. · December 26, 2026 patch"],
+    ["Obsidian Leviathan", "Can summon monsters when attacked. · " + septemberPatch],
+    ["Obsidian Ravager", "The patch lists Bleed. The client has no status entry for it, so this ability needs confirmation. · " + septemberPatch],
   ]);
 
   const renderStatusEffect = (monster) => {
     const note = document.getElementById("details-monster-note");
     const patch = monsterPatchNotes.get(monster.name);
     note.hidden = !patch;
-    note.textContent = patch ? `${patch} · September 1, 2026 patch (posted August 26)` : "";
+    note.textContent = patch || "";
     const container = detailFields.statusEffect;
     if (!container) return;
     const effectValue = monster ? monster.statusEffect : null;

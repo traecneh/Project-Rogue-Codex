@@ -267,7 +267,7 @@
       fields,
       value,
       useType,
-      useTypeLabel: formatUseType(useType),
+      useTypeLabel: page.queryKey === "useable" && name === "Scroll of Regret" ? "Stat refund" : formatUseType(useType),
       emitsLight,
       animated,
       craftingData,
@@ -597,6 +597,9 @@
     const container = detailFields.properties;
     container.innerHTML = "";
     container.appendChild(createDetailSummary(item));
+    if (page.queryKey === "useable" && item.name === "Scroll of Regret") {
+      appendRow(container, [["How to use", "Unequip everything. Double-click the scroll in your backpack, choose one stat and confirm. You recover up to 10 orbs without lowering the base stat below 5."]], 1);
+    }
     container.appendChild(relationshipData.content(() => createRelationshipPanel(item), {errorText:"Item context unavailable. Reload to retry."}));
     if (page.queryKey === "collectable") {
       if (["Spider Legs", "Bat Wings", "Snake Meat", "Triddle Meat"].includes(item.name.replace(/^Cooked /, ""))) {

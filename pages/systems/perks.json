@@ -527,7 +527,7 @@
       "isUnique": false,
       "abbreviation": "BS",
       "details": [
-        "Increases max weight by [125/175/225]."
+        "Increases max weight by [25/50/75]."
       ],
       "group": "Utility & Economy"
     },

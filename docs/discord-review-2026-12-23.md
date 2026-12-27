@@ -4,10 +4,31 @@ Compared the supplied excerpts and charts from Project Rogue Discord #informatio
 
 ## December decisions
 
+### December 26 patch and follow-up
+
+Arakard posted **Patch 12/26/2026** in Project Rogue Discord #updates. The supplied excerpt labels the main post 2:38 PM, the continuation 2:51 PM and a separate pending patch 4:15 PM. Only the main post includes a calendar date.
+
+| Topic | Finding and Codex treatment |
+| --- | --- |
+| Server | The developers reported moving perks, masteries, world objects and combat to Lua, modernizing the live database and fixing startup issues. Client data cannot verify server formulas. |
+| Crafting | All 39 equipment recipes match the table below. Arakard confirmed unchanged equipment and material drop rates. The team expects crafting’s extra equipment supply to fall from about 20% to 10% after some individual items became 500–1,200% more available. These estimates describe supply, not drop chances. |
+| Tuning | The client calls the 1,000-cost potion Magical Healing Potion. [Bolstered Strength](../pages/systems/perks.html?perk=Bolstered%20Strength) now gives +25/50/75 carry weight per copy, superseding July’s +125/175/225. Bleeding reduces healing and overshield received by 30%. The post gives no new combined-ailment formula or rounding rule. |
+| Spawns and quests | More mid-level undead in Silvest and more Liches near Zolkranion. Most kill quests after Silvest require 2–3 times as many kills and award more XP. The post supplies no individual counts, rewards or spawn coordinates. Keep the July observations dated. |
+| Client follow-up | [Scroll of Regret](../pages/items/useables.html?useable=49) moved from Reforge to the backpack. It refunds up to 10 orbs from one stat, with a base minimum of 5. The old five-per-stat instructions are obsolete. Deconstruct purges applied perks first. Standalone Purge remains available. Updated skill tracking, equipment tooltip locking and Mastery preview guidance. Login messages and centered container text need no gameplay changes. |
+| **Pending** | Ctrl-click priority would be players, monsters, NPCs, items, then objects. A third Player Statistics panel would show race, perks and masteries. Neither appears in the active instructions pending confirmation. |
+
+Build `2026-12-26_103630` differs from `2026-12-26_084251` only in generation timestamps across the 13 packed JSON files. Item use type 0 alone does not describe the scroll. Its displayed use comes from the developer’s post.
+
+### In-game observation · December 26, 2026
+
+The [Altar of Power](../pages/systems/experience.html#altar-of-power) in Parian church shows the shared goal of 1,000,000 gold, personal donations and carried gold. The displayed reward is 2× XP for everyone for one hour. An earlier prompt quoted 10,000 gold and refused a second use while burning. The updated donation options, reset rules and interaction with other XP bonuses remain unconfirmed. This observation comes from the player, separately from Arakard’s posts.
+
+### Earlier posts
+
 | Source | Finding and Codex treatment |
 | --- | --- |
 | Acry · #updates · December 22, 2026 | Added [replays](../pages/General/play-the-game.html#replays), recording and playback controls, trimming, sharing, the logout warning, chat contrast, kill tracker removal, misses, equipped Mastery choices and notifications. The later post specifies that Alignment Lock is stored per character, carries over initially and permits Scourge reputation gains up to zero. |
-| Arakard · #updates · December 16, 2026 · **Originally pending** | The December 26 client matches all 39 proposed [crafting costs](../pages/systems/crafting.html#boss-materials). It does not confirm server drop rates or startup fixes. |
+| Arakard · #updates · December 16, 2026 · **Originally pending** | The December 26 client and patch notes confirm all 39 proposed [crafting costs](../pages/systems/crafting.html#boss-materials). The patch notes also confirm unchanged drop rates and startup fixes. |
 | #updates · December 15, 2026 · patch 2 | Elemental Offense adds 0.05 to a PvE multiplier strictly above 1.00. The client’s PvP description remains separate. All four balance entries agree with the September chart. Updated the corruption note. The client already reflects the weapon animation changes. Monster ability tuning and the locked-door fix supply no new individual ability lists. |
 | #updates · December 15, 2026 | Added F1 Help, tooltip details, stolen markers, auction currency filters, guild controls, character selection and AFK behavior. Help says Esc cancels logout. The patch says client input alone does not, so rely on server movement or combat. The 10 and 90 second delays and 15 minute idle period come from Help. |
 | Arakard · #information · December 13–14, 2026 and #updates chart · December 14 | Replaced the June 8 Codex lookup and its three-minute window. For A attackers and D defenders, the loss is zero for A ≤ D. Otherwise use 5 × (A / D − 1) + 2.5 × (A − D) percent, capped at 30. The reference checks all 100 chart cells. The sliders also cover 11–14 by formula. The post gives no exact sustain percentage or fixed attack count for Focus Fire. |
@@ -36,7 +57,7 @@ The December 23 review used equipment data dated December 12. Build `2026-12-26_
 | Arakard · #updates · September 3 | The chart agrees on all 88 combinations of 11 monster types and eight elements. Ice maps to Cold and Electrical Beast to Electric Beast. December 15 confirms Electric vs Giant 1.30×, Electric vs Disease Beast 1.20×, Disease vs Beast 1.25× and Disease vs Animal 1.10×. Duplicate Holy and Dark fallback entries were removed without changing values. |
 | Arakard · #updates · posted August 26, titled September 1 | The 10 Magic Crystal weapons are non-elemental at levels 35 or 40. The ten Rage and Divinity weapons span 75–85 and cover all five types. Keep exact client damage ranges and attack speeds, including rounding differences from nominal DPS. No speculative perks. Ravager speeds and levels agree, as do Harrower stats and Ethereal. Added Cinderborne as a search alias for the client’s Cinderbone. Auto-run uses Y by default, with the current Help toggle instructions. Added dated travel notes without changing map geometry or spawn tables. |
 | Arakard · #updates · August 11 | Eligible equipment gains Mastery I–X from player XP. At V choose one of three permanent offers from 22 possible keystones. X adds accuracy for weapons and AC for armor. No per-item offer or XP tables supplied. Common remains the client base, followed by Rare, Epic, Mythical and Ascendant. The full path costs 16× base promotion per the post. Removed inferred per-tier promotion charges based on item power. Exact step costs remain unknown. |
-| Arakard · #updates · posted July 24, titled August 4 | Used the more specific NPC marker definitions, Scourge exceptions, Global Wares, cooking, boss material bands and healing penalties. Bleed with one of poison or disease leaves 0.8 × 0.85 = 68% of self-healing. No assumptions about all three together. The retuning notice supplies no exact new damage or Toxic Shell values. |
+| Arakard · #updates · posted July 24, titled August 4 | Used the more specific NPC marker definitions, Scourge exceptions, Global Wares, cooking, boss material bands and healing penalties. December 26 supersedes the old 20% Bleed penalty and its 68% combined-healing example. The retuning notice supplies no exact new damage or Toxic Shell values. |
 | Arakard · #updates · July 22 | Player XP matches 250 million at 100 and 5 billion at 105. Skill XP matches 25 million at 100 and 75 million at 110. Rage and Divinity core armor pieces use levels and Dark or Holy resistance. The two cloaks do not show those bonuses. Kept per-item fields. Added dated storage capacities and auction access. |
 
 ### Special Effects · Arakard · #information · July 29, 2026

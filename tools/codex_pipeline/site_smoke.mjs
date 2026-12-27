@@ -119,7 +119,7 @@ const standaloneSmokeRuns = [
     run: runMonsterDamageReductionSpec,
     summary: "scaling reference, calculator, related links",
   },
-  { id: "experience", checkIds: [], run: runExperienceSpec, summary: "pool reference, simulator, related links" },
+  { id: "experience", checkIds: [], run: runExperienceSpec, summary: "pool reference, Altar of Power, mobile navigation" },
   { id: "level", checkIds: [], run: runLevelSpec, summary: "summary cards, XP curve and base stat points" },
   { id: "skills", checkIds: [], run: runSkillsSpec, summary: "summary cards, interactive curve, Level 0 start" },
   { id: "races", checkIds: [], run: runRacesSpec, summary: "race bonuses, requirement preview, related links" },
@@ -710,7 +710,7 @@ async function runSpec(browser, baseUrl, spec) {
 
     await assertDuplicateRouteStability(page, baseUrl, spec);
     if (spec.label === "monsters") {
-      for (const [slug, text] of [["obsidian-ravager", "Bleed"], ["obsidian-leviathan", "summon monsters"]]) {
+      for (const [slug, text] of [["obsidian-ravager", "Bleed"], ["obsidian-leviathan", "summon monsters"], ["lich", "Zolkranion"]]) {
         await page.goto(joinUrl(baseUrl, `${spec.listPath}?monster=${slug}`), { waitUntil: "load" });
         const note = page.locator("#details-monster-note");
         await note.waitFor({ state: "visible" });
@@ -740,11 +740,15 @@ async function runSpec(browser, baseUrl, spec) {
       ],
       collectables: [
         ["0", "Guild", "pages/systems/guild.html"],
+        ["0", "Altar of Power", "pages/systems/experience.html#altar-of-power"],
         ["35", "Famine Bringer", "pages/items/weapons.html?weapon=426"],
         ["37", "Dark Sword", "pages/items/weapons.html?weapon=229"],
         ["11", "Cooked food restores health", "pages/systems/crafting.html#cooking"],
       ],
-      useables: [["7", "Mastery", "pages/systems/mastery.html"]],
+      useables: [
+        ["7", "Mastery", "pages/systems/mastery.html"],
+        ["49", "up to 10 orbs", "pages/systems/craft.html"],
+      ],
     };
     for (const [id, text, href] of catalogChecks[spec.label] || []) {
       await page.goto(joinUrl(baseUrl, `${spec.listPath}?${spec.queryKey}=${id}`), { waitUntil: "load" });
@@ -2333,6 +2337,7 @@ async function runPerksSpec(browser, baseUrl) {
     await assertPerkTatterSources(page);
     await assertPerkMathTooltip(page);
     for (const [name, text] of [
+      ["Bolstered Strength", "[25/50/75]"],
       ["Second Wind", "[120/90/60] seconds"],
       ["Desperation", "[6/7/8]%"],
       ["Finisher", "[25/35/50]% HP"],
@@ -2528,6 +2533,7 @@ async function runDeconstructSpec(browser, baseUrl) {
       "How to Deconstruct",
       "Dirty Loot",
       "Half Value",
+      "automatically purges applied perks",
       "No Takebacks",
       "Ascendency Shards",
       "T1 Imbuements",
@@ -3104,6 +3110,10 @@ async function runExperienceSpec(browser, baseUrl) {
       "Double XP",
       "1% of a level",
       "0.01 pool",
+      "Altar of Power",
+      "1,000,000 gold",
+      "2× XP for 1 hour",
+      "Parian",
     ]) {
       if (!pageText.includes(expected)) {
         throw new Error(`Experience page missing "${expected}": "${pageText}"`);
@@ -4791,6 +4801,10 @@ async function assertPerkMathTooltip(page) {
     throw new Error(`Bloodlust tooltip did not update for slower weapon speed: "${slowerText}"`);
   }
 
+  const weight = await page.locator('[data-perk-name="Bolstered Strength"] .perk-math-tooltip').textContent();
+  for (const expected of ["1x T1: +25", "3x T2: +150", "3x T3: +225"]) {
+    if (!weight.includes(expected)) throw new Error(`Bolstered Strength tooltip missing "${expected}": "${weight}"`);
+  }
   const demonBloodText = (await page.locator('[data-perk-name="Demon Blood"] .perk-math-tooltip').textContent()).trim();
   for (const expected of ["Fire resistance", "1x T1: +8%", "3x T3: +36%"]) {
     if (!demonBloodText.includes(expected)) {

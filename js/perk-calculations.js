@@ -205,7 +205,7 @@
       ],
     },
     "Bolstered Strength": {
-      effects: [stackEffect("max weight", [125, 175, 225], { prefix: "+", suffix: "max weight" })],
+      effects: [stackEffect("max weight", [25, 50, 75], { prefix: "+", suffix: "max weight" })],
     },
     Knowledge: {
       effects: [stackEffect("experience gained", [10, 12.5, 15], { prefix: "+", unit: "%", suffix: "experience gained" })],
