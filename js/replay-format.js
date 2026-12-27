@@ -23,13 +23,28 @@
   const uint = (v) => Number.isSafeInteger(v) && v >= 0 && v <= 0xffffffff;
   const { START, STEP, HP, LOOK, MOB, PLAYER, LOOT, EXIT, GEAR, BAG, HIT, HURT, EFFECT, GOLD, OBJECT } = types;
 
+  // The first ten fields are unchanged for inventories of every version.
+  // Only equipped items in v4 add the Mastery level and unlocked keystone mask.
+  const itemWidth = (version, type) => version >= 4 && type === GEAR ? 12 : 10;
+
+  function validMastery(level, mask) {
+    // The enclosing row has already been checked for unsigned integers.
+    if (level > 10 || mask >= 2 ** 22) return false;
+    if (!mask) return true;
+    if (level < 5) return false;
+    let count = 0;
+    for (let bits = mask; bits; bits &= bits - 1) count++;
+    return count === 1 || count === 3;
+  }
+
   // v2 adds anonymous death markers, standalone effects and reductions.
   // v3 adds scenery [time, OBJECT, instance, x, y, template] and its exits.
+  // v4 carries Mastery on opt-in gear snapshots. Backpack items stay unchanged.
   // Keep v1 readable. Its combat data omitted deaths and some ticks.
   function valid(body) {
     if (!Array.isArray(body) || body.length !== 4) return false;
     const [version, duration, options, rows] = body;
-    if (![1, 2, 3].includes(version) || !uint(duration) || duration < 1 ||
+    if (![1, 2, 3, 4].includes(version) || !uint(duration) || duration < 1 ||
         !uint(options) || options > 15 || !Array.isArray(rows) ||
         rows[0]?.[0] !== 0 || rows[0]?.[1] !== START) return false;
     let last = 0;
@@ -39,9 +54,14 @@
       if (time < last || time > duration || type >= widths.length || type === undefined) return false;
       last = time;
       if (type === GEAR || type === BAG) {
-        if (!(options & (type === GEAR ? flags.gear : flags.bag)) || row.length < 2 ||
-            (row.length - 2) % 10 || row.length > (type === GEAR ? 72 : 2552)) return false;
-        for (let i = 2; i < row.length; i++) if (row[i] > 65535) return false;
+        const width = itemWidth(version, type);
+        const count = (row.length - 2) / width;
+        if (!(options & (type === GEAR ? flags.gear : flags.bag)) ||
+            !Number.isInteger(count) || count > (type === GEAR ? 7 : 255)) return false;
+        for (let i = 2; i < row.length; i += width) {
+          for (let j = 0; j < 10; j++) if (row[i + j] > 65535) return false;
+          if (width === 12 && !validMastery(row[i + 10], row[i + 11])) return false;
+        }
         continue;
       }
       // Legacy PLAYER rows have just the encounter number and position.
@@ -72,5 +92,5 @@
     return true;
   }
 
-  globalThis.ReplayFormat = Object.freeze({ maxBytes, storage, perMinute, perDay, types, flags, elements, effects, reductions, valid });
+  globalThis.ReplayFormat = Object.freeze({ maxBytes, storage, perMinute, perDay, types, flags, elements, effects, reductions, itemWidth, valid });
 })();

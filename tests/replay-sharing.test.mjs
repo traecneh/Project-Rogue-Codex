@@ -15,14 +15,74 @@ reader.setCatalog(catalog);
 const encode = (run, opts) => JSON.parse(JSON.stringify(copy.pack(run, catalog, opts)));
 const decode = (wire) => copy.unpack(wire, catalog);
 
-test("local Mastery selections and offers do not change an anonymous gear share", () => {
+test("Gear shares restore the selected keystone and pending offers in the planner", () => {
   const run = reader.sample();
-  const before = encode(run, { gear: true });
-  for (const gear of run.gears) {
-    for (const row of gear.rows) Object.assign(row, { mastery: 9, keystoneMask: row.slot ? 2065 : 16 });
+  const wire = encode(run, { gear: true, combat: false });
+  assert.equal(wire[0], 4);
+  assert.equal(wire[2], format.flags.gear);
+  const [weapon, shield] = reader.plannerEquipment(reader.gearPayload(decode(wire).gears[0].rows));
+  assert.equal(weapon.mastery, 9);
+  assert.equal(weapon.keystone, "Hemorrhaging");
+  assert.equal(weapon.offerMask, 0);
+  assert.equal(shield.mastery, 7);
+  assert.equal(shield.keystone, "");
+  assert.deepEqual([...reader.keystones(shield.offerMask)], ["Elemental Offense", "Hemorrhaging", "Regeneration"]);
+});
+
+test("Backpack never includes Mastery and Gear omits XP and locked offers", () => {
+  const run = reader.sample();
+  const bag = encode(run, { bag: true });
+  assert.equal(bag[0], 3);
+  const weapon = run.gears[0].rows[0];
+  Object.assign(weapon, { mastery: 4, keystoneMask: 0 });
+  const both = encode(run, { gear: true, bag: true });
+  Object.assign(weapon, { xp: 12345678, keystoneMask: 2065 });
+  Object.assign(run.bags[0].rows[0], { mastery: 8, keystoneMask: 16 });
+  assert.deepEqual(encode(run, { bag: true }), bag);
+  assert.deepEqual(encode(run, { bag: true, gear: true }), both);
+  const shared = decode(both);
+  assert.equal(shared.bags[0].rows[0].mastery, undefined);
+  assert.equal(shared.gears[0].rows[0].mastery, 4);
+  assert.equal(shared.gears[0].rows[0].keystoneMask, 0);
+});
+
+test("clipped Gear starts at the cut and preserves a later keystone selection", () => {
+  const run = reader.sample();
+  const weapon = run.gears[0].rows[0];
+  const snapshot = (time, mastery, keystoneMask) => ({ time, rows: [{ ...weapon, mastery, keystoneMask }] });
+  run.gears = [snapshot(0, 4, 0), snapshot(1000, 5, 2065), snapshot(2000, 5, 1 << 11), { time: 3500, rows: [] }];
+  const shared = decode(encode(run, { from: 1200, to: 3000, gear: true }));
+  assert.equal(shared.gears.length, 2);
+  assert.equal(shared.gears[0].time, 0);
+  const at = t => reader.plannerEquipment(reader.gearPayload(reader.lastAt(shared.gears, t).rows))[0];
+  assert.equal(at(799).offerMask, 2065);
+  assert.equal(at(800).keystone, "Regeneration");
+  assert.equal(shared.changes[0].time, 800);
+});
+
+test("v1–3 gear stays unranked and v4 validates levels, choices and field widths", () => {
+  const { START, GEAR, BAG } = format.types;
+  const { gear, bag } = format.flags;
+  const item = [0, 1, 3, 35, 1, 2, 2, 3, 1, 2];
+  const body = (version, fields, type = GEAR, flags = gear) =>
+    [version, 100, flags, [[0, START, 10, 20], [0, type, ...fields]]];
+  for (const v of [1, 2, 3]) {
+    const rows = decode(body(v, item)).gears[0].rows;
+    assert.equal(rows[0].mastery, undefined);
+    assert.equal(reader.gearPayload(rows)[0].length, 9);
+    assert.equal(format.valid(body(v, [...item, 9, 16])), false);
   }
-  assert.deepEqual(encode(run, { gear: true }), before);
-  assert.ok(reader.gearPayload(decode(before).gears[0].rows).every(row => row.length === 9));
+  for (const extra of [[], [5], [11, 0], [4, 16], [6, 3], [7, 15], [7, 2 ** 22], [9, -1], [5.5, 0]]) {
+    assert.equal(format.valid(body(4, [...item, ...extra])), false);
+  }
+  const full = [...item, 10, 1 << 21];
+  assert.equal(decode(body(4, full)).gears[0].rows[0].keystoneMask, 1 << 21);
+  assert.equal(format.valid(body(4, [])), true);
+  assert.equal(format.valid(body(4, [...item, 0, 0])), true);
+  assert.equal(format.valid(body(4, full, BAG, bag)), false);
+  assert.equal(format.valid(body(4, full, GEAR, bag)), false);
+  assert.equal(format.valid(body(4, [65536, ...full.slice(1)])), false);
+  assert.equal(format.valid(body(4, Array(8).fill(full).flat())), false);
 });
 
 test("default share keeps combat and positions but never transports free text, original dates or inventories", () => {
@@ -126,7 +186,7 @@ test("objects round-trip without Combat, clip at the cut and never carry names o
   assert.equal(decode(encode(run, {from: 1200, to: 1299})).parts[0].events.length, 0);
 });
 
-test("old portal links still play and only v3 accepts bounded numeric scenery records", () => {
+test("old portal links still play and v3 and later accept bounded numeric scenery records", () => {
   const { START, OBJECT, PORTAL, EXIT } = format.types;
   const body = (v, ...rows) => [v, 100, 0, [[0, START, 10, 20], ...rows]];
   for (const v of [1, 2]) {
@@ -334,6 +394,24 @@ function service() {
   const mine = async () => (await (await call("GET", path + "/mine")).json()).items;
   return {call, create, data, env, login, list, mine};
 }
+
+test("the service stores exactly the estimated Gear copy and rejects invalid keystone data", async () => {
+  const {call, create, env, login, mine} = service();
+  delete env.REPLAYS;
+  await login();
+  const text = copy.serialize(reader.sample(), catalog, { gear: true });
+  const res = await create(0, text, listed);
+  assert.equal(res.status, 201);
+  const { id } = await res.json();
+  const raw = await (await call("GET", path + "/" + id, { Cookie: "" })).text();
+  assert.equal(raw, text);
+  assert.equal((await mine())[0].bytes, Buffer.byteLength(text));
+  const wire = JSON.parse(raw);
+  assert.equal(decode(wire).gears[0].rows[1].keystoneMask, 2065);
+  const gear = wire[3].find(row => row[1] === format.types.GEAR);
+  gear[gear.length - 1] = 3;
+  assert.equal((await create(7, JSON.stringify(wire))).status, 400);
+});
 
 test("guests can watch unlisted links but uploads, lists and edits require the right account", async () => {
   const {call, create, data, login, list, mine} = service();

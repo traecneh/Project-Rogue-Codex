@@ -1591,6 +1591,7 @@ async function runReplaysSpec(browser, baseUrl) {
     await page.locator('[data-panel="equipment"]').click();
     await page.locator("#equipment button").filter({ hasText: "Ethereal Shield" }).focus();
     await page.locator("#replayItemTip").getByText("Vitality (Tier 3)").waitFor();
+    await page.locator("#replayItemTip").getByText(/Elemental Offense.*Hemorrhaging.*Regeneration/).waitFor();
     await page.keyboard.press("Escape");
     await page.locator("#replayItemTip").waitFor({state: "hidden"});
     const [planner] = await Promise.all([
@@ -1604,7 +1605,8 @@ async function runReplaysSpec(browser, baseUrl) {
       await planner.reload();
       await assertBuildPlannerWeapon(planner, "Cosmic Flail");
       const shield = planner.locator('[data-slot="Shield"]');
-      if (await shield.locator("[data-perk-select]").inputValue() !== "Lifesteal" ||
+      if (await planner.locator('[data-slot="Weapon"] [data-keystone]').inputValue() !== "Hemorrhaging" ||
+          await shield.locator("[data-perk-select]").inputValue() !== "Lifesteal" ||
           (await shield.locator("[data-stat-value]").allTextContents()).join(",") !== "1,1,4" ||
           (await planner.locator("#sum-perks").innerText()).includes("Tenacity")) {
         throw new Error("Replay gear lost its recorded effect or rolls on reload");
@@ -4744,20 +4746,18 @@ async function assertBuildPlannerMastery(page) {
   const shared = page.url();
   // A distinct query ensures a fresh navigation for each handoff, even if
   // the planner has already restored the same build and cleared the hash.
-  const openGear = async (kind) => {
+  const openGear = async (kind, rows = payload) => {
     const url = new URL(shared);
     url.searchParams.set("handoff", kind);
-    url.hash = "gear=" + encodeURIComponent(JSON.stringify(payload));
+    url.hash = "gear=" + encodeURIComponent(JSON.stringify(rows));
     await page.goto(url.href);
   };
-  await openGear("legacy");
+  await openGear("legacy", payload.map(row => row.slice(0, 9)));
   await page.locator("#apply-gear").click();
   if (await page.locator(".slot-card.has-item").count() < 2 ||
       await page.locator("[data-keystone]:visible").count() || !(await page.locator("#reset-mastery").isDisabled())) {
     throw new Error("Replay handoff should leave Mastery unset");
   }
-  payload[0].push(9, 16);
-  payload[1].push(7, 2065);
   payload.push([16, 2, 16, 16, 0, 0, 0, 0, 0, 9, 128]);
   await openGear("mastery");
   await page.locator("#gear-preview").getByText(/Mastery IX · Hemorrhaging/).waitFor();

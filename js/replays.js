@@ -403,7 +403,8 @@
     }
     $("tabs").hidden = !!clip.shared && !clip.shared.bag && !clip.shared.gear;
     $("side").querySelector(".summaryHead").textContent = clip.shared?.clip ? "Shared clip" : "Full recording";
-    setPanel(clip.lines.length || clip.shared ? "combat" : "equipment");
+    const showGear = clip.shared ? clip.shared.gear && !clip.shared.combat : !clip.lines.length;
+    setPanel(showGear ? "equipment" : "combat");
     $("misses").checked = false;
     setCamera(true);
   }

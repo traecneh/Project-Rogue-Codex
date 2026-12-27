@@ -1031,7 +1031,10 @@
     const item = (key, qty, slot = null, rolls = [0, 0, 0], effect = 0) =>
       inventoryItem(key, qty, slot, effect ? 2 : 1, rolls, effect);
     const gears = [
-      { time: 0, rows: [item("1/3/35", 1, 0, [2, 3, 1], 2), item("2/13/32", 1, 13, [1, 1, 4], 1)] },
+      { time: 0, rows: [
+        { ...item("1/3/35", 1, 0, [2, 3, 1], 2), mastery: 9, keystoneMask: 1 << 4 },
+        { ...item("2/13/32", 1, 13, [1, 1, 4], 1), mastery: 7, keystoneMask: 1 | (1 << 4) | (1 << 11) },
+      ] },
     ];
     const bags = [
       { time: 0, rows: [item("3/20/5", 4)] },

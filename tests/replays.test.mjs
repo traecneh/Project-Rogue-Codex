@@ -650,7 +650,7 @@ test("only unlocked offers or a single chosen keystone travel to the planner", a
 
 test("planner handoff carries only numeric equipment and rejects partial or invalid sets", () => {
   const payload = reader.gearPayload(reader.sample().gears[0].rows);
-  assert.ok(payload.every((row) => row.length === 9 && row.every(Number.isInteger)));
+  assert.ok(payload.every((row) => row.length === 11 && row.every(Number.isInteger)));
   const [weapon, shield] = reader.plannerEquipment(JSON.parse(JSON.stringify(payload)));
   assert.equal(weapon.id, 635);
   assert.equal(weapon.kind, "weapon");

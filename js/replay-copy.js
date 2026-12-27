@@ -18,6 +18,8 @@
   function prepare(run, catalog, { from = 0, to = run.duration, combat = true, gear = false, bag = false } = {}) {
     if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to > run.duration || from >= to)
       throw new ReplayError("Choose a start before the end, inside the recording.");
+    // Keep copies without Gear byte-compatible with v3. No Mastery goes into bags.
+    const version = gear ? 4 : 3;
     const options = (combat ? flags.combat : 0) | (gear ? flags.gear : 0) | (bag ? flags.bag : 0) |
       (from > 0 || to < run.duration ? flags.clip : 0);
     const rows = [];
@@ -94,6 +96,7 @@
       snapshots(series, ({ time, rows }) => {
         add(time, type, ...rows.flatMap((r) => [
           r.slot ?? 0, ...numbers(r.key), r.qty, r.rarity, ...(r.rolls || [0, 0, 0]), r.additionalCode || 0,
+          ...(type === T.GEAR ? [r.mastery ?? 0, r.mastery >= 5 ? r.keystoneMask ?? 0 : 0] : []),
         ]));
       });
     }
@@ -122,7 +125,7 @@
       }
     }
     rows.sort((a, b) => a[0] - b[0]);
-    const body = [3, to - from, options, rows];
+    const body = [version, to - from, options, rows];
     if (!valid(body)) throw new ReplayError("This recording contains unsupported replay data.");
     // Numeric JSON is ASCII. The string length is the exact UTF-8 body size.
     const text = JSON.stringify(body);
@@ -154,10 +157,16 @@
       else if (type === T.LOOK) data.appearances.push({ time, ...playerAppearance(a, b) });
       else if (type === T.BAG || type === T.GEAR) {
         const items = [];
-        for (let i = 2; i < row.length; i += 10) {
+        const width = ReplayFormat.itemWidth(version, type);
+        for (let i = 2; i < row.length; i += width) {
           const key = row.slice(i + 1, i + 4).join("/");
-          items.push(inventoryItem(key, row[i + 4], type === T.GEAR ? row[i] : null,
-            row[i + 5], row.slice(i + 6, i + 9), row[i + 9]));
+          const item = inventoryItem(key, row[i + 4], type === T.GEAR ? row[i] : null,
+            row[i + 5], row.slice(i + 6, i + 9), row[i + 9]);
+          if (width === 12 && item.rolls) {
+            item.mastery = row[i + 10];
+            item.keystoneMask = row[i + 11];
+          }
+          items.push(item);
         }
         (type === T.BAG ? data.bags : data.gears).push({ time, rows: items });
       } else if (type === T.EXIT) part.events.push({ time, id: idFor(a, b), fields: null });

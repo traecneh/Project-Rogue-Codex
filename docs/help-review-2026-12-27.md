@@ -21,7 +21,7 @@ In nine original PRRP v2 recordings, 36 local equipment snapshots contained 246 
 
 At byte 60, the low 22 bits use the client's keystone order. One set bit means selected, three mean pending. There were 37 selected rows and three pending rows at or above V. The 206 rows below V also held three bits. Their choices stay hidden and out of planner transfers until V. The trinket slot uses armor bonuses in the client tooltip. Two separate recordings contain selected trinket keystones. No sample reached X, so the exact X boundary is tested synthetically.
 
-Local handoffs append rank and mask to the original nine numbers. Shared replay gear records keep the existing layout and omit Mastery. The planner accepts both handoff lengths. The replay format lacks a game build identifier, so recheck these thresholds and the name order if the client changes.
+Local handoffs append rank and mask to the original nine numbers. [Shared replay gear](replay-sharing.md#replay-data-and-retention) carries the same values from format v4 onward. The planner accepts both handoff lengths. The replay format lacks a game build identifier, so recheck these thresholds and the name order if the client changes.
 
 ## Keeping sources separate
 
