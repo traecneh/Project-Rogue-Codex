@@ -13,22 +13,22 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-altar" />
-    <link rel="stylesheet" href="css/pvp.css?v=codex-2026-12-27-altar" />
-    <script src="js/utils.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-27-altar" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-altar" />
-    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-27-altar" />
-    <script src="js/systems.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/refresh.js?v=codex-2026-12-27-altar" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-mastery" />
+    <link rel="stylesheet" href="css/pvp.css?v=codex-2026-12-27-mastery" />
+    <script src="js/utils.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-27-mastery" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-mastery" />
+    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-27-mastery" />
+    <script src="js/systems.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/refresh.js?v=codex-2026-12-27-mastery" defer></script>
   </head>
   <body class="systems-page">
     <div class="layout">
@@ -61,7 +61,7 @@
             <section class="pvp-summary-card" role="listitem">
               <p class="stat-label">Decay</p>
               <h3>2 minutes</h3>
-              <p>The in-game Help lists a two-minute body timer. Your minimap marks where you died.</p>
+              <p>Your body stays where you died for two minutes. Your minimap marks where you died.</p>
             </section>
           </div>
 
@@ -90,11 +90,26 @@
             </div>
           </section>
 
-          <section class="pvp-rule-section">
+          <section class="pvp-rule-section" id="alignment">
             <h2>Scourge and Alignment Lock</h2>
-            <p>Scourge characters cannot use Holy towns. Looting a Scourge body neither flags you as criminal nor marks the item as looted. Criminals and Scourge can resupply at Warren’s Deep on the coast east of Toxicum.</p>
-            <p>Alignment Lock is saved on the server per character. Your existing setting carries over on first login. With the lock on, Scourge characters still gain reputation up to zero.</p>
-            <p class="system-note">Discord #updates · August 4 and September 1 patches · Alignment Lock clarified by Acry on December 22, 2026</p>
+            <p>Below 0 reputation, you’re always a criminal (Scourge). Guards attack on sight and Holy towns are off limits. Anyone can loot your body without a criminal flag or a looted item mark. Criminals and Scourge can resupply at Warren’s Deep on the coast east of Toxicum.</p>
+            <p>Enable Alignment Lock in Settings → Game to stop gaining reputation from monsters. The setting is saved per character. Scourge players can still gain reputation up to zero.</p>
+            <details class="system-disclosure" id="reputation">
+              <summary>Reputation gains, losses and alignment thresholds</summary>
+              <p>Each monster kill normally gives reputation equal to the monster’s level. Killing a non-criminal NPC costs 5,000.</p>
+              <p>Killing a non-criminal player outside your guild costs 50 reputation for an Evil player and up to 5,000 for a Divine player.</p>
+              <dl class="reputation-levels">
+                <div><dt>Scourge</dt><dd>Below 0</dd></div>
+                <div><dt>Evil</dt><dd>0</dd></div>
+                <div><dt>Hated</dt><dd>4,500</dd></div>
+                <div><dt>Disliked</dt><dd>7,000</dd></div>
+                <div><dt>Neutral</dt><dd>10,000</dd></div>
+                <div><dt>Liked</dt><dd>13,000</dd></div>
+                <div><dt>Good</dt><dd>14,500</dd></div>
+                <div><dt>Hero</dt><dd>17,000</dd></div>
+                <div><dt>Divine</dt><dd>20,000</dd></div>
+              </dl>
+            </details>
           </section>
 
           <section class="pvp-flow-section" id="death">
@@ -104,14 +119,14 @@
                 <span>1</span>
                 <div>
                   <h3>Respawn</h3>
-                  <p>Click a spawn gate to set your return point. You respawn with 75% HP. Criminals return to the nearest criminal gate and lose their flag.</p>
+                  <p>Click a spawn gate to set your return point. You respawn with 75% HP. Criminals return to the nearest criminal gate and lose the temporary flag. Scourge status persists below 0 reputation.</p>
                 </div>
               </li>
               <li>
                 <span>2</span>
                 <div>
                   <h3>Find your body</h3>
-                  <p>Follow the minimap marker. Help lists a <strong>2-minute</strong> window to recover your items. Other players can loot your body. In the Arena, you leave no body and keep everything.</p>
+                  <p>Follow the minimap marker. You have <strong>2 minutes</strong> to recover your items. Other players can loot your body. In the Arena, you leave no body and keep everything.</p>
                 </div>
               </li>
               <li>

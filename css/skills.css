@@ -130,3 +130,6 @@
     border-left: 0;
   }
 }
+
+.skill-training summary { cursor: pointer; color: var(--accent); font-size: .9rem; }
+.skill-training p { font-size: .85rem; margin: 6px 0 0; }

@@ -13,22 +13,22 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-altar" />
-    <link rel="stylesheet" href="css/encounter.css?v=codex-2026-12-27-altar" />
-    <script src="js/utils.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-27-altar" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-altar" />
-    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-27-altar" />
-    <script src="js/systems.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/refresh.js?v=codex-2026-12-27-altar" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-mastery" />
+    <link rel="stylesheet" href="css/encounter.css?v=codex-2026-12-27-mastery" />
+    <script src="js/utils.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-27-mastery" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-mastery" />
+    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-27-mastery" />
+    <script src="js/systems.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/refresh.js?v=codex-2026-12-27-mastery" defer></script>
   </head>
   <body class="systems-page">
     <div class="layout">
@@ -111,7 +111,7 @@
                 <span>3</span>
                 <div>
                   <h3>Unlock variants</h3>
-                  <p>Prolonged Activity allows Elite, Corrupted, and Elite+ monsters to spawn.</p>
+                  <p>Prolonged Activity allows Elite, Corrupted and Legendary monsters to spawn.</p>
                 </div>
               </li>
               <li>
@@ -124,8 +124,9 @@
             </ol>
           </section>
 
-          <section class="encounter-variant-section">
+          <section class="encounter-variant-section" id="ranks">
             <h2>Variant Rules</h2>
+            <p>Look for the rank in the monster’s name. Ranked monsters drop <strong>Rare or better</strong> equipment. Spawn chances and activation times are estimates.</p>
             <div class="encounter-variant-grid" role="list">
               <section class="encounter-variant-card encounter-variant-elite" role="listitem">
                 <div class="encounter-variant-heading">
@@ -139,7 +140,7 @@
                   <li>Spawn chance: <strong>1 in 33</strong></li>
                   <li><strong>3x health</strong> and <strong>1.5x damage</strong></li>
                   <li><strong>3x drop rate</strong></li>
-                  <li>Base Rarity: <strong>Rare</strong></li>
+                  <li>Equipment: <strong>Rare or better</strong></li>
                 </ul>
               </section>
 
@@ -156,15 +157,15 @@
                   <li>Spawn time: <strong>Night only</strong></li>
                   <li><strong>5x health</strong> and <strong>1.75x damage</strong></li>
                   <li><strong>5x drop rate</strong> and <strong>Corrupts loot</strong></li>
-                  <li>Base Rarity: <strong>Rare</strong></li>
+                  <li>Equipment: <strong>Rare or better</strong></li>
                 </ul>
               </section>
 
               <section class="encounter-variant-card encounter-variant-plus" role="listitem">
                 <div class="encounter-variant-heading">
-                  <img src="images/elite+.gif" alt="Elite+ yellow lightning effect" width="32" height="32" />
+                  <img src="images/elite+.gif" alt="Legendary yellow lightning effect" width="32" height="32" />
                   <div>
-                    <p class="stat-label">Elite+</p>
+                    <p class="stat-label">Legendary (Elite+)</p>
                     <h3>Yellow Lightning</h3>
                   </div>
                 </div>
@@ -172,7 +173,7 @@
                   <li>Spawn chance: <strong>1 in 100</strong></li>
                   <li><strong>10x health</strong> and <strong>2x damage</strong></li>
                   <li><strong>10x drop rate</strong></li>
-                  <li>Base Rarity: <strong>Epic</strong></li>
+                  <li>Equipment: <strong>Rare or better</strong></li>
                 </ul>
               </section>
             </div>
@@ -202,17 +203,12 @@
               <section class="encounter-rule-card" role="listitem">
                 <p class="stat-label">Bosses</p>
                 <h3>Locale Leash</h3>
-                <p>A boss pulled outside its spawn locale returns at full health. Arakard · Discord #information · March 28, 2025.</p>
+                <p>A boss pulled outside its spawn locale returns at full health.</p>
               </section>
             </div>
           </section>
 
-          <p class="system-note">The December 26, 2026 patch increased mid-level undead spawns in Silvest and <a href="pages/enemies/monsters.html?monster=lich">Lich</a> spawns near Zolkranion.</p>
-          <details class="system-disclosure">
-            <summary>Encounter source dates</summary>
-            <p>The June 8, 2026 Codex revision lists a wider radius, shorter activity timers, purple Elite lightning and higher Elite spawn chances than Arakard’s March 28, 2025 guide. The later figures above still need server confirmation.</p>
-            <p>The older guide agrees on weighted groups, immediate spawns after four passive minutes, despawn timers, Spire exceptions and boss leashing.</p>
-          </details>
+          <p class="system-note">Look for mid-level undead in Silvest and <a href="pages/enemies/monsters.html?monster=lich">Liches</a> near Zolkranion.</p>
         </article>
       </main>
     </div>

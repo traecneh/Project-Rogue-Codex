@@ -190,7 +190,8 @@
         .map((relationship) => ({
           type: String(relationship?.type || "").trim(),
           target: String(relationship?.target || "").trim(),
-          evidence: String(relationship?.evidence || "manual review").trim(),
+          // Evidence is for maintainers. Only explicit player tips belong in search and tooltips.
+          tip: String(relationship?.tip || "").trim(),
         }))
         .filter((relationship) => relationship.type && relationship.target);
       if (!relationships.length) return;
@@ -230,7 +231,7 @@
     keys.forEach((key) => {
       const matches = relationshipDataByKey.get(key) || [];
       matches.forEach((relationship) => {
-        const uniqueKey = `${relationship.type}|${relationship.target}|${relationship.evidence}`;
+        const uniqueKey = `${relationship.type}|${relationship.target}`;
         if (seen.has(uniqueKey)) return;
         seen.add(uniqueKey);
         relationships.push(relationship);
@@ -244,11 +245,20 @@
 
   const getRelationshipHref = (relationship) => relationshipTargetLinksByName.get(relationship?.target) || "";
 
+  const itemGuides = new Map([
+    ["useable:Scroll of Regret", ["Stat refund", "Unequip everything. Double-click the scroll in your backpack, choose one stat and confirm. You recover up to 10 orbs without lowering the base stat below 5."]],
+    ["useable:Collector's Pouch", ["Auto-loot", "Keep it in your backpack to collect gold and tattered imbuements automatically from your kills. Craft it for 100,000 Ethereal Shards in Tinker Tools."]],
+    ["useable:Tinker Tools", ["Equipment", "Press R to open Tinker Tools. Cleanse is under Purge. Select Mastery to choose a keystone on an equipped or backpack item at Mastery V."]],
+    ["useable:Augment Orb", ["Random perk", "Adds a random tier III perk to an Epic or higher weapon or armor piece without an applied perk. Trinkets are ineligible."]],
+    ["collectable:Berserk Potion", ["Berserk", "Attack in all directions for 2 minutes. Turn on Power Bars in Settings → Display to see the remaining time."]],
+  ]);
+
   const normalizeItem = (raw) => {
     if (!raw || typeof raw !== "object") return null;
     const fields = raw.fields && typeof raw.fields === "object" ? raw.fields : {};
     const name = raw.name || raw.Name || fields.name_label || "Unknown Item";
     const id = raw.id ?? raw.itemId ?? name;
+    const [useLabel, instructions] = itemGuides.get(`${page.queryKey}:${name}`) || [];
     const value = toNumber(fields.value ?? raw.value);
     const useType = fields.use_type ?? raw.use_type ?? raw.useType ?? "";
     const emitsLight = Number(fields.emits_light || 0) === 1;
@@ -267,7 +277,8 @@
       fields,
       value,
       useType,
-      useTypeLabel: page.queryKey === "useable" && name === "Scroll of Regret" ? "Stat refund" : formatUseType(useType),
+      useTypeLabel: useLabel || formatUseType(useType),
+      instructions,
       emitsLight,
       animated,
       craftingData,
@@ -389,7 +400,7 @@
       ...getRelationshipsForItem(item).flatMap((relationship) => [
         formatRelationshipType(relationship.type),
         relationship.target,
-        relationship.evidence,
+        relationship.tip,
       ]),
       JSON.stringify(item.fields || {}),
     ]
@@ -483,12 +494,12 @@
       pill.setAttribute("aria-label", `Open ${relationship.target}`);
       pill.addEventListener("click", stopTooltipLinkPropagation);
     }
-    if (relationship.evidence) {
+    if (relationship.tip) {
       pill.tabIndex = 0;
       const tooltip = document.createElement("span");
       tooltip.className = "detail-tooltip relationship-tooltip";
       tooltip.role = "tooltip";
-      tooltip.textContent = relationship.evidence;
+      tooltip.textContent = relationship.tip;
       tooltip.addEventListener("click", stopTooltipLinkPropagation);
       pill.appendChild(tooltip);
     }
@@ -585,7 +596,7 @@
       link.title = `${formatNumber(quantity)} ${item.name} per ${name}. Check availability in game.`;
       links.appendChild(link);
     }
-    return createCell("Cost per item · client data", links);
+    return createCell("Cost per item", links);
   };
 
   const setDetails = (item, options = {}) => {
@@ -597,16 +608,14 @@
     const container = detailFields.properties;
     container.innerHTML = "";
     container.appendChild(createDetailSummary(item));
-    if (page.queryKey === "useable" && item.name === "Scroll of Regret") {
-      appendRow(container, [["How to use", "Unequip everything. Double-click the scroll in your backpack, choose one stat and confirm. You recover up to 10 orbs without lowering the base stat below 5."]], 1);
-    }
+    if (item.instructions) appendRow(container, [["How to use", item.instructions]], 1);
     container.appendChild(relationshipData.content(() => createRelationshipPanel(item), {errorText:"Item context unavailable. Reload to retry."}));
     if (page.queryKey === "collectable") {
       if (["Spider Legs", "Bat Wings", "Snake Meat", "Triddle Meat"].includes(item.name.replace(/^Cooked /, ""))) {
         const link = document.createElement("a");
         link.href = "pages/systems/crafting.html#cooking";
         link.className = "equipment-material";
-        link.textContent = "Cooked food restores health · Aug 4, 2026";
+        link.textContent = "Cooked food restores health";
         appendRow(container, [["Cooking", link]], 1);
       }
       container.appendChild(equipmentData.content(() => createEquipmentLinks(item), {errorText:"Equipment data unavailable."}));

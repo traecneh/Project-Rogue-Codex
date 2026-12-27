@@ -13,23 +13,23 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-altar" />
-    <link rel="stylesheet" href="css/skills.css?v=codex-2026-12-27-altar" />
-    <script src="js/utils.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/skills.js?v=codex-2026-12-27-altar" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-altar" />
-    <link rel="stylesheet" href="css/character.css?v=codex-2026-12-27-altar" />
-    <script src="js/character.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/refresh.js?v=codex-2026-12-27-altar" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-mastery" />
+    <link rel="stylesheet" href="css/skills.css?v=codex-2026-12-27-mastery" />
+    <script src="js/utils.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/skills.js?v=codex-2026-12-27-mastery" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-mastery" />
+    <link rel="stylesheet" href="css/character.css?v=codex-2026-12-27-mastery" />
+    <script src="js/character.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/refresh.js?v=codex-2026-12-27-mastery" defer></script>
   </head>
   <body class="character-page">
     <div class="layout">
@@ -55,7 +55,7 @@
               <p class="stat-label">Skill Set</p>
               <h3>Five Melee Skills</h3>
               <p>Large Blades, Axes, Blunts, Polearms and Small Blades.</p>
-              <p>Click a tracked skill’s name to remove it from the Skill Tracker.</p>
+              <p>Press F, then click [+] to track skill XP. Click [−] or the tracked name to remove it.</p>
             </section>
 
             <section class="stat-card" role="listitem">
@@ -77,6 +77,13 @@
             </section>
           </div>
         </section>
+
+        <details class="content-section system-disclosure skill-training" id="training">
+          <summary>Training and crafting stations</summary>
+          <p><strong>Combat</strong> · Damage monsters with a weapon to train its skill. Higher skill improves your chance to hit. Unarmed combat and bows have their own skills.</p>
+          <p><strong>Gathering</strong> · Mine ore with a pickaxe or cut trees with an axe. Better nodes require more skill.</p>
+          <p><strong>Processing</strong> · Smelt ore at a forge, mill logs at a sawmill, cook at an oven and forge equipment at an anvil.</p>
+        </details>
 
         <article class="content-section" id="skill-xp">
           <h2>Skill XP Curve</h2>

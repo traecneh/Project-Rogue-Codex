@@ -517,6 +517,24 @@ class SiteValidationTests(unittest.TestCase):
         for path in [REPO_ROOT / "nav.html", REPO_ROOT / "js" / "site-search.js"]:
             self.assertNotIn("seasonal-events.html", path.read_text(encoding="utf-8"))
 
+    def test_research_notes_stay_out_of_guides_and_search(self):
+        from tools.codex_pipeline import cli
+        from tools.codex_pipeline.config import REPO_ROOT
+
+        # Keep Discord access, replay sign-in and gameplay sources such as monster drops.
+        attribution = re.compile(
+            r"discord\s+#(?:information|updates)\b|#(?:information|updates)\s*[·/]"
+            r"|history-(?:sources|source-label|evidence-note)\b"
+            r"|(?:source|sources)\s*:\s*(?:discord|arakard|in-game help)\b",
+            re.IGNORECASE,
+        )
+        for path in [*cli.VALIDATED_HTML_PATHS, REPO_ROOT / "data/search-index.json"]:
+            with self.subTest(page=path.name):
+                text = re.sub(r"<!--.*?-->", "", path.read_text(encoding="utf-8"), flags=re.DOTALL)
+                match = attribution.search(text)
+                if match:
+                    self.fail(f"Move the source note to docs: {match.group()}")
+
     def test_home_page_has_expandable_timeline_without_countdown(self):
         from tools.codex_pipeline import cli
         from tools.codex_pipeline.config import REPO_ROOT
@@ -585,12 +603,17 @@ class SiteValidationTests(unittest.TestCase):
             "data-home-timeline",
             "data-home-timeline-item",
             "history-permalink",
-            "data-home-timeline",
             "Dransik Classic",
             "Project Rogue Begins",
             "Fresh Wipes &amp; Live Upkeep",
         ]:
             self.assertIn(expected, html)
+
+        sources = (REPO_ROOT / "docs/timeline-sources.md").read_text(encoding="utf-8")
+        self.assertCountEqual(
+            re.findall(r'class="history-permalink" href="#([^"]+)"', html),
+            re.findall(r"^## \[.+?\]\(\.\./index\.html#([^)]+)\)", sources, re.MULTILINE),
+        )
 
         for removed in [
             ".home-hero",
@@ -1561,7 +1584,9 @@ class SiteValidationTests(unittest.TestCase):
 
         for expected in [
             "Corrupted Innate",
-            "Hard Bosses",
+            "Corrupted monsters",
+            "minutes 30–45 of every hour (UTC)",
+            "Purge → Cleanse",
             "What Corruption Changes",
 
             "Purge Tool",
@@ -1729,7 +1754,7 @@ class SiteValidationTests(unittest.TestCase):
             "4–8%",
             "30%",
             "18.75%",
-            "December 14, 2026",
+            "Defenders heal 18.75% less",
         ]:
             self.assertIn(expected, html)
 
@@ -2720,7 +2745,7 @@ class SiteValidationTests(unittest.TestCase):
             "Ice Crystals",
             "Dragon Scales",
             "Hammer &amp; Anvil",
-            "100% Success",
+            "Chance unknown",
             "Random Rarity",
             "full suit",
             "455",

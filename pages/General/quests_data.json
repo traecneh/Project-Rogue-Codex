@@ -133,7 +133,7 @@
                 "coordinates": [3447, 3863]
               },
               "notes": [
-                "Observed behavior: walking near the spawn gate completes the objective; left clicking was not required."
+                "Walk near the spawn gate to complete the objective. No click is needed."
               ]
             }
           ]
@@ -719,7 +719,7 @@
                 "coordinates": [3704, 3800]
               },
               "notes": [
-                "Observed behavior: getting near the ladder completes the objective; entering the Snake Pit was not required."
+                "Approach the ladder to complete the objective. You can stay outside the Snake Pit."
               ]
             },
             {
@@ -757,7 +757,7 @@
                 }
               },
               "notes": [
-                "The quest text displayed a quantity of 1, but 20 Raw Snake Meat were required in the observed playthrough."
+                "Bring 20 Raw Snake Meat even if the quest shows a quantity of 1."
               ]
             }
           ]
@@ -2057,7 +2057,7 @@
         }
       ],
       "notes": [
-        "This interaction is recorded as a service, not a quest."
+        "This service has no quest objectives."
       ]
     }
   ]

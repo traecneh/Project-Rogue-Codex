@@ -529,8 +529,8 @@
     link.className = "equipment-material";
     link.href = `pages/items/collectables.html?collectable=${recipe.id}`;
     link.textContent = `${recipe.name} × ${formatNumber(recipe.amount)}`;
-    link.title = "Material listed in the game files. Check availability in game.";
-    entries.push(["Crafting material · client data", link]);
+    link.title = "View crafting material and recipes.";
+    entries.push(["Crafting material", link]);
     if (recipe.level > 0) entries.push(["Crafting requirement", formatNumber(recipe.level)]);
     return entries;
   };

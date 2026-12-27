@@ -43,8 +43,9 @@ function initAntiZergCalculator(root = document) {
     root.querySelector("[data-attackers-value]").textContent = players(a);
     root.querySelector("[data-defenders-value]").textContent = players(d);
     root.querySelector("[data-reduction-result]").textContent = percent(reduction);
+    const healing = extra ? ` Defenders heal ${percent(reduction)} less.` : "";
     root.querySelector("[data-reduction-scenario]").textContent =
-      `${a} vs ${d} · Attackers deal ${percent(100 - reduction)} damage.`;
+      `${a} vs ${d} · Attackers deal ${percent(100 - reduction)} damage.${healing}`;
     let note = "The attacking team has no numerical advantage.";
     if (extra) {
       note = `${percent(ratio)} from the ratio + ${percent(size)} from ${extra} extra attacker${extra === 1 ? "" : "s"}.`;

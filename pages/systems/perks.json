@@ -121,7 +121,7 @@
       "isUnique": false,
       "abbreviation": "DS",
       "details": [
-        "Adds [4/5/6]% damage. The July 29, 2026 guide specifies rarity-scaled targets. The client describes overall damage."
+        "Adds [4/5/6]% damage. The bonus may apply only to targets that scale with rarity."
       ],
       "group": "General Offense"
     },
@@ -368,7 +368,7 @@
       "isUnique": false,
       "abbreviation": "CS",
       "details": [
-        "The July 29, 2026 guide lists an overshield of [25/35/45]% of poison damage. The August 4 patch announced retuning without new figures.",
+        "Generates an overshield of approximately [25/35/45]% of poison damage.",
         "Doubles in PvP as damage is mitigatable."
       ],
       "group": "Mitigation & Shields"
@@ -389,7 +389,7 @@
       "isUnique": false,
       "abbreviation": "SP",
       "details": [
-        "Increases armor class by [5/7/10]. The client also lists reduced bow damage."
+        "Increases armor class by [5/7/10]. May also reduce bow damage."
       ],
       "group": "Mitigation & Shields"
     },
@@ -557,7 +557,7 @@
       "isUnique": false,
       "abbreviation": "WK",
       "details": [
-        "The client describes a reduced chance of being blocked by other players. Marked disabled on December 3, 2025. Current availability is unconfirmed."
+        "Reduces the chance that other players block your attacks. This perk may be disabled."
       ],
       "group": "Utility & Economy"
     },

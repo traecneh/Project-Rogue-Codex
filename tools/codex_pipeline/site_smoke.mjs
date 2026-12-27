@@ -722,7 +722,7 @@ async function runSpec(browser, baseUrl, spec) {
         await page.goto(joinUrl(baseUrl, `${spec.listPath}?armor=${id}`), { waitUntil: "load" });
         const panel = page.locator(spec.detailSelector);
         await panel.getByText(/Specific drop tables/).waitFor({ state: "visible" });
-        if (id === 1043 && !(await panel.innerText()).includes("Patch 2 names Shadowstrike")) {
+        if (id === 1043 && !(await panel.innerText()).includes("Shadowstrike or Sanctified Guard")) {
           throw new Error("Shadowforged Pendant must flag the conflicting perk label");
         }
       }
@@ -747,6 +747,8 @@ async function runSpec(browser, baseUrl, spec) {
       ],
       useables: [
         ["7", "Mastery", "pages/systems/mastery.html"],
+        ["7", "Cleanse", "pages/systems/corruption.html"],
+        ["8", "100,000 Ethereal Shards", "pages/systems/craft.html"],
         ["49", "up to 10 orbs", "pages/systems/craft.html"],
       ],
     };
@@ -845,14 +847,19 @@ async function assertHomeTimelineFocus(page) {
   await story.locator('summary').click();
   await story.locator('.history-story-body').waitFor({state: 'visible'});
   if (!(await story.textContent()).includes('original Dransik already offered paid accounts in June 2002')) throw new Error('Missing chronology correction');
-  if (!(await story.locator('.history-sources a').count())) throw new Error('Missing history sources');
+  if (await page.locator('.history-sources, .history-source-label, .history-story-body a:not(.history-permalink)').count()) {
+    throw new Error('Timeline references should stay in docs/timeline-sources.md');
+  }
+  if (await page.locator('.history-story-body .history-permalink').count() !== await page.locator('.history-story').count()) {
+    throw new Error('Every story needs a permalink');
+  }
   await page.locator('#modern-vorlia').evaluate(item => item.scrollIntoView({block: 'center'}));
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#dransik-commercial .history-story')).opacity === '1');
   await page.locator('#modern-vorlia summary').click();
   await page.locator('#modern-vorlia .history-permalink').click();
   await page.reload({waitUntil: 'load'});
   await page.locator('#modern-vorlia .history-story-body').waitFor({state: 'visible'});
-  if (!(await page.locator('#modern-vorlia').textContent()).includes('Unconfirmed relationship')) throw new Error('Missing provenance qualification');
+  if (!(await page.locator('#modern-vorlia').textContent()).includes('remains unconfirmed')) throw new Error('Missing provenance qualification');
   await page.locator('#modern-vorlia summary').press('Escape');
   await page.locator('#modern-vorlia .history-story-body').waitFor({state: 'hidden'});
   await page.setViewportSize({width: 390, height: 844});
@@ -964,7 +971,7 @@ async function runPlayTheGameSpec(browser, baseUrl) {
     await page.goto(joinUrl(baseUrl, "/pages/General/play-the-game.html"), { waitUntil: "load" });
     await page.locator(".play-discord-panel").waitFor({ state: "visible" });
     const pageText = (await page.locator("#play-basics").textContent()).trim();
-    for (const expected of ["Downloads and account setup are in Discord.", "Join the Discord", "#welcome", "Create your account", "Log in and play", "ProjectRogueUpdater.exe", "Quick controls", "F9", "30 minutes", "Client/Replays", "December 22, 2026"]) {
+    for (const expected of ["Downloads and account setup are in Discord.", "Join the Discord", "#welcome", "Create your account", "Log in and play", "ProjectRogueUpdater.exe", "Quick controls", "F9", "30 minutes", "Client/Replays", "Chat is excluded"]) {
       if (!pageText.includes(expected)) throw new Error(`Play setup missing ${expected}`);
     }
     const cta = page.locator('[data-discord-cta]');
@@ -977,11 +984,12 @@ async function runPlayTheGameSpec(browser, baseUrl) {
     const search = page.locator("#site-search-input");
     for (const [query, section, text] of [
       ["auto-run", "controls", "Page Up"],
+      ["power bars", "settings", "2 minutes"],
       ["reset attack timer", "combat", "0.3 seconds"],
       ["auction house", "items", "Both players must agree"],
       ["spectral assessor", "character", "10 at level 1"],
       ["minimap", "maps", "F12"],
-      ["logout", "logout", "December 15, 2026"],
+      ["logout", "logout", "Movement or combat"],
     ]) {
       await search.fill(query);
       const result = page.locator(`.nav-search-result[href$="play-the-game.html#${section}"]`);
@@ -2719,9 +2727,23 @@ async function runMasterySpec(browser, baseUrl) {
       throw new Error("Mastery is missing keystones or the permanent choice warning");
     }
     const mastery = await page.locator(".mastery").innerText();
-    for (const text of ["Mastery V", "three offers", "1.35×", "only above 1.00×"]) {
+    for (const text of ["Mastery V", "three offers", "only once", "+0.5% damage per level", "+1% armor class per level", "1.35×", "only above 1.00×"]) {
       if (!mastery.includes(text)) throw new Error(`Mastery missing ${text}`);
     }
+    const levels = page.locator(".mastery-levels");
+    await levels.locator("summary").click();
+    await levels.locator("table").waitFor({ state: "visible" });
+    const bonuses = await levels.locator("tbody tr").evaluateAll(rows =>
+      rows.map(row => [...row.cells].map(cell => cell.textContent)));
+    if (bonuses.length !== 10 || bonuses[4][0] !== "V" || bonuses[9][0] !== "X") {
+      throw new Error("Expected Mastery I through X");
+    }
+    bonuses.forEach(([level, damage, armor], i) => {
+      const rank = i + 1;
+      const weapon = `+${rank / 2}%` + (rank === 10 ? " and +5 to-hit" : "");
+      const ac = `+${rank}%` + (rank === 10 ? " and +3 AC" : "");
+      if (damage !== weapon || armor !== ac) throw new Error(`Incorrect Mastery ${level} bonuses`);
+    });
     await assertMobilePageFirstNavigation(page, baseUrl, "/pages/systems/mastery.html");
   } finally {
     await page.close();
@@ -2800,6 +2822,8 @@ async function runEncounterSpec(browser, baseUrl) {
       "1 in 66",
       "1 in 100",
       "Night only",
+      "Legendary (Elite+)",
+      "Rare or better",
       "Corrupts loot",
     ]) {
       if (!pageText.includes(expected)) {
@@ -2848,6 +2872,7 @@ async function runPvpSpec(browser, baseUrl) {
       "2 minutes",
       "20 sec per count",
       "5 counts per rock",
+      "Reputation gains, losses and alignment thresholds",
       "Press Space",
       "Monster deaths",
       "Click a spawn gate",
@@ -2908,7 +2933,7 @@ async function runAntiZergSpec(browser, baseUrl) {
       "4–8%",
       "30%",
       "18.75%",
-      "December 14, 2026",
+      "Defenders heal 18.75% less",
     ]) {
       if (!pageText.includes(expected)) {
         throw new Error(`Anti-Zerg page missing "${expected}": "${pageText}"`);
@@ -2965,6 +2990,10 @@ async function assertAntiZergCalculator(page, attackers, defenders, expectedValu
   const scenario = await page.locator("[data-reduction-scenario]").innerText();
   if (result !== expectedValue || !note.includes(expectedNote) || !scenario.startsWith(`${attackers} vs ${defenders} `)) {
     throw new Error(`Anti-Zerg ${attackers} vs ${defenders}: got ${result}, ${scenario}, ${note}`);
+  }
+  const healing = attackers > defenders ? `Defenders heal ${expectedValue} less.` : "";
+  if (healing ? !scenario.includes(healing) : scenario.includes("Defenders heal")) {
+    throw new Error(`Incorrect Anti-Zerg healing for ${attackers} vs ${defenders}: ${scenario}`);
   }
   const highlighted = await page.locator(".anti-zerg-chart td[aria-current]").allInnerTexts();
   if (highlighted.join() !== (attackers <= 10 && defenders <= 10 ? expectedValue : "")) {
@@ -4327,7 +4356,9 @@ async function runCorruptionSpec(browser, baseUrl) {
     const pageText = await page.locator(".main-content").evaluate(main => main.textContent + [...main.querySelectorAll("[data-system-help]")].map(node => node.dataset.systemHelp).join(" "));
     for (const expected of [
       "Corrupted Innate",
-      "Hard Bosses",
+      "Corrupted monsters",
+      "minutes 30–45 of every hour (UTC)",
+      "Purge → Cleanse",
       "What Corruption Changes",
 
       "Purge Tool",
@@ -4440,7 +4471,7 @@ async function runCraftingSpec(browser, baseUrl) {
       "Ice Crystals",
       "Dragon Scales",
       "Hammer & Anvil",
-      "100% Success (2023)",
+      "Chance unknown",
       "Random Rarity",
       "full suit",
       "455",

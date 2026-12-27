@@ -48,11 +48,7 @@
 .history-story[open] .history-read > [aria-hidden] { transform: rotate(180deg); }
 .history-story-body { border-top: 1px solid #41535d; margin-top: 16px; padding-top: 10px; }
 .history-story-body p { margin: 12px 0; }
-.history-story-body .history-evidence-note { border-left: 2px dashed #e2c082; padding: 8px 12px; background: #e2c08209; color: #dfcba6; font-size: 13px; }
-.history-story-body .history-source-label { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; margin-top: 20px; }
-.history-sources { padding-left: 18px; font-size: 12px; line-height: 1.8; }
-.history-sources a, .history-permalink { color: #a2dccc; text-underline-offset: 3px; overflow-wrap: anywhere; }
-.history-permalink { display: inline-block; font-size: 12px; margin-top: 12px; }
+.history-permalink { display: inline-block; font-size: 12px; margin-top: 12px; color: #a2dccc; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .timeline-focus-enabled .history-story[open] { transform: none; opacity: 1; border-color: var(--era-color); }
 .home-timeline-item { scroll-margin-top: 24px; }
 .history-side-branches { border-top: 1px solid #34434d; margin-top: 32px; padding-top: 24px; }

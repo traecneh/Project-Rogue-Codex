@@ -589,7 +589,11 @@ function buildMiscItemSearchEntry(item, config) {
   const useType = fields.use_type ?? item.use_type ?? item.useType;
   let useTypeLabel = formatMiscItemUseType(useType);
   if (config.queryKey === "collectable" && Number(useType) === 12) useTypeLabel = "Crafting material";
+  if (config.queryKey === "collectable" && name === "Berserk Potion") useTypeLabel = "Berserk";
   if (config.queryKey === "useable" && name === "Scroll of Regret") useTypeLabel = "Stat refund";
+  if (config.queryKey === "useable" && name === "Collector's Pouch") useTypeLabel = "Auto-loot";
+  if (config.queryKey === "useable" && name === "Tinker Tools") useTypeLabel = "Equipment";
+  if (config.queryKey === "useable" && name === "Augment Orb") useTypeLabel = "Random perk";
   const emitsLight = Number(fields.emits_light ?? item.emitsLight ?? 0) === 1;
   const animated = Number(fields.animated ?? item.animated ?? 0) === 1;
   const craftingFields = [

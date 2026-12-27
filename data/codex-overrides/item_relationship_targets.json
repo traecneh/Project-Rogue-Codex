@@ -30,6 +30,10 @@
       "href": "pages/stats/skills.html#carpentry"
     },
     {
+      "target": "Corruption",
+      "href": "pages/systems/corruption.html"
+    },
+    {
       "target": "Craft",
       "href": "pages/systems/craft.html"
     },
@@ -107,6 +111,10 @@
     {
       "target": "Purge System",
       "href": "pages/systems/purge.html"
+    },
+    {
+      "target": "Rarity",
+      "href": "pages/systems/rarity.html"
     },
     {
       "target": "Reforge",

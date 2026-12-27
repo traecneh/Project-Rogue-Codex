@@ -296,7 +296,6 @@
         fields.corrupted_perk_label || (fields.corrupted_perk ? fields.corrupted_perk : "None"),
       value: valueNum,
       sellValue: resolveSellValue(fields, valueNum),
-      explicitSale: Number(fields.sale_value) > 0,
       recipe: itemUtils.equipmentRecipe(fields),
       emitsLight: Number(fields.emits_light) === 1,
       promotion: fields.promotion,
@@ -779,13 +778,13 @@
     addDivider(container);
 
     if (item.name === "Shadowforged Pendant" && String(item.perk).startsWith("Sanctified Guard")) {
-      addRow(container, [["Perk discrepancy · Dec 15, 2026", "Patch 2 names Shadowstrike. The Codex maps client code 54 to Sanctified Guard. Check the item in game."]], 1);
+      addRow(container, [["Perk uncertain", "This pendant may have Shadowstrike or Sanctified Guard. Check its tooltip in game."]], 1);
     }
     const dropContent = sourceData.content(() => {
       if (utils.hasSpecificTrinketDrops(item.name) && !getArmorDropSourceNames(item).length) {
         const note = document.createElement("span");
         note.className = "patch-note";
-        note.textContent = "Specific drop tables · Monsters unnamed in the December 15, 2026 patch.";
+        note.textContent = "Specific drop tables · Exact monsters unknown.";
         return note;
       }
       const pill = createDropsFromPill(item);
@@ -799,7 +798,7 @@
     addRow(
       container,
       [
-        [item.explicitSale ? "Sell Value · client data" : "Sell Value", formatNumber(item.sellValue, { maximumFractionDigits: 2 })],
+        ["Sell Value", formatNumber(item.sellValue, { maximumFractionDigits: 2 })],
         ["Buy Value", formatNumber(item.value)],
       ],
       2

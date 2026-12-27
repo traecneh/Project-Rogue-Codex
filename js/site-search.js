@@ -30,6 +30,13 @@ const SITE_SEARCH_INDEX = [
     keywords: ["help", "f1", "settings", "hotkeys", "keyboard", "key bindings", "keybinds", "change keys", "shortcuts", "wasd", "mouse", "movement", "auto-run", "autorun", "peace mode", "inspect"],
   },
   {
+    title: "Settings and Power Bars",
+    url: "pages/General/play-the-game.html#settings",
+    category: "General",
+    description: "Move HP and Berserk timers, change targeting and filter combat messages.",
+    keywords: ["settings", "power bars", "hp bar", "berserk", "smart tab target", "guild protection", "item highlight", "organize imbuements", "damage numbers", "draw resistances"],
+  },
+  {
     title: "Combat and targeting",
     url: "pages/General/play-the-game.html#combat",
     category: "General",
@@ -176,7 +183,14 @@ const SITE_SEARCH_INDEX = [
     url: "pages/stats/skills.html",
     category: "Stats",
     description: "Skill system overview and training tips.",
-    keywords: ["skills", "progression", "practice"],
+    keywords: ["skills", "progression", "practice", "skill tracker", "track xp"],
+  },
+  {
+    title: "Skill training",
+    url: "pages/stats/skills.html#training",
+    category: "Stats",
+    description: "Train weapon skills, gather materials and find a crafting station.",
+    keywords: ["unarmed", "gathering", "smelt", "sawmill", "forge", "ore", "pickaxe", "axe", "oven", "anvil", "processing"],
   },
   {
     title: "Floor Cleanup",
@@ -193,11 +207,18 @@ const SITE_SEARCH_INDEX = [
     keywords: ["encounter", "spawn", "combat"],
   },
   {
+    title: "Monster ranks",
+    url: "pages/systems/encounter.html#ranks",
+    category: "Systems",
+    description: "Health, damage and drops for Elite, Corrupted and Legendary monsters.",
+    keywords: ["ranks", "elite+", "legendary", "lightning", "corrupted", "monster variants"],
+  },
+  {
     title: "Corruption System",
     url: "pages/systems/corruption.html",
     category: "Systems",
     description: "How corruption overrides innates, drop sources, and cleansing.",
-    keywords: ["corruption", "innate", "purge", "loot"],
+    keywords: ["corruption", "innate", "purge", "loot", "night", "nighttime", "corrupted drops"],
   },
   {
     title: "Rarity",
@@ -210,8 +231,8 @@ const SITE_SEARCH_INDEX = [
     title: "Anti-Zerg",
     url: "pages/systems/anti-zerg.html",
     category: "Systems",
-    description: "Anti-zerg mechanics and scaling.",
-    keywords: ["anti zerg", "group", "balance", "debuff", "focus fire", "collaboration", "warfront"],
+    description: "Guild size, damage and healing reductions, and the small-group drop bonus.",
+    keywords: ["anti zerg", "group", "balance", "debuff", "focus fire", "collaboration", "warfront", "small group", "double drops", "healing"],
   },
   {
     title: "Monster Damage Reduction",
@@ -233,6 +254,13 @@ const SITE_SEARCH_INDEX = [
     category: "Systems",
     description: "Chat commands and communication features.",
     keywords: ["chat", "commands", "comms", "whisper", "item links", "linking an item", "/gleave", "spoken too recently"],
+  },
+  {
+    title: "Alignment and reputation",
+    url: "pages/systems/pvp-system.html#reputation",
+    category: "Systems",
+    description: "Reputation gains, losses and thresholds from Scourge to Divine.",
+    keywords: ["divine", "hero", "hated", "scourge", "evil", "reputation", "alignment", "neutral"],
   },
   {
     title: "PVP System",
@@ -309,8 +337,8 @@ const SITE_SEARCH_INDEX = [
     title: "Mastery",
     url: "pages/systems/mastery.html",
     category: "Ascendancy",
-    description: "Permanent keystone choices and bonuses in Tinker Tools.",
-    keywords: ["mastery", "keystones", "tinker tools"],
+    description: "Damage and armor bonuses by level, Mastery V choices and level X bonuses.",
+    keywords: ["mastery", "keystone", "keystones", "tinker tools", "weapon damage", "armor class", "mastery levels", "keystone stacking"],
   },
   {
     title: "Purge",

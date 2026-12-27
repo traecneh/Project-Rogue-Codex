@@ -76,7 +76,7 @@
       ],
     },
     Destruction: {
-      note: "The July guide specifies rarity-scaled targets. The client describes a general bonus.",
+      note: "The bonus may apply only to targets that scale with rarity.",
       effects: [stackEffect("damage dealt", [4, 5, 6], { prefix: "+", unit: "%", suffix: "damage dealt" })],
     },
     Hawkeye: {
@@ -136,7 +136,7 @@
     },
     Vampirism: {
       speedChance: speedChance("HoT trigger chance", [8, 10, 11, 13]),
-      note: "HoT ticks 5 times. PvE values are capped by the perk text.",
+      note: "Healing ticks 5 times. A cap applies in PvE.",
       effects: [
         stackEffect("PvP target max health per tick", [3, 3.75, 4.5], {
           unit: "%",
@@ -173,7 +173,7 @@
       effects: [stackEffect("damage reduction", [70, 80, 90], { unit: "%", suffix: "damage reduction", stack: false })],
     },
     "Toxic Shell": {
-      note: "July 29, 2026 values. The August 4 patch announced retuning without replacement figures.",
+      note: "Overshield values are estimates.",
       effects: [
         stackEffect("poison damage overshield", [25, 35, 45], { unit: "%", suffix: "poison damage overshield" }),
       ],

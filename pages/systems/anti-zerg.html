@@ -13,23 +13,23 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-altar" />
-    <link rel="stylesheet" href="css/anti-zerg.css?v=codex-2026-12-27-altar" />
-    <script src="js/utils.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/anti-zerg.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-27-altar" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-altar" />
-    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-27-altar" />
-    <script src="js/systems.js?v=codex-2026-12-27-altar" defer></script>
-    <script src="js/refresh.js?v=codex-2026-12-27-altar" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-mastery" />
+    <link rel="stylesheet" href="css/anti-zerg.css?v=codex-2026-12-27-mastery" />
+    <script src="js/utils.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/anti-zerg.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-27-mastery" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-mastery" />
+    <link rel="stylesheet" href="css/systems.css?v=codex-2026-12-27-mastery" />
+    <script src="js/systems.js?v=codex-2026-12-27-mastery" defer></script>
+    <script src="js/refresh.js?v=codex-2026-12-27-mastery" defer></script>
   </head>
   <body class="systems-page">
     <div class="layout">
@@ -59,10 +59,11 @@
             <section class="anti-zerg-summary-card" role="listitem">
               <p class="stat-label">Outgoing damage</p>
               <h3>30% cap</h3>
-              <p>Only the larger side loses damage against the smaller one. The server also adjusts the smaller side’s sustain. The guide gives no amount.</p>
+              <p>The larger side deals less damage to the smaller side. The smaller side’s healing drops by the same percentage.</p>
             </section>
           </div>
 
+          <p class="system-note">The larger group deals less damage. The smaller group loses the same percentage of healing.</p>
           <section class="anti-zerg-calculator-section">
             <div class="anti-zerg-section-heading">
               <h2 data-system-help="For a larger attacking team, add 5% × (attackers ÷ defenders − 1) and 2.5% per extra attacker. Apply the 30% cap before rounding.">Damage Reduction Calculator</h2>
@@ -85,7 +86,7 @@
                   <span class="stat-output-value" data-reduction-result>18.75%</span>
                 </div>
                 <div class="anti-zerg-scenario-card">
-                  <p class="calculator-scenario" data-reduction-scenario>9 vs 4 · Attackers deal 81.25% damage.</p>
+                  <p class="calculator-scenario" data-reduction-scenario>9 vs 4 · Attackers deal 81.25% damage. Defenders heal 18.75% less.</p>
                   <p class="calculator-note" data-reduction-note>6.25% from the ratio + 12.5% from 5 extra attackers.</p>
                 </div>
               </div>
@@ -105,6 +106,11 @@
 
           <section class="anti-zerg-mode-section">
             <h2>Mode and Sizing Rules</h2>
+            <p>Check <strong>Zerg</strong> in the Party window (Shift+P). Guild membership determines your group size, regardless of party. At size <strong>5 or less</strong>, monsters drop items twice as often.</p>
+            <details class="system-disclosure">
+              <summary>Guild exceptions and leaving a guild</summary>
+              <p>The reduction does not apply between guildmates or when both players are guildless. After leaving a guild, you temporarily deal 30% less PvP damage and lose Anti-Zerg protection. The duration is unknown.</p>
+            </details>
             <div class="anti-zerg-mode-grid">
               <section class="anti-zerg-panel anti-zerg-panel-world">
                 <h3>Open-World Mode</h3>
@@ -137,7 +143,6 @@
                 <p>Guilds of 5 and 4 attacking a guild of 4 can count as 9 vs 4, losing 18.75% outgoing damage. Cooperation expires as attacks change.</p>
               </div></li>
             </ol>
-            <p class="system-note">Arakard · Discord #information, December 13–14, 2026 · #updates chart, December 14, 2026</p>
           </section>
 
           <section class="anti-zerg-moderation">

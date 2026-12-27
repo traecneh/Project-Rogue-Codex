@@ -1262,7 +1262,7 @@ const renderEmpty = (message) => {
     const perksControl = document.createElement("label");
     perksControl.className = "weapon-ranking-perks";
     perksControl.title =
-      "Estimate innate perk bonuses using the July 29, 2026 guide. Desperation uses base damage only. Destruction assumes the target qualifies.";
+      "Estimate innate perk bonuses. Desperation uses base damage only. Destruction assumes the target qualifies.";
     const perksInput = document.createElement("input");
     perksInput.type = "checkbox";
     perksInput.checked = weaponRankingPreferences.includePerks;
@@ -1980,7 +1980,7 @@ const renderEmpty = (message) => {
               ? `Unique / ${playerRequirementLabel}`
               : `Item Lv ${formatNumber(armor.itemLevel)} / ${playerRequirementLabel}`;
           requirement.title = armor.isCraftedRecommendation
-            ? `Crafted armor evaluated at item level ${formatNumber(armor.itemLevel)}; game data item level ${formatNumber(armor.rawItemLevel)}; ${armor.requirementLabel}`
+            ? `Crafted armor evaluated at level ${formatNumber(armor.itemLevel)} · Base level ${formatNumber(armor.rawItemLevel)} · ${armor.requirementLabel}`
             : armor.isUnleveled
               ? `Unique item tier; ${armor.requirementLabel}`
               : `Item level ${formatNumber(armor.itemLevel)}; ${armor.requirementLabel}`;
@@ -2083,7 +2083,7 @@ const renderEmpty = (message) => {
           ? `${itemLevelLabel} / ${requirementLabel} / ${elementLabel} ${formatNumber(armor.relevantResistance)} / ${formatNumber(armor.weight || 0)} Wt`
           : `${itemLevelLabel} / ${requirementLabel} / ${formatNumber(armor.weight || 0)} Wt`;
         context.title = armor.isCraftedRecommendation
-          ? `Crafted armor evaluated at item level ${formatNumber(armor.itemLevel)}; game data item level ${formatNumber(armor.rawItemLevel)}; ${armor.requirementLabel}`
+          ? `Crafted armor evaluated at level ${formatNumber(armor.itemLevel)} · Base level ${formatNumber(armor.rawItemLevel)} · ${armor.requirementLabel}`
           : armor.isUnleveled
             ? `Unique item tier; ${armor.requirementLabel}`
             : `Item level ${formatNumber(armor.itemLevel)}; ${armor.requirementLabel}`;
@@ -2682,18 +2682,17 @@ const renderEmpty = (message) => {
     }
   };
 
-  const septemberPatch = "September 1, 2026 patch (posted August 26)";
-  const monsterPatchNotes = new Map([
-    ["Lich", "More Liches spawn near Zolkranion. · December 26, 2026 patch"],
-    ["Obsidian Leviathan", "Can summon monsters when attacked. · " + septemberPatch],
-    ["Obsidian Ravager", "The patch lists Bleed. The client has no status entry for it, so this ability needs confirmation. · " + septemberPatch],
+  const monsterNotes = new Map([
+    ["Lich", "More Liches spawn near Zolkranion."],
+    ["Obsidian Leviathan", "Can summon monsters when attacked."],
+    ["Obsidian Ravager", "May inflict Bleed. This ability is unconfirmed."],
   ]);
 
   const renderStatusEffect = (monster) => {
     const note = document.getElementById("details-monster-note");
-    const patch = monsterPatchNotes.get(monster.name);
-    note.hidden = !patch;
-    note.textContent = patch || "";
+    const message = monsterNotes.get(monster.name);
+    note.hidden = !message;
+    note.textContent = message || "";
     const container = detailFields.statusEffect;
     if (!container) return;
     const effectValue = monster ? monster.statusEffect : null;

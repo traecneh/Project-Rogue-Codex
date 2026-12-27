@@ -8,12 +8,14 @@
         {
           "type": "used_in",
           "target": "Guild",
-          "evidence": "Guild creation costs 50 gold"
+          "evidence": "Guild creation costs 50 gold",
+          "tip": "Starting a guild costs 50 gold."
         },
         {
           "type": "used_in",
           "target": "Altar of Power",
-          "evidence": "All altars share a 1,000,000 gold goal for one hour of double XP."
+          "evidence": "All altars share a 1,000,000 gold goal for one hour of double XP.",
+          "tip": "1,000,000 gold across all altars gives everyone 2× XP for one hour."
         }
       ]
     },
@@ -255,12 +257,25 @@
     },
     {
       "kind": "useable",
+      "name": "Collector's Pouch",
+      "relationships": [
+        {
+          "type": "found_from",
+          "target": "Craft",
+          "evidence": "In-game Help lists a cost of 100,000 Ethereal Shards.",
+          "tip": "Craft for 100,000 Ethereal Shards."
+        }
+      ]
+    },
+    {
+      "kind": "useable",
       "name": "Scroll of Regret",
       "relationships": [
         {
           "type": "found_from",
           "target": "Craft",
-          "evidence": "Costs 25,000 Ethereal Shards. Use the scroll from your backpack."
+          "evidence": "Costs 25,000 Ethereal Shards. Use the scroll from your backpack.",
+          "tip": "Craft for 25,000 Ethereal Shards. Use it from your backpack."
         }
       ]
     },
@@ -270,13 +285,55 @@
       "relationships": [
         {
           "type": "used_in",
+          "target": "Deconstruct",
+          "evidence": "In-game Help lists this action under Tinker Tools."
+        },
+        {
+          "type": "used_in",
+          "target": "Ascend",
+          "evidence": "In-game Help lists this action under Tinker Tools."
+        },
+        {
+          "type": "used_in",
+          "target": "Imbuements",
+          "evidence": "In-game Help lists this action under Tinker Tools."
+        },
+        {
+          "type": "used_in",
+          "target": "Purge",
+          "evidence": "In-game Help lists this action under Tinker Tools."
+        },
+        {
+          "type": "used_in",
+          "target": "Reforge",
+          "evidence": "In-game Help lists this action under Tinker Tools."
+        },
+        {
+          "type": "used_in",
+          "target": "Craft",
+          "evidence": "In-game Help lists this action under Tinker Tools."
+        },
+        {
+          "type": "used_in",
           "target": "Mastery",
-          "evidence": "The game client lists Mastery under Tinker Tools"
+          "evidence": "In-game Help lists this action under Tinker Tools."
         },
         {
           "type": "used_in",
           "target": "Tinkering",
           "evidence": "reviewed tool item family"
+        },
+        {
+          "type": "related_system",
+          "target": "Corruption",
+          "evidence": "Purge → Cleanse restores the normal innate.",
+          "tip": "Purge → Cleanse restores the normal innate."
+        },
+        {
+          "type": "related_system",
+          "target": "Rarity",
+          "evidence": "Ascend raises item rarity.",
+          "tip": "Ascend raises item rarity."
         }
       ]
     },
