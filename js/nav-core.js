@@ -48,6 +48,35 @@ async function showClientRelease() {
   label.hidden = false;
 }
 
+function showSeasonLink() {
+  const link = document.querySelector(".season-nav");
+  if (!link) return;
+  const { season } = window.RogueCodexUtils;
+  const label = link.querySelector("span");
+  const timer = link.querySelector("strong");
+  if (link.pathname === location.pathname) link.setAttribute("aria-current", "page");
+  let timeout;
+  function update() {
+    clearTimeout(timeout);
+    if (document.hidden) return;
+    const now = Date.now();
+    const { left, digits: [d, h, m, s], retired } = season.state(now);
+    link.hidden = retired;
+    if (retired) return;
+    link.title = season.when();
+    label.textContent = left ? "Season launch" : "New season";
+    timer.textContent = !left ? "Details →" : +d ? Number(d) + "d " + h + "h" :
+      +h ? h + "h " + m + "m" : m + "m " + s + "s";
+    // On other Codex pages only wake when the visible unit changes.
+    const unit = +d ? 3600 : +h ? 60 : 1;
+    const delay = left ? ((left % unit) + 1) * 1000 - now % 1000 : 60000;
+    timeout = setTimeout(update, delay + 10);
+  }
+  document.addEventListener("visibilitychange", update);
+  window.addEventListener("pageshow", update);
+  update();
+}
+
 function initializeActiveNavLink() {
   const sidebar = document.querySelector(".sidebar");
   if (!sidebar) return;
@@ -128,6 +157,7 @@ document.addEventListener("DOMContentLoaded", () => {
         routePageLinks(document.querySelector(".sidebar"));
         setRandomLogo();
         void showClientRelease();
+        showSeasonLink();
         initializeSidebar();
         initializeSiteSearch();
         initializeActiveNavLink();

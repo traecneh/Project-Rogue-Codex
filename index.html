@@ -12,23 +12,27 @@
     <link rel="icon" type="image/png" sizes="64x64" href="images/project-rogue-favicon-64.png" />
     <link rel="icon" type="image/png" sizes="180x180" href="images/project-rogue-favicon-180.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/project-rogue-favicon-512.png" />
-    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-shared-mastery" />
-    <link rel="stylesheet" href="css/home.css?v=codex-2026-12-27-shared-mastery" />
-    <script src="js/utils.js?v=codex-2026-12-27-shared-mastery" defer></script>
-    <script src="js/prefetch.js?v=codex-2026-12-27-shared-mastery" defer></script>
-    <script src="js/site-search.js?v=codex-2026-12-27-shared-mastery" defer></script>
-    <script src="js/weapon-specialty.js?v=codex-2026-12-27-shared-mastery" defer></script>
-    <script src="js/stat-widgets.js?v=codex-2026-12-27-shared-mastery" defer></script>
-    <script src="js/keyword-links.js?v=codex-2026-12-27-shared-mastery" defer></script>
-    <script src="js/cursor-toggle.js?v=codex-2026-12-27-shared-mastery" defer></script>
-    <script src="js/perks.js?v=codex-2026-12-27-shared-mastery" defer></script>
-    <script src="js/rarity-roller.js?v=codex-2026-12-27-shared-mastery" defer></script>
-    <script src="js/home.js?v=codex-2026-12-27-shared-mastery" defer></script>
-    <script src="js/nav-core.js?v=codex-2026-12-27-shared-mastery" defer></script>
-    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-shared-mastery" />
-    <script src="js/refresh.js?v=codex-2026-12-27-shared-mastery" defer></script>
-    <link rel="stylesheet" href="css/timeline-refresh.css?v=codex-2026-12-27-shared-mastery" />
-    <script src="js/timeline-refresh.js?v=codex-2026-12-27-shared-mastery" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-world-gate" />
+    <link rel="stylesheet" href="css/home.css?v=codex-2026-12-27-world-gate" />
+    <script src="js/utils.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/weapon-specialty.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/stat-widgets.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/keyword-links.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/cursor-toggle.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/perks.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/rarity-roller.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/home.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-27-world-gate" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-world-gate" />
+    <script src="js/refresh.js?v=codex-2026-12-27-world-gate" defer></script>
+    <link rel="stylesheet" href="css/timeline-refresh.css?v=codex-2026-12-27-world-gate" />
+    <script src="js/timeline-refresh.js?v=codex-2026-12-27-world-gate" defer></script>
+    <link rel="stylesheet" href="css/season.css?v=codex-2026-12-27-world-gate" />
+    <script src="js/gate-creatures.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/world-gate.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/season.js?v=codex-2026-12-27-world-gate" defer></script>
   </head>
   <body>
     <div class="layout">
@@ -38,6 +42,22 @@
         <header class="content-header">
           <h1 class="content-title">Project Rogue Codex</h1>
         </header>
+
+        <a class="world-gate gate-home" href="pages/General/season.html" hidden>
+          <canvas class="gate-scene" aria-hidden="true"></canvas>
+          <div class="gate-copy">
+            <p class="gate-eyebrow">Next season begins in</p>
+            <div class="gate-time" role="timer" aria-live="off">
+              <span><b>00</b>Days</span><i aria-hidden="true">:</i>
+              <span><b>00</b>Hours</span><i aria-hidden="true">:</i>
+              <span><b>00</b>Minutes</span><i aria-hidden="true">:</i>
+              <span><b>00</b>Seconds</span>
+            </div>
+            <div class="gate-finish" role="status" hidden>It’s launch time</div>
+            <time></time>
+            <span class="gate-more"><span class="gate-link-label">Season details</span> <span aria-hidden="true">&rarr;</span></span>
+          </div>
+        </a>
 
         <article class="content-section" id="overview">
           <div class="home-section-heading">
@@ -163,6 +183,13 @@
  <summary><span class="history-kind">Project Rogue</span><h3>Fresh Wipes &amp; Live Upkeep</h3><span class="history-summary">The community’s history continues through Project Rogue’s evolving world.</span><span class="history-read"><span class="when-closed">Read the story</span><span class="when-open">Close story</span> <span aria-hidden="true">⌄</span></span></summary>
  <div class="history-story-body"><p>Since its beginnings in 2017, Project Rogue has continued through fresh wipes, balance changes and content updates.</p><div class="home-timeline-media"><img src="images/project_rogue_today.png" alt="Fresh Wipes &amp; Live Upkeep archive image" loading="lazy" /></div><a class="history-permalink" href="#rogue-today">Link to this entry</a></div>
  </details></div>
+<div id="january-2027" class="home-timeline-item" data-home-timeline-item data-era="project-rogue" hidden>
+ <div class="home-timeline-marker" aria-hidden="true"></div><div class="home-timeline-date">Jan 16, 2027</div>
+ <details class="home-timeline-card history-story">
+ <summary><span class="history-kind">Project Rogue</span><h3>January 2027 Season</h3><span class="history-summary">One global start, with Scourge towns and Corrupted enemies in play from day one.</span><span class="history-read"><span class="when-closed">Read the story</span><span class="when-open">Close story</span> <span aria-hidden="true">⌄</span></span></summary>
+ <div class="history-story-body"><p>The season was scheduled for January 16 at 15:00 UTC. Boss encounters included the Obsidian Leviathan and a newly scripted fight against Gen Kelvor. Players also gained new crafting materials and a wider choice of Holy and Dark weapons.</p><a class="history-permalink" href="#january-2027">Link to this entry</a></div>
+ </details>
+</div>
 </div>
 <section class="history-side-branches" aria-labelledby="related-histories"><h2 id="related-histories">Related branches &amp; open questions</h2><p>Related projects whose dates, scope, or connections remain partly unresolved.</p><div id="lorvia" class="history-side-entry"><details class="home-timeline-card history-story">
  <summary><span class="history-kind">Unresolved connection</span><h3>Lorvia and Cyldan</h3><span class="history-summary">The name Lorvia connects two familiar worlds, but the project’s fate is unclear.</span><span class="history-read"><span class="when-closed">Read the story</span><span class="when-open">Close story</span> <span aria-hidden="true">⌄</span></span></summary>

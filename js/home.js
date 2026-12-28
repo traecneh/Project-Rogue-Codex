@@ -1,6 +1,8 @@
 (() => {
   const timeline = document.querySelector('[data-home-timeline]');
   if (!timeline) return;
+  const launch = timeline.querySelector('#january-2027');
+  if (launch) launch.hidden = window.RogueCodexUtils.season.state().left > 0;
   const items = [...timeline.querySelectorAll('[data-home-timeline-item]')];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0;
@@ -12,6 +14,7 @@
     let nearest = 0;
     let distance = Infinity;
     items.forEach((item, index) => {
+      if (item.hidden) return;
       const rect = item.getBoundingClientRect();
       const delta = Math.abs(rect.top + rect.height / 2 - center);
       if (delta < distance) { distance = delta; nearest = index; }
@@ -42,7 +45,7 @@
     if (!id) return;
     const entry = document.getElementById(id);
     const story = entry?.querySelector('.history-story');
-    if (!story) return;
+    if (!story || entry.hidden) return;
     story.open = true;
     requestAnimationFrame(() => entry.scrollIntoView({block: 'start', behavior: 'instant'}));
   }

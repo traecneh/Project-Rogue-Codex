@@ -535,7 +535,7 @@ class SiteValidationTests(unittest.TestCase):
                 if match:
                     self.fail(f"Move the source note to docs: {match.group()}")
 
-    def test_home_page_has_expandable_timeline_without_countdown(self):
+    def test_home_page_keeps_expandable_timeline_with_season_announcement(self):
         from tools.codex_pipeline import cli
         from tools.codex_pipeline.config import REPO_ROOT
 
@@ -606,6 +606,9 @@ class SiteValidationTests(unittest.TestCase):
             "Dransik Classic",
             "Project Rogue Begins",
             "Fresh Wipes &amp; Live Upkeep",
+            "gate-home",
+            "pages/General/season.html",
+            "january-2027",
         ]:
             self.assertIn(expected, html)
 

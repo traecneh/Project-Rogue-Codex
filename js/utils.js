@@ -5,6 +5,28 @@
   const replayRoot = "https://pr-replays.traecneh.workers.dev/";
   const replayPath = "pages/General/replays.html";
 
+  // Everyone counts down to the same instant. Only the label follows the viewer's time zone.
+  const launch = Date.parse("2027-01-16T15:00:00Z");
+  const day = 86400;
+  const season = {
+    launch,
+    name: "", // Leave blank until the developers announce a title.
+    when() {
+      return new Intl.DateTimeFormat(undefined, {
+        weekday: "short", month: "short", day: "numeric", year: "numeric",
+        hour: "numeric", minute: "2-digit", timeZoneName: "short",
+      }).format(launch);
+    },
+    state(now = Date.now()) {
+      const left = Math.max(0, Math.ceil((launch - now) / 1000));
+      const digits = [Math.floor(left / day), Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60]
+        .map(n => String(n).padStart(2, "0"));
+      const phase = !left ? "open" : left <= 10 ? "final" : left <= 3600 ? "hour" :
+        left <= day ? "day" : left <= 7 * day ? "week" : "waiting";
+      return { left, digits, phase, offsetMs: now - launch, retired: now >= launch + 3 * day * 1000 };
+    },
+  };
+
   // The production viewer and its API share one origin. Keep links relative
   // on the local previews and when navigating within the same site.
   function pageHref(path) {
@@ -667,6 +689,7 @@
     DROP_SOURCES_SCHEMA_VERSION,
     FORCE_JSON_REFRESH,
     pageHref,
+    season,
     replayShareBase,
     getAbsoluteUrl,
     buildProjectRogueMapUrl,

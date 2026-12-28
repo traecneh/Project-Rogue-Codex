@@ -155,6 +155,7 @@ VALIDATED_HTML_PATHS = [
     REPO_ROOT / "pages" / "General" / "play-the-game.html",
     REPO_ROOT / "pages" / "General" / "quests.html",
     REPO_ROOT / "pages" / "General" / "replays.html",
+    REPO_ROOT / "pages" / "General" / "season.html",
     REPO_ROOT / "pages" / "items" / "weapons.html",
     REPO_ROOT / "pages" / "items" / "armors.html",
     REPO_ROOT / "pages" / "items" / "collectables.html",
@@ -191,6 +192,7 @@ VALIDATED_HTML_PATHS = [
 VALIDATED_STYLE_PATHS = [
     REPO_ROOT / "css" / "refresh.css",
     REPO_ROOT / "css" / "timeline-refresh.css",
+    REPO_ROOT / "css" / "season.css",
     REPO_ROOT / "css" / "styles.css",
     REPO_ROOT / "css" / "home.css",
     REPO_ROOT / "css" / "build-planner.css",
@@ -233,6 +235,9 @@ VALIDATED_STYLE_PATHS = [
 VALIDATED_SCRIPT_PATHS = [
     REPO_ROOT / "js" / "refresh.js",
     REPO_ROOT / "js" / "timeline-refresh.js",
+    REPO_ROOT / "js" / "gate-creatures.js",
+    REPO_ROOT / "js" / "world-gate.js",
+    REPO_ROOT / "js" / "season.js",
     REPO_ROOT / "js" / "utils.js",
     REPO_ROOT / "js" / "prefetch.js",
     REPO_ROOT / "js" / "home.js",

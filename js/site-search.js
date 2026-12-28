@@ -8,6 +8,13 @@ const SITE_SEARCH_INDEX = [
     featured: true,
   },
   {
+    title: "Season Launch",
+    url: "pages/General/season.html",
+    category: "General",
+    description: "January 2027 launch time, countdown and season highlights.",
+    keywords: ["season", "countdown", "launch", "wipe", "world gate", "league", "2027"],
+  },
+  {
     title: "Interactive Map",
     url: "https://traecneh.github.io/Project-Rogue-Map/",
     category: "Tools",

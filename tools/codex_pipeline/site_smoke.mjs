@@ -92,6 +92,7 @@ const smokeSpecs = [
 
 const standaloneSmokeRuns = [
   { id: "home", checkIds: [], run: runHomeSpec, summary: "timeline focus and stories" },
+  { id: "season", checkIds: [], run: runSeasonSpec, summary: "World Gate countdown, time zones, reminders, launch and retirement" },
   {
     id: "build planner",
     checkIds: ["build-planner"],
@@ -775,6 +776,89 @@ async function runSpec(browser, baseUrl, spec) {
   }
 }
 
+// The countdown uses catalog GIFs. Reduced motion shows an enlarged still of each first frame.
+async function checkGateSprites(page, expected) {
+  const rendered = await page.locator(".gate-creature:not([hidden])").evaluateAll(async slots => {
+    return Promise.all(slots.map(async slot => {
+      const image = slot.querySelector("img");
+      await image.decode();
+      const still = slot.querySelector("canvas");
+      const { width, height } = still.getBoundingClientRect();
+      if (!image.hidden || !width || width !== height || width % 16 || image.naturalWidth !== 16 ||
+          getComputedStyle(still).imageRendering !== "pixelated") throw Error("Unexpected gate sprite scaling or motion");
+      const pixels = still.getContext("2d").getImageData(0, 0, 16, 16).data;
+      if (!pixels.some(value => value)) throw Error("Blank gate sprite");
+      return image.getAttribute("src");
+    }));
+  });
+  const paths = expected.map(name => "images/monsters/" + name + ".gif");
+  if (rendered.sort().join() !== paths.sort().join()) throw Error("Unexpected World Gate visitors: " + rendered);
+}
+
+async function runSeasonSpec(browser, baseUrl) {
+  const page = await browser.newPage({ timezoneId: "Asia/Tokyo", locale: "en-US", reducedMotion: "reduce" });
+  page.setDefaultTimeout(timeoutMs);
+  const errors = [];
+  page.on("pageerror", error => errors.push(formatError(error)));
+  try {
+    const launch = Date.parse("2027-01-16T15:00:00Z");
+    await page.clock.setFixedTime(new Date(launch - 90061000));
+    await page.goto(joinUrl(baseUrl, "/index.html"));
+    await page.locator(".season-nav:not([hidden])").waitFor();
+    const clock = page.locator(".gate-time b");
+    if ((await clock.allTextContents()).join() !== "01,01,01,01" ||
+        await page.locator("#january-2027").isVisible()) throw Error("Unexpected pre-launch countdown or timeline");
+    await page.locator(".gate-home").click();
+    await page.locator(".gate-full time").waitFor();
+    const date = page.locator(".gate-full time");
+    if (!(await date.innerText()).includes("Jan 17, 2027") ||
+        await date.getAttribute("datetime") !== new Date(launch).toISOString()) throw Error("Launch date should roll into Sunday in Tokyo");
+    const invitation = decodeURIComponent(await page.locator("#gate-ics").getAttribute("href"));
+    if (!invitation.includes("DTSTART:20270116T150000Z") ||
+        !(await page.locator("#gate-google").getAttribute("href")).includes("20270116T150000Z")) throw Error("Calendar mismatch");
+    for (const [slug, name] of [["obsidian-leviathan", "Obsidian Leviathan"], ["gen-kelvor", "Gen Kelvor"]]) {
+      const boss = page.locator(`.season-boss[href="pages/enemies/monsters.html?monster=${slug}"]`);
+      if (await boss.locator("h3").innerText() !== name || !await boss.locator("img").evaluate(img => img.naturalWidth > 0)) {
+        throw Error(`Missing season boss or sprite: ${name}`);
+      }
+    }
+    await page.setViewportSize({width: 360, height: 780});
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error("Countdown overflows mobile viewport");
+    const picker = page.locator("#preview-visitor");
+    if (await picker.count()) {
+      const guests = ["Balron", "Rune Warrior", "Dune Lord", "Abyssal Ravager", "Obsidian Ravager", "Void Disciple", "Cinderbone Harrower"];
+      for (const name of guests) {
+        await picker.selectOption(name);
+        await checkGateSprites(page, [name]);
+      }
+      await page.locator("#preview-gate").click();
+      if (!(await picker.isDisabled()) || await picker.inputValue()) throw Error("Visitor carried over into launch");
+      await page.locator("#preview-gate").click();
+    }
+    await page.clock.setFixedTime(new Date(launch - 10000));
+    await page.reload();
+    await page.locator('.gate-full[data-phase="final"]').waitFor();
+    if ((await clock.allTextContents()).join() !== "00,00,00,10") throw Error("Final seconds did not start");
+    await checkGateSprites(page, []);
+    await page.clock.setFixedTime(new Date(launch));
+    await page.locator(".gate-play").waitFor();
+    await checkGateSprites(page, ["Gen Kelvor", "Obsidian Leviathan"]);
+    await page.clock.setFixedTime(new Date(launch + 60000));
+    await page.goto(joinUrl(baseUrl, "/index.html"));
+    await page.locator('.gate-home[href="pages/General/play-the-game.html"] .gate-finish').waitFor();
+    await checkGateSprites(page, ["Gen Kelvor", "Obsidian Leviathan"]);
+    if (!(await page.locator("#january-2027").isVisible())) throw Error("Missing timeline entry after launch");
+    await page.clock.setFixedTime(new Date(launch + 3 * 86400000));
+    await page.goto(joinUrl(baseUrl, "/index.html"));
+    await page.locator(".season-nav").waitFor({state:"attached"});
+    if (await page.locator(".gate-home,.season-nav").evaluateAll(nodes => nodes.some(el => !el.hidden)) ||
+        !(await page.locator("#january-2027").isVisible())) throw Error("Expected the announcement to retire to the timeline");
+    if (errors.length) throw Error(errors.join("; "));
+  } finally {
+    await page.close();
+  }
+}
+
 async function runHomeSpec(browser, baseUrl) {
   const page = await browser.newPage();
   page.setDefaultTimeout(timeoutMs);
@@ -833,7 +917,7 @@ async function runHomeSpec(browser, baseUrl) {
 
 async function assertHomeTimelineFocus(page) {
   if (await page.locator('[data-era-filter]').count()) throw new Error('Timeline filters should be removed');
-  const timelineItems = page.locator('[data-home-timeline-item]');
+  const timelineItems = page.locator('[data-home-timeline-item]:not(#january-2027)');
   if (await timelineItems.count() < 6 || await timelineItems.locator(':scope[hidden]').count()) throw new Error('All timeline entries should remain visible');
   const target = page.locator('[data-home-timeline-item]').nth(5);
   await target.evaluate(item => item.scrollIntoView({block: 'center'}));

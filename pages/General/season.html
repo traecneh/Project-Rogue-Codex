@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Season Launch &mdash; Project Rogue Codex</title>
+    <meta name="description" content="Count down to the January 2027 Project Rogue season in your time zone. Meet Gen Kelvor and the Obsidian Leviathan, and explore Holy and Dark weapons, Scourge towns and endgame crafting." />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <base href="../../" />
+    <link rel="icon" type="image/x-icon" href="images/project-rogue-favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="images/project-rogue-favicon-32.png" />
+    <link rel="stylesheet" href="css/styles.css?v=codex-2026-12-27-world-gate" />
+    <script src="js/utils.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/prefetch.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/site-search.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/nav-core.js?v=codex-2026-12-27-world-gate" defer></script>
+    <link rel="stylesheet" href="css/refresh.css?v=codex-2026-12-27-world-gate" />
+    <script src="js/refresh.js?v=codex-2026-12-27-world-gate" defer></script>
+    <link rel="stylesheet" href="css/season.css?v=codex-2026-12-27-world-gate" />
+    <script src="js/gate-creatures.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/world-gate.js?v=codex-2026-12-27-world-gate" defer></script>
+    <script src="js/season.js?v=codex-2026-12-27-world-gate" defer></script>
+  </head>
+  <body>
+    <div class="layout">
+      <div id="sidebar-root"></div>
+      <main class="main-content season-page">
+        <header class="content-header">
+          <h1 class="content-title">Season Launch</h1>
+          <div class="gate-previews" hidden>
+            <select id="preview-visitor" aria-label="Preview a visiting monster">
+              <option value="">Random visits</option>
+              <option value="all">Preview all seven</option>
+            </select>
+            <button id="preview-gate" type="button" hidden>Preview final 10s</button>
+          </div>
+        </header>
+        <section class="gate-stage" aria-label="Project Rogue season countdown">
+          <div class="world-gate gate-full">
+            <canvas class="gate-scene" aria-hidden="true"></canvas>
+            <div class="gate-copy">
+              <p class="gate-eyebrow">Next season begins in</p>
+              <div class="gate-time" role="timer" aria-live="off">
+                <span><b>00</b>Days</span><i aria-hidden="true">:</i>
+                <span><b>00</b>Hours</span><i aria-hidden="true">:</i>
+                <span><b>00</b>Minutes</span><i aria-hidden="true">:</i>
+                <span><b>00</b>Seconds</span>
+              </div>
+              <div class="gate-finish" role="status" hidden>It’s launch time</div>
+              <time></time>
+              <a class="gate-play" href="pages/General/play-the-game.html" hidden>Play the Game &rarr;</a>
+              <noscript>January 16, 2027 at 15:00 UTC</noscript>
+            </div>
+          </div>
+          <div class="gate-actions">
+            <details id="gate-calendar">
+              <summary>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M7 3v4m10-4v4M9 15h6m-3-3v6"/></svg>
+                Add to calendar
+              </summary>
+              <div>
+                <a id="gate-google" target="_blank" rel="noopener noreferrer">Google Calendar</a>
+                <a id="gate-ics" download="project-rogue-season.ics">Apple / Outlook (.ics)</a>
+              </div>
+            </details>
+            <button type="button" id="gate-discord">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>
+              <span class="gate-long">Copy Discord timestamp</span><span class="gate-short">Discord time</span>
+            </button>
+            <button type="button" id="gate-share">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 15 6-6M11 6l2-2a5 5 0 0 1 7 7l-3 3a5 5 0 0 1-7 0m3 4-2 2a5 5 0 0 1-7-7l3-3a5 5 0 0 1 7 0"/></svg>
+              Copy link
+            </button>
+            <button type="button" id="gate-sound" aria-pressed="false" aria-label="Countdown sound" title="Countdown sound">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m16 9 6 6m0-6-6 6"/><path class="on" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>
+            </button>
+            <button type="button" id="gate-screen" aria-label="Full screen" title="Full screen">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path class="on" d="M9 3v6H3m12-6v6h6m0 6h-6v6m-6 0v-6H3"/></svg>
+            </button>
+          </div>
+          <div class="gate-notice" role="status"></div>
+        </section>
+        <section class="season-guide" aria-labelledby="season-guide-title">
+          <h2 id="season-guide-title">Season highlights</h2>
+          <div class="season-bosses">
+            <a class="season-boss leviathan" href="pages/enemies/monsters.html?monster=obsidian-leviathan">
+              <img src="images/monsters/Obsidian Leviathan.gif" width="80" height="80" alt="" />
+              <div>
+                <span>Endgame boss</span>
+                <h3>Obsidian Leviathan</h3>
+                <div class="boss-stats"><strong>Level 150</strong><strong>55,000 HP</strong><strong>Dark</strong></div>
+              </div>
+            </a>
+            <a class="season-boss kelvor" href="pages/enemies/monsters.html?monster=gen-kelvor">
+              <img src="images/monsters/Gen Kelvor.gif" width="80" height="80" alt="" />
+              <div>
+                <span>New boss · Scripted fight</span>
+                <h3>Gen Kelvor</h3>
+                <div class="boss-stats"><strong>Level 130</strong><strong>35,000 HP</strong><strong>Fire</strong></div>
+              </div>
+            </a>
+          </div>
+          <div class="season-features">
+            <a href="pages/stats/resistances.html">
+              <span class="season-pair"><img src="images/weapons/Lightbringer.gif" alt="" /><img src="images/weapons/Dark Sword.gif" alt="" /></span>
+              <div><h3>Holy &amp; Dark</h3><p>Both elements join the season. Look for new weapons and familiar gear with a new element.</p></div>
+            </a>
+            <a href="pages/systems/encounter.html#ranks">
+              <img src="images/corrupted.gif" alt="" />
+              <div><h3>Corrupted enemies</h3><p>For the first time, Corrupted enemies can spawn from day one. Watch for green lightning at night.</p></div>
+            </a>
+            <a href="pages/systems/pvp-system.html#alignment">
+              <img src="images/collectables/Demon Skull.png" alt="" />
+              <div><h3>Scourge towns</h3><p>The new criminal system makes its season debut. Scourge players can resupply in towns like Warren’s Deep.</p></div>
+            </a>
+            <a href="pages/systems/experience.html">
+              <img src="images/useables/Augment Orb.gif" alt="" />
+              <div><h3>Experience Pool</h3><p>Earn double XP while hunting until your pool runs out. Store up to three levels.</p></div>
+            </a>
+            <a href="pages/items/collectables.html?collectable=37">
+              <img src="images/collectables/Wraithfire Shard.gif" alt="" />
+              <div><h3>Wraithfire Shard</h3><p>One of the new endgame crafting materials. Use it for Lightbringer, Dark Sword and more.</p></div>
+            </a>
+            <a href="pages/items/armors.html?armor=437">
+              <img src="images/armors/Scabbard of Arcus.png" alt="" />
+              <div><h3>Scabbard of Arcus</h3><p>A returning favorite for its resistance to all eight elements. Craft it with 750 Wraithfire Shards.</p></div>
+            </a>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

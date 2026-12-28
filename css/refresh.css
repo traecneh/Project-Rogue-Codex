@@ -38,6 +38,24 @@ button, a, input, summary { -webkit-tap-highlight-color: transparent; }
 }
 .client-release strong { margin-left: 4px; color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
 .sidebar.collapsed .client-release { display: none; }
+.sidebar:not(.collapsed) .season-nav:not([hidden]) {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 38px;
+  margin: 0 0 11px;
+  padding: 5px 9px;
+  color: #f2dfbc;
+  font-size: 12px;
+  font-weight: 600;
+  background: linear-gradient(100deg, #203738, #1f2c35);
+  border: 1px solid #486052;
+  border-radius: 6px;
+}
+.sidebar.collapsed .season-nav { display: none; }
+.season-nav strong { margin-left: auto; color: var(--gold); font-variant-numeric: tabular-nums; }
+.season-nav:hover, .season-nav[aria-current] { box-shadow: inset 0 0 0 1px #b9c18d; }
+.season-nav:focus-visible { outline-offset: -2px !important; }
 .nav-section { border: 0; border-radius: 0; background: none; box-shadow: none; padding-bottom: 0; margin-bottom: 4px; }
 .nav-header { background: linear-gradient(100deg, rgba(var(--nav-header-tint), .10), rgba(var(--nav-header-tint), .025)); box-shadow: none; padding-block: 12px; font-size: 11px; letter-spacing: .12em; }
 .nav-header:hover, .nav-header:focus-visible { background: linear-gradient(100deg, rgba(var(--nav-header-tint), .17), rgba(var(--nav-header-tint), .055)); }

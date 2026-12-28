@@ -150,6 +150,12 @@ Unconfirmed relationship: original Vorlia → modern Vorlia Online. Activity che
 
 - [Previous Codex history](<https://traecneh.github.io/Project-Rogue-Codex/index.html>)
 
+## [January 2027 Season](../index.html#january-2027)
+
+- Developer announcement relayed by the Codex maintainer on December 27, 2026. Global start scheduled for January 16, 2027 at 10:00 AM Eastern (15:00 UTC). No official season name supplied.
+- The developers also identified Gen Kelvor as a new boss with new fight scripting. The monster data confirms level 130, 35,000 HP and Fire attacks. Specific scripted mechanics have not been described.
+- The maintainer identified Scourge, Corrupted enemies at season start, Holy and Dark gear, Experience Pool, Obsidian Leviathan and new crafting materials as highlights. Scabbard of Arcus is returning gear. The countdown marks the scheduled start and does not monitor server availability.
+
 ## [Lorvia and Cyldan](../index.html#lorvia)
 
 - [Cyldan · February 2006 Lorvia notice](<https://web.archive.org/web/20060205131239/http://cyldan.com:80/?do=home>)
