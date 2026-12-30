@@ -2452,6 +2452,7 @@ async function runPerksSpec(browser, baseUrl) {
       const card = page.locator(`[data-perk-name="${name}"]`);
       if (!(await card.textContent()).includes(text)) throw new Error(`Missing ${name} tier data: ${text}`);
     }
+    await assertPendingPerkPreviews(page);
     await assertMobilePerkTatterLayout(browser, baseUrl);
 
     await page.locator("#perk-search").fill("lifesteal");
@@ -5222,6 +5223,35 @@ async function assertPerkTatterSources(page) {
   await page.waitForFunction(
     () => !document.querySelector('[data-perk-name="Runic"]')?.classList.contains("perk-card-hidden")
   );
+}
+
+async function assertPendingPerkPreviews(page) {
+  const route = page.url();
+  await page.locator("#perk-search").fill("pending patch");
+  if (await page.locator(".perk-grid [data-perk-name]:visible").count() !== 3) {
+    throw new Error("Expected three perks with pending changes");
+  }
+  for (const [name, expected] of [
+    ["Rampage", (tier, copies) => {
+      const stacks = 3 + tier * copies;
+      return `${stacks} / +${stacks * 2.5}%`;
+    }],
+    ["Second Wind", (tier, copies) => `${[15, 20, 25][tier - 1] * copies}% / ${105 - 5 * tier * copies}s`],
+    ["Finisher", (tier, copies) => `+${[6, 9, 12][tier - 1] * copies}%`],
+  ]) {
+    const panel = page.locator(`[data-perk-name="${name}"] .perk-pending`);
+    const summary = panel.locator("summary");
+    await summary.press("Enter");
+    await panel.locator("table").waitFor({ state: "visible" });
+    const values = [1, 2, 3].flatMap(tier => [1, 2, 3].map(copies => expected(tier, copies)));
+    if ((await panel.locator("td").allTextContents()).join("|") !== values.join("|")) {
+      throw new Error(`Incorrect pending ${name} stacking examples`);
+    }
+    await summary.click();
+    if (await panel.locator("table").isVisible() || page.url() !== route) {
+      throw new Error(`Toggling the ${name} preview should preserve the selected perk`);
+    }
+  }
 }
 
 async function assertMobilePerkTatterLayout(browser, baseUrl) {

@@ -4,6 +4,16 @@ Compared the supplied excerpts and charts from Project Rogue Discord #informatio
 
 ## December decisions
 
+### Pending Special Effects · undated
+
+Received December 30, 2026. The supplied notes say **Pending Patch** and give no release date. The [Perks page](../pages/systems/perks.html) previews these changes separately. Keep the July 29 values in the active descriptions, equipment tooltips and Build Planner until the patch is confirmed.
+
+- **Rampage** grants 2.5% damage per kill for 15 seconds. Kills refresh the timer and player kills fill all stacks. Start with a cap of 3 and add 1/2/3 per T1/T2/T3 copy. Three matching copies cap at 6/9/12 stacks (+15/22.5/30%).
+- **Second Wind** triggers when a hit would leave the player at or below 35% HP. Add 15/20/25% healing and subtract 5/10/15 seconds from the 105-second base cooldown per copy. Three matching copies heal 45/60/75% with a 90/75/60-second cooldown.
+- **Finisher** adds 6/9/12% damage per copy against targets at or below 35% HP. Three matching copies give 18/27/36%.
+
+The two-copy examples and single-copy Rampage caps follow from these rules. The remaining examples come directly from the supplied notes.
+
 ### December 26 patch and follow-up
 
 Arakard posted **Patch 12/26/2026** in Project Rogue Discord #updates. The supplied excerpt labels the main post 2:38 PM, the continuation 2:51 PM and a separate pending patch 4:15 PM. Only the main post includes a calendar date.

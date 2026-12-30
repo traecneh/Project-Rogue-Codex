@@ -165,6 +165,15 @@
       "details": [
         "Deal [10/12.5/15]% more damage against targets below [25/35/50]% HP."
       ],
+      "pendingPatch": {
+        "rule": "Deal extra damage to targets at or below 35% HP. Add the bonus from each active copy.",
+        "metric": "Bonus damage",
+        "tiers": [
+          ["+6%", "+12%", "+18%"],
+          ["+9%", "+18%", "+27%"],
+          ["+12%", "+24%", "+36%"]
+        ]
+      },
       "group": "General Offense"
     },
     {
@@ -185,6 +194,15 @@
       "details": [
         "Each kill adds [3/4/5]% damage per stack, up to [3/4/5] stacks. Stacks decay after inactivity."
       ],
+      "pendingPatch": {
+        "rule": "Gain 2.5% damage per kill for 15 seconds. Kills refresh the timer. Player kills grant maximum stacks. The cap starts at 3 stacks and rises by 1 per T1, 2 per T2 or 3 per T3.",
+        "metric": "Max stacks / damage bonus",
+        "tiers": [
+          ["4 / +10%", "5 / +12.5%", "6 / +15%"],
+          ["5 / +12.5%", "7 / +17.5%", "9 / +22.5%"],
+          ["6 / +15%", "9 / +22.5%", "12 / +30%"]
+        ]
+      },
       "group": "General Offense"
     },
     {
@@ -319,6 +337,15 @@
         "Below [25/30/35]% HP, heal [15/25/40]%. Cooldown is [120/90/60] seconds.",
         "Healing penalties from status effects apply."
       ],
+      "pendingPatch": {
+        "rule": "Automatically heal when a hit would leave you at or below 35% HP. Each copy adds healing and reduces the 105-second cooldown by 5s at T1, 10s at T2 or 15s at T3.",
+        "metric": "Healing / cooldown",
+        "tiers": [
+          ["15% / 100s", "30% / 95s", "45% / 90s"],
+          ["20% / 95s", "40% / 85s", "60% / 75s"],
+          ["25% / 90s", "50% / 75s", "75% / 60s"]
+        ]
+      },
       "group": "Sustain & Healing"
     },
     {

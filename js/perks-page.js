@@ -319,6 +319,37 @@
     header.appendChild(badge);
   };
 
+  const renderPendingPatch = (card, patch) => {
+    if (!patch) return;
+    const panel = document.createElement("details");
+    panel.className = "perk-pending";
+    const summary = document.createElement("summary");
+    summary.textContent = "Pending patch";
+    const rule = document.createElement("p");
+    rule.textContent = patch.rule;
+
+    const table = document.createElement("table");
+    table.createCaption().textContent = patch.metric;
+    const header = table.createTHead().insertRow();
+    for (const label of ["Tier", "1 copy", "2 copies", "3 copies"]) {
+      const column = document.createElement("th");
+      column.scope = "col";
+      column.textContent = label;
+      header.appendChild(column);
+    }
+    const body = table.createTBody();
+    patch.tiers.forEach((values, index) => {
+      const row = body.insertRow();
+      const tier = document.createElement("th");
+      tier.scope = "row";
+      tier.textContent = `T${index + 1}`;
+      row.appendChild(tier);
+      for (const value of values) row.insertCell().textContent = value;
+    });
+    panel.append(summary, rule, table);
+    card.appendChild(panel);
+  };
+
   const renderPerkSources = (card, entry) => {
     const name = getPerkName(entry);
     const sources = state.sourcesByPerk.get(normalizePerkName(name)) || [];
@@ -478,6 +509,7 @@
     card.tabIndex = 0;
     addPerkAbbreviation(card, entry);
     renderPerkMath(card, entry);
+    renderPendingPatch(card, entry.pendingPatch);
     renderPerkSources(card, entry);
     renderTatterSources(card, entry);
     return card;
@@ -493,6 +525,7 @@
       entry?.group,
       entry?.isUnique === true ? "unique" : "standard",
       ...(Array.isArray(entry?.details) ? entry.details : []),
+      entry?.pendingPatch && `pending patch ${entry.pendingPatch.rule}`,
       ...sources.map((source) => `${source.label} ${source.name}`),
       ...tatterSources.map((source) => `${source.type} tatter ${source.name} level ${source.level ?? ""}`),
     ]
@@ -517,7 +550,11 @@
     state.records.push(record);
 
     const activate = (event) => {
-      if (event?.target?.closest?.("a, button, input, select, textarea")) return;
+      if (event.target.closest("a, button, input, select, textarea, details")) return;
+      if (event.type === "keydown") {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+      }
       if (state.selectedCard === card) {
         clearSelectedPerk({ updateUrl: true });
         return;
@@ -525,12 +562,7 @@
       selectPerk(name, { updateUrl: true, scroll: false });
     };
     card.addEventListener("click", activate);
-    card.addEventListener("keydown", (event) => {
-      if (event.target?.closest?.("a, button, input, select, textarea")) return;
-      if (event.key !== "Enter" && event.key !== " ") return;
-      event.preventDefault();
-      activate(event);
-    });
+    card.addEventListener("keydown", activate);
   };
 
   const renderPerkCards = (perks) => {

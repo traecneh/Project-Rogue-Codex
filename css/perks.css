@@ -128,6 +128,55 @@
   text-transform: uppercase;
 }
 
+.perk-pending {
+  container-type: inline-size;
+  margin-top: 8px;
+  padding: 0 8px;
+  background: #e9b2650a;
+  border: 1px solid #e9b26540;
+  border-radius: 5px;
+  font-size: .78rem;
+  cursor: auto;
+}
+
+.perk-pending summary {
+  padding: 6px 0;
+  color: var(--gold);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.perk-pending summary:hover { color: var(--text-main); }
+.perk-pending summary:focus-visible { outline: 2px solid var(--accent); }
+.perk-pending[open] { padding-bottom: 6px; }
+
+.perk-pending table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.perk-pending caption {
+  padding-block: 3px;
+  text-align: left;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.perk-pending :is(th, td) {
+  padding: 4px 1px;
+  text-align: center;
+  border-top: 1px solid var(--border-soft);
+}
+
+.perk-pending th { color: var(--text-muted); }
+.perk-pending th:first-child { text-align: left; }
+
+@container (max-width: 220px) {
+  .perk-pending table { font-size: .7rem; }
+}
+
 .perk-math {
   position: relative;
   display: inline-flex;
