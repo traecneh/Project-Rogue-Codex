@@ -6,7 +6,8 @@ window.createWorldGate = function createWorldGate(canvas, state, reduced) {
   const scenery = document.createElement("canvas");
   const stone = scenery.getContext("2d");
   const copy = canvas.parentElement.querySelector(".gate-copy");
-  const creatures = window.createGateCreatures(canvas, reduced);
+  const treads = [];
+  const creatures = window.createGateCreatures(canvas, reduced, treads);
   let launchAt = performance.now() - state.offsetMs;
   const TAU = Math.PI * 2;
   const { sin, cos, round, floor, hypot, max, min } = Math;
@@ -81,39 +82,11 @@ window.createWorldGate = function createWorldGate(canvas, state, reduced) {
         pine(x + side * radius * distance, y + radius, (0.28 + random() * 1.58) * radius, "#071520");
       }
     }
-    const floorY = round(y + radius * 0.8);
+    const floorY = round(y + radius * 0.64);
     box(stone, 0, floorY, w, h, "#101925");
     for (let a = 0; a < w; a++) {
       const rise = round(random() * 3 + Math.abs(a - x) * 0.04);
       box(stone, a, floorY - rise, 1, rise, "#101925");
-    }
-    const steps = [0, 0.08, 0.18, 0.31, 0.48, 0.7, 0.97, 1.3, 1.72, 2.28, 3.01, 4.0];
-    for (let i = 0; i < steps.length - 1; i++) {
-      const top = round(floorY + radius * steps[i]),
-        bottom = round(floorY + radius * steps[i + 1]);
-      if (top >= h) break;
-      const half = round(radius * (0.85 + steps[i + 1] * 1.5));
-      const tread = max(1, round((bottom - top) * 0.56));
-      box(stone, x - half, top, half * 2, bottom - top, "#0a111c");
-      box(stone, x - half, top, half * 2, tread, "#334654");
-      box(stone, x - half, top + tread - 1, half * 2, 1, "#657886");
-      if (bottom - top > 3) box(stone, x - half, top + tread, half * 2, 1, "#182839");
-      for (let j = -3; j < 4; j++) {
-        const edge = (half * (j + (i % 2) * 0.5)) / 3.6;
-        line(stone, x + edge, top, x + edge * 1.08, top + tread - 1, "#0b1625");
-        box(stone, x + edge * 1.08, top + tread, 1, bottom - top - tread, "#050d13");
-      }
-      for (let j = 0; j < half / 2; j++) {
-        const pos = random() * half * 2 - half;
-        box(
-          stone,
-          x + pos,
-          top + floor(random() * tread),
-          1 + random() * 3,
-          1,
-          random() > 0.5 ? "#15253383" : "#89a2ac65",
-        );
-      }
     }
     for (const side of [-1, 1]) {
       for (let j = 0; j < 80; j++) {
@@ -125,6 +98,7 @@ window.createWorldGate = function createWorldGate(canvas, state, reduced) {
         box(stone, a, b, size, 1, "#223140");
       }
     }
+    staircase(floorY);
     // Vignette the sky on the side of the typeset countdown.
     const shade = small ? stone.createLinearGradient(0, 0, 0, h) : stone.createLinearGradient(0, 0, w, 0);
     shade.addColorStop(0, "#081321eb");
@@ -134,6 +108,102 @@ window.createWorldGate = function createWorldGate(canvas, state, reduced) {
     box(stone, 0, 0, w, h, shade);
   }
 
+  // The landing and the exposed tops of the stairs are also the creatures' walkable path.
+  function staircase(top) {
+    treads.length = 0;
+    let distance = (top - y) / radius, half = round(radius * 1.06);
+    for (let i = 0; i < 4 || top < h; i++) {
+      // Keep the upper landing deep, then widen the lower steps toward the viewer.
+      distance += i === 0 ? 0.33 : 0.19 * Math.pow(1.18, i - 1);
+      const bottom = y + round(radius * distance);
+      const front = round(radius * (1.23 + (distance - 0.97) * 1.34));
+      const face = round((bottom - top) * (i === 0 ? 0.24 : 0.37));
+      const lip = bottom - face;
+      treads.push({ top, lip });
+      pave(top, lip, face, half, front, i);
+      half = front;
+      top = bottom;
+    }
+    const start = treads[0].top;
+    box(stone, x - radius * 0.57, start, radius * 1.14, 2, "#0f282b");
+    box(stone, x - radius * 0.39, start, radius * 0.78, 1, "#afffc3");
+  }
+
+  function pave(top, lip, face, back, front, row) {
+    const colors = ["#354654", "#394d5a", "#3b4c59", "#425360", "#40505e"];
+    const count = row === 0 ? 5 : 7;
+    // Alternate full and half blocks at the edges. Each joint recedes in perspective.
+    const joint = (k) => max(-1, min(1, (2 * k - count - (row % 2)) / count));
+    for (let k = 0; k < count + (row % 2); k++) {
+      const left = joint(k), right = joint(k + 1);
+      const grey = colors[floor(random() * colors.length)];
+      const bevel = random() > 0.5 ? "#758997" : "#657b88";
+      for (let j = top; j < lip; j++) {
+        const width = back + ((front - back) * (j - top)) / max(1, lip - top - 1);
+        const a = x + round(left * width), b = x + round(right * width);
+        box(stone, a, j, b - a, 1, j === lip - 1 ? bevel : j === top ? "#1b2d37" : grey);
+        pixel(stone, a, j, "#101f2d");
+        if (j > top + 1) pixel(stone, a + 1, j, "#77889270");
+        if (j === top || j === lip - 1) continue;
+        for (let n = 0; n < floor((b - a) / 14); n++) {
+          const p = a + 2 + random() * (b - a - 6);
+          box(stone, p, j, 1 + random() * 2, 1, random() > 0.46 ? "#bbd4d925" : "#1b2b3e5c");
+        }
+      }
+      const a = x + round(left * front), width = x + round(right * front) - a;
+      box(stone, a, lip, width, face, "#07121f");
+      box(stone, a + 1, lip + 1, width - 2, face - 2, random() > 0.46 ? "#1a2836" : "#162434");
+      box(stone, a + 1, lip + 1, width - 2, 1, "#324352");
+      if (face > 4) box(stone, a + 2, lip + 2, 2, face - 3, "#41526055");
+      if (width > 12 && random() < 0.42) {
+        const chip = a + 5 + round(random() * (width - 10));
+        box(stone, chip, lip - 1, 3, 1, "#394955");
+        pixel(stone, chip + 1, lip - 2, "#263849");
+      }
+    }
+  }
+
+  function pedestal(cx, base, half, height, warm) {
+    const a = cx - half, b = base - height, width = half * 2;
+    const side = cx < x ? 1 : -1;
+    const near = side === 1 ? a + width - 4 : a + 1;
+    // The cool stone supports slope back toward the ring. The fire pits sit on shorter blocks.
+    if (!warm) {
+      const anchor = cx - side * 4;
+      for (let j = 0; j < 4; j++) {
+        box(stone, anchor - half - 2 + j * side, b - 4 + j, width + 4, 1, "#536774");
+        pixel(stone, anchor - side * half + j * side, b - 4 + j, "#79c6a8");
+      }
+      box(stone, anchor - half - 2, b - 4, width + 4, 1, "#899ca1");
+      box(stone, anchor - half, b - 5, width, 1, "#142432");
+    }
+    box(stone, a - 5, base - 1, width + 10, 4, "#05101a88");
+    box(stone, a, b + 3, width, height - 1, "#09111b");
+    box(stone, a + 1, b + 3, width - 2, height - 3, "#354554");
+    box(stone, a + 3, b + 5, width - 6, height - 7, "#293540");
+    box(stone, near, b + 2, 3, height - 2, warm ? "#89573d" : "#456762");
+    box(stone, a - 2, base - 3, width + 4, 4, "#0e1926");
+    box(stone, a - 1, base - 3, width + 2, 1, "#71848a");
+    box(stone, a - 1, base - 2, width + 2, 2, "#3a4956");
+    box(stone, a - 1, b, width + 2, 5, "#0e1822");
+    box(stone, a, b, width, 3, warm ? "#6d5141" : "#657781");
+    box(stone, a + 2, b - 1, width - 4, 1, warm ? "#a3754b" : "#99a7a8");
+    box(stone, a, b + 2, width, 1, "#475664");
+    box(stone, near, b, 3, 2, warm ? "#bd9253" : "#78ae93");
+    if (!warm) {
+      box(stone, cx - 3, b + 6, 7, height - 11, "#172737");
+      box(stone, cx - 2, b + 7, 5, height - 13, "#41515b");
+      box(stone, cx - 1, b + 7, 3, height - 14, "#293943");
+    }
+  }
+
+  function clipRing(g) {
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, w, treads[0].top);
+    g.clip();
+  }
+
   const stones = [];
   const torches = [];
   function masonry() {
@@ -141,6 +211,7 @@ window.createWorldGate = function createWorldGate(canvas, state, reduced) {
     // the gate the silhouette of the four map quarters viewed from the path.
     const r = radius,
       rx = 0.91;
+    clipRing(stone);
     for (let dy = -r - 4; dy <= r; dy++)
       for (let dx = -r - 3; dx <= r + 6; dx++) {
         const distance = hypot(dx / rx, dy) / r;
@@ -195,18 +266,19 @@ window.createWorldGate = function createWorldGate(canvas, state, reduced) {
         }
       stones.push({ cx, cy, size, u, v });
     }
-    // The base is partly buried in the steps.
-    const ground = round(y + r * 0.8);
-    for (let j = 0; j < 3; j++) {
-      const length = round((0.38 + j * 0.12) * r);
-      box(stone, x - length, ground + j * 2, length * 2, 2, "#14262c");
-      box(stone, x - length, ground + j * 2, length * 2, 1, "#73958b");
-    }
+    stone.restore();
     for (const side of [-1, 1]) {
+      const foot = x + side * round(r * 0.665);
+      pedestal(foot, round(y + r * 0.8), round(r * 0.175), round(r * 0.29), false);
+      light(stone, foot - side * r * 0.17, y + r * 0.62, r * 0.2, "#54eb9b", 0.32);
       const a = round(x + side * r * 1.29),
         b = round(y + r * 0.37),
-        tall = round(r * 0.77),
+        base = treads[2].lip - round(r * 0.04),
+        height = round(r * 0.165),
+        tall = base - height - b,
         wide = round(r * 0.18);
+      pedestal(a, base, round(r * 0.245), height, true);
+      light(stone, a, base - height, r * 0.47, "#ef7b2d", 0.23);
       torches.push({ a, b });
       light(stone, a, b - 4, r * 0.78, "#ee671b", 0.42);
       box(stone, a - wide + 1, b, wide * 2 - 1, tall, "#0b1420");
@@ -241,7 +313,7 @@ window.createWorldGate = function createWorldGate(canvas, state, reduced) {
     const slot = small
       ? min(width * 0.28, parseFloat(getComputedStyle(copy).paddingBottom) * 0.338) / scale
       : min(w * 0.117, h * 0.35);
-    radius = round(slot);
+    radius = max(1, round(slot));
     // Leave the bottom step clear below the leading boss.
     y = round(min(small ? h : h * 0.45, h - radius * 1.64));
     seed = 42;
@@ -303,19 +375,39 @@ window.createWorldGate = function createWorldGate(canvas, state, reduced) {
     }
     const glow = power === 8 ? "#ccff7e" : "#6cf19d";
     light(ctx, x, y, radius * 1.54, glow, 0.12 + power * 0.019 + sin(t * 1.55) * 0.035);
-    light(ctx, x, y + radius * 0.85, radius * 0.65, glow, 0.49);
-    for (let i = 0; i < 78; i++) {
-      const dx = sin(i * 26.3 + t * 0.4) * r * 0.63;
-      const dy = ((i * 37) % 73) * radius * 0.009;
-      box(
-        ctx,
-        x + dx,
-        y + 0.78 * radius + dy,
-        1 + Math.abs(sin(i * 17)) * 0.08 * r,
-        1,
-        sin(i + t * 2) > 0.35 ? "#7eeea687" : "#35b68444",
-      );
+  }
+
+  function reflection(t, power) {
+    const start = treads[0].top;
+    const glow = power === 8 ? "#b5ff73" : "#61ff9c";
+    const strength = 0.51 + 0.027 * power + sin(t * 1.55) * 0.04;
+    // Light catches only the horizontal surfaces. Keep the front faces in shadow.
+    ctx.save();
+    ctx.translate(x, start);
+    const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 0.9);
+    pool.addColorStop(0, glow);
+    pool.addColorStop(1, glow + "00");
+    ctx.fillStyle = pool;
+    treads.forEach(({ top, lip }, i) => {
+      if (top - start > radius * 0.9) return;
+      // The reflection widens from between the two supports toward the viewer.
+      ctx.save();
+      ctx.scale(0.57 + i * 0.25, 1);
+      ctx.globalAlpha = strength * (1 - i * 0.18);
+      ctx.fillRect(-radius, top - start, 2 * radius, lip - top);
+      ctx.restore();
+    });
+    ctx.restore();
+    for (let i = 0; i < 58; i++) {
+      const step = i % 4, { top, lip } = treads[step];
+      const dx = sin(i * 26.3 + t * 0.34);
+      const row = top + floor(((i * 0.618) % 1) * (lip - top));
+      ctx.globalAlpha = (1 - Math.abs(dx)) * strength * (1 - step * 0.23);
+      box(ctx, x + dx * radius * 0.46, row, 1 + Math.abs(sin(i * 17)) * radius * 0.06, 1, "#a3ffc2");
     }
+    ctx.globalAlpha = 1;
+    // The eighth stone is buried. Its charge lights the threshold instead.
+    if (power === 8) box(ctx, x - radius * 0.27, start, radius * 0.54, 1, "#cdffdd");
   }
 
   function draw(ms) {
@@ -325,15 +417,18 @@ window.createWorldGate = function createWorldGate(canvas, state, reduced) {
     const open = state.phase === "open";
     const burst = open && !reduced.matches ? max(0, 1 - elapsed / 1.25) : 0;
     ctx.drawImage(scenery, 0, 0);
+    clipRing(ctx);
     aperture(t, power, burst);
     stones.forEach(({ cx, cy, size, u, v }, index) => {
-      if ([0, 1, 3, 5, 7, 6, 4, 2][index] >= power) return;
+      if (index === 4 || [0, 1, 3, 5, 7, 6, 4, 2][index] >= power) return;
       const a = cx - u * size * 0.76,
         b = cy - v * size * 0.76;
       light(ctx, a, b, size * 1.75, "#88ffbd", 0.48 + sin(t * 2 + index) * 0.13);
       const half = round(size * 0.48);
       line(ctx, a - v * half, b + u * half, a + v * half, b - u * half, "#cdffdd");
     });
+    ctx.restore();
+    reflection(t, power);
     for (const { a, b } of torches) torch(a, b, t);
     for (let i = 0; i < 24 + power * 4; i++) {
       const f = (i * 0.637 + t * 0.13) % 1;
