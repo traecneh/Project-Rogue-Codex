@@ -459,7 +459,6 @@
     page = 0;
     $("findReplay").value = "";
     $("findReplay").hidden = mine;
-    $("reportPublic").hidden = mine || !hosted;
     $("accountBar").hidden = $("accountControls").hidden = !mine;
     $("accountControls").replaceChildren();
     $("accountName").textContent = mine ? session.name : "";

@@ -114,6 +114,6 @@ The HTTPS Worker opts into [Discord’s S256 PKCE flow](https://docs.discord.com
 ### Deployment checks
 
 - Check the hosted viewer and **My replays** in a regular browser. Check **Browse** in a signed-out window. Verify the login and callback on the Worker origin.
-- Upload a fictional sample. Test an expiring unlisted link, timestamp playback, optional public credit, unlisting, ownership and deletion. Confirm the deleted link is unavailable. **Browse → Report a public replay** opens a public GitHub issue form. Share only the public title and date. Keep private links and personal details out of issues.
+- Upload a fictional sample. Test an expiring unlisted link, timestamp playback, optional public credit, unlisting, ownership and deletion. Confirm the deleted link is unavailable.
 - Check **Build Planner**, search and sidebar links back to GitHub Pages. Verify the public Codex separately after publishing. Changes to shared scripts and data require rebuilding and deploying the Worker as well as publishing GitHub Pages.
 - Monitor [D1 usage](https://developers.cloudflare.com/d1/platform/pricing/), [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) and [Worker limits](https://developers.cloudflare.com/workers/platform/limits/). The free database limit is 500 MB per database. The daily limits are 5 million rows read and 100,000 rows written for D1, plus 100,000 Worker requests with 10 ms CPU per invocation. Measure real CPU use for large replays. Public replays persist until unlisted and expired or deleted.
